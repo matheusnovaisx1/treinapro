@@ -9,6 +9,12 @@ import { NextResponse, type NextRequest } from 'next/server';
  *  - unauthenticated users hitting protected routes -> redirected to /login
  */
 export async function updateSession(request: NextRequest) {
+  // Sem o endereço de volta liberado, o Supabase devolve a pessoa na página inicial com
+  // o código do login ou da troca de senha. Aqui ele segue para quem sabe usá-lo.
+  if (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code')) {
+    return NextResponse.redirect(new URL(`/api/auth/callback${request.nextUrl.search}`, request.url));
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
