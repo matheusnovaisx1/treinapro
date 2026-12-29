@@ -112,7 +112,7 @@ create table assessments (
   data jsonb not null default '{}', -- medidas, dobras, %gordura, etc.
   images text[] not null default '{}', -- paths no Storage
   requested boolean not null default false, -- true = personal pediu upload ao aluno
-  created_by uuid references profiles(id),
+  created_by uuid references profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
 

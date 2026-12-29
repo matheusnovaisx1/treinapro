@@ -1,9 +1,13 @@
 -- =========================================================
--- 018 — CONSENTIMENTOS
+-- 018 — CONSENTIMENTOS E EXCLUSÃO DE CONTA
 -- Registra o aceite dos termos e o consentimento para dados de saúde, com versão e data.
 -- Rode no SQL Editor do Supabase ANTES de publicar o código que usa esta tabela.
 -- O histórico é preservado: revogar preenche revoked_at, e aceitar de novo cria outra linha.
+-- Também corrige a exclusão de conta: o banco recusava apagar um personal que já tinha
+-- pedido avaliação a algum aluno, por causa de assessments.created_by.
 -- =========================================================
+
+begin;
 
 create table user_consents (
   id uuid primary key default uuid_generate_v4(),
@@ -27,3 +31,9 @@ create policy "user_consents_select_own"
 -- Só o servidor grava (service role, em /api/consents): assim o usuário não altera datas nem versões.
 revoke all on user_consents from anon, authenticated;
 grant select on user_consents to authenticated;
+
+alter table assessments drop constraint assessments_created_by_fkey;
+alter table assessments add constraint assessments_created_by_fkey
+  foreign key (created_by) references profiles(id) on delete set null;
+
+commit;
