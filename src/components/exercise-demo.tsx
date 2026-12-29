@@ -1,144 +1,310 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MascotShapes } from '@/components/ui/mascot';
-import type { ExerciseDemo, FrontPose, Point, SidePose } from '@/lib/exercise-demos';
+import { phaseAt, type ExerciseDemo, type FrontPose, type Limb, type Point, type SidePose } from '@/lib/exercise-demos';
 
-const THIGH = 34;
-const SHIN = 34;
+type SideDemo = Extract<ExerciseDemo, { view: 'side' }>;
+type FrontDemo = Extract<ExerciseDemo, { view: 'front' }>;
+/** Membro já calculado: começo, articulação do meio e ponta. */
+type Bones = [Point, Point, Point];
+
+const LEG = 34;
+const FRONT_LEG = 32.3;
+const ARM = 22;
 const TORSO = 40;
-const UPPER = 22;
-const FORE = 22;
+
+const BODY = 'hsl(var(--accent))';
+const SHIRT = 'hsl(var(--foreground))';
+const GEAR = 'hsl(var(--muted-foreground))';
+const SOFT = 'hsl(var(--foreground) / 0.22)';
+const HOLE = 'hsl(var(--card))';
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixP = (a: Point, b: Point, t: number): Point => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
+const go = (from: Point, deg: number, len: number): Point => [from[0] + len * Math.sin(rad(deg)), from[1] + len * Math.cos(rad(deg))];
+const line = (...pts: Point[]) => 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
+const place = (p: Point, deg = 0) => `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${deg.toFixed(1)})`;
 
 /** Articulação do meio entre `a` e `b`; `side` diz para que lado ela dobra. */
-function joint(a: Point, b: Point, l1: number, l2: number, side: 1 | -1): Point {
+function joint(a: Point, b: Point, len: number, side: number): Point {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const full = Math.hypot(dx, dy) || 0.001;
-  const d = Math.min(full, l1 + l2 - 0.01);
-  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
-  const off = Math.sqrt(Math.max(0, l1 * l1 - along * along)) * side;
-  const [ux, uy] = [dx / full, dy / full];
-  return [a[0] + ux * along - uy * off, a[1] + uy * along + ux * off];
+  // Membro quase esticado aparece reto: sem isso, 1% de folga já parece um joelho dobrado.
+  const slack = Math.min(1, Math.max(0, 1 - full / (2 * len)) / 0.05);
+  const off = Math.sqrt(Math.max(0, len * len - (full * full) / 4)) * slack * side;
+  return [(a[0] + b[0]) / 2 - (dy / full) * off, (a[1] + b[1]) / 2 + (dx / full) * off];
 }
 
-const shoulderOf = (hip: Point, lean: number): Point => [hip[0] + TORSO * Math.sin(rad(lean)), hip[1] - TORSO * Math.cos(rad(lean))];
-
-function resolve(p: SidePose, elbowSide: 1 | -1) {
-  const shoulder = shoulderOf(p.hip, p.lean);
-  const hand: Point = [
-    p.hand[0],
-    p.hand[1] ?? shoulder[1] + Math.sqrt(Math.max(0, (UPPER + FORE - 0.02) ** 2 - (p.hand[0] - shoulder[0]) ** 2)),
-  ];
-  return { shoulder, hand, elbow: p.elbow ?? joint(shoulder, hand, UPPER, FORE, elbowSide) };
+function endOf(limb: Extract<Limb, { to: unknown }>, from: Point, len: number): Point {
+  const [x, y] = limb.to;
+  return [x, y ?? from[1] + Math.sqrt(Math.max(0, (2 * len - 0.02) ** 2 - (x - from[0]) ** 2))];
 }
 
-/** Pose no instante `t` (0 a 1) entre a primeira e a última. */
+/** Membro entre duas poses. `froms` são as origens nas duas poses e agora. */
+function bones(a: Limb, b: Limb, k: number, froms: Bones, len: number, side: number): Bones {
+  const [fa, fb, from] = froms;
+  if ('turn' in a && 'turn' in b) {
+    const mid = go(from, mix(a.turn[0], b.turn[0], k), len);
+    return [from, mid, go(mid, mix(a.turn[1], b.turn[1], k), len)];
+  }
+  const solve = (limb: Limb, f: Point): Bones => {
+    if ('turn' in limb) {
+      const mid = go(f, limb.turn[0], len);
+      return [f, mid, go(mid, limb.turn[1], len)];
+    }
+    const end = endOf(limb, f, len);
+    return [f, limb.mid ?? joint(f, end, len, side), end];
+  };
+  const [, midA, endA] = solve(a, fa);
+  const [, midB, endB] = solve(b, fb);
+  const hanging = 'to' in a && 'to' in b && a.to[1] === null && b.to[1] === null;
+  const end = hanging ? endOf({ to: [mix(endA[0], endB[0], k), null] }, from, len) : mixP(endA, endB, k);
+  const free = 'to' in a && 'to' in b && !a.mid && !b.mid;
+  return [from, free ? joint(from, end, len, side) : mixP(midA, midB, k), end];
+}
+
+/** As duas poses vizinhas do instante `t` e a distância entre elas. */
 function between<T>(poses: T[], t: number): [T, T, number] {
-  const at = Math.min(t, 0.9999) * (poses.length - 1);
+  const at = Math.min(Math.max(t, 0), 0.9999) * (poses.length - 1);
   const i = Math.floor(at);
   return [poses[i], poses[i + 1], at - i];
 }
 
-const line = (...pts: Point[]) => 'M' + pts.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L');
-const BODY = 'hsl(var(--accent))';
-const SHIRT = 'hsl(var(--foreground))';
-const GEAR = 'hsl(var(--foreground) / 0.75)';
-const SOFT = 'hsl(var(--foreground) / 0.25)';
-
 function Head({ at, turn = 0 }: { at: Point; turn?: number }) {
   return (
-    <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)}) rotate(${turn.toFixed(1)}) scale(0.5) translate(-50 -50)`}>
+    <g transform={`${place(at, turn)} scale(0.5) translate(-50 -50)`}>
       <MascotShapes />
     </g>
   );
 }
 
-/** Anilha vista de lado, com a barra no centro. */
-const Plate = ({ at }: { at: Point }) => (
-  <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`}>
-    <circle r="16" fill="hsl(var(--foreground) / 0.12)" stroke={GEAR} strokeWidth="3" />
-    <circle r="3.5" fill={GEAR} />
-  </g>
+function Plate({ at, r = 16 }: { at: Point; r?: number }) {
+  return (
+    <g transform={place(at)}>
+      <circle r={r} fill={SOFT} stroke={GEAR} strokeWidth="3" />
+      <circle r="3.5" fill={GEAR} />
+    </g>
+  );
+}
+
+function Dumbbell({ at, turn }: { at: Point; turn: number }) {
+  return (
+    <g transform={place(at, turn)} stroke={GEAR}>
+      <path d="M-9 0H9" strokeWidth="3" />
+      <path d="M-9 -5V5M9 -5V5" strokeWidth="6" />
+    </g>
+  );
+}
+
+const DumbbellEnd = ({ at }: { at: Point }) => <circle cx={at[0]} cy={at[1]} r="6.5" fill={HOLE} stroke={GEAR} strokeWidth="4.5" />;
+
+const Scene = ({ paths }: { paths?: string[] }) => (
+  <>
+    {paths?.map((d) => (
+      <path key={d} d={d} stroke={SOFT} strokeWidth="6" />
+    ))}
+  </>
 );
 
-function SideDrawing({ demo, t }: { demo: Extract<ExerciseDemo, { view: 'side' }>; t: number }) {
-  const [a, b, k] = between(demo.poses, t);
-  const side = demo.elbowSide ?? 1;
-  const ra = resolve(a, side);
-  const rb = resolve(b, side);
-  const hip = mixP(a.hip, b.hip, k);
+function Pad({ demo, spots }: { demo: ExerciseDemo; spots: Record<string, Point> }) {
+  if (!demo.pad) return null;
+  const { at, offset, kind = 'rolo' } = demo.pad;
+  const p: Point = [spots[at][0] + offset[0], spots[at][1] + offset[1]];
+  if (kind === 'anilha') return <Plate at={p} />;
+  if (kind === 'plataforma')
+    return at === 'foot' ? (
+      <path d="M-15 -15L13 13" transform={place(p)} stroke={GEAR} strokeWidth="6" />
+    ) : (
+      <path d={`M-10 0H8M8 0H${(150 - p[0]).toFixed(1)}`} transform={place(p)} stroke={GEAR} strokeWidth="6" />
+    );
+  return <circle cx={p[0]} cy={p[1]} r="5.5" fill={GEAR} />;
+}
+
+/** O que está na mão, na vista de lado. */
+function SideHeld({ demo, arm }: { demo: SideDemo; arm: Bones }) {
+  const [, elbow, hand] = arm;
+  const fore = (Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) * 180) / Math.PI;
+  switch (demo.held) {
+    case 'anilha':
+      return <Plate at={hand} />;
+    case 'anilha-w':
+      return <Plate at={hand} r={10} />;
+    case 'halter':
+      return <DumbbellEnd at={hand} />;
+    case 'halter-lado':
+      return <Dumbbell at={hand} turn={0} />;
+    case 'halter-martelo':
+      return <Dumbbell at={hand} turn={fore + 90} />;
+    case 'barra-t': {
+      const base: Point = [22, 146];
+      const angle = Math.atan2(hand[1] - base[1], hand[0] - base[0]);
+      const end: Point = [hand[0] + 26 * Math.cos(angle), hand[1] + 26 * Math.sin(angle)];
+      const disc: Point = [hand[0] + 17 * Math.cos(angle), hand[1] + 17 * Math.sin(angle)];
+      return (
+        <>
+          <path d={line(base, end)} stroke={GEAR} strokeWidth="4" />
+          <path d="M0 -15V15" transform={place(disc, (angle * 180) / Math.PI)} stroke={GEAR} strokeWidth="8" />
+        </>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+/** Corda da mão até o chão, com uma onda que acompanha a altura da mão. */
+function wave(hand: Point) {
+  const lift = (hand[1] - 84) * 0.9;
+  return `M${hand[0].toFixed(1)} ${hand[1].toFixed(1)}Q${hand[0] + 16} ${(112 - lift).toFixed(1)} 138 ${(128 + lift * 0.4).toFixed(1)}T192 147`;
+}
+
+function SideDrawing({ demo, t }: { demo: SideDemo; t: number }) {
+  const [a, b, k] = between<SidePose>(demo.poses, t);
   const lean = mix(a.lean, b.lean, k);
-  const foot = mixP(a.foot, b.foot, k);
-  const shoulder = shoulderOf(hip, lean);
-  const fixed = a.hand[1] !== null && b.hand[1] !== null;
-  const now = resolve({ hip, lean, foot, hand: [mix(a.hand[0], b.hand[0], k), fixed ? mix(ra.hand[1], rb.hand[1], k) : null] }, side);
-  const elbow = a.elbow || b.elbow ? mixP(ra.elbow, rb.elbow, k) : now.elbow;
-  const hand = now.hand;
-  const knee = joint(hip, foot, THIGH, SHIN, -1);
-  const has = (g: string) => (demo.gear as string[]).includes(g);
-  const head: Point = [shoulder[0] + 19 * Math.sin(rad(lean * 0.85)), shoulder[1] - 19 * Math.cos(rad(lean * 0.85))];
-  const toe = mix(a.toe ?? 0, b.toe ?? 0, k);
-  const onBack = has('barra-costas');
-  const bar: Point = onBack ? [shoulder[0] - 3, shoulder[1] - 6] : hand;
-  // Com a barra nas costas, o cotovelo aponta para baixo e a mão segura ao lado do ombro.
-  const arm = onBack
-    ? line(shoulder, [shoulder[0] - 7 - lean * 0.12, shoulder[1] + 19], [bar[0] + 7, bar[1] + 1])
-    : line(shoulder, elbow, hand);
+  const up = (p: SidePose, deg: number): [Point, Point] => {
+    const along: Point = [TORSO * Math.sin(rad(deg)), -TORSO * Math.cos(rad(deg))];
+    if (p.shoulder) return [[p.shoulder[0] - along[0], p.shoulder[1] - along[1]], p.shoulder];
+    const hip = p.hip ?? [100, 78];
+    return [hip, [hip[0] + along[0], hip[1] + along[1]]];
+  };
+  const [hipA, shoulderA] = up(a, a.lean);
+  const [hipB, shoulderB] = up(b, b.lean);
+  const [hip, shoulder] = up(
+    a.shoulder && b.shoulder ? { ...a, shoulder: mixP(a.shoulder, b.shoulder, k) } : { ...a, shoulder: undefined, hip: mixP(hipA, hipB, k) },
+    lean,
+  );
+  const shoulders: Bones = [shoulderA, shoulderB, shoulder];
+  const hips: Bones = [hipA, hipB, hip];
+  const elbow = demo.elbow ?? 1;
+  let arm = bones(a.arm, b.arm, k, shoulders, ARM, elbow);
+  const leg = bones(a.leg, b.leg, k, hips, LEG, -1);
+  const arm2 = a.arm2 && b.arm2 && bones(a.arm2, b.arm2, k, shoulders, ARM, elbow);
+  const leg2 = a.leg2 && b.leg2 && bones(a.leg2, b.leg2, k, hips, LEG, -1);
+  const head: Point = [shoulder[0] + 19 * Math.sin(rad(lean * 0.9)), shoulder[1] - 19 * Math.cos(rad(lean * 0.9))];
+  const bar: Point = [shoulder[0] - 3, shoulder[1] - 6];
+  // Barra nas costas: o cotovelo aponta para baixo e a mão segura ao lado do ombro.
+  if (demo.onBack) arm = [shoulder, [shoulder[0] - 7 - lean * 0.12, shoulder[1] + 19], [bar[0] + 7, bar[1] + 1]];
+  const [, knee, foot] = leg;
+  const hand = arm[2];
+  const spots = { foot, knee, shoulder, hip };
+  const sole = (p: Point, deg: number) => <path d="M0 0h13" transform={place(p, deg)} stroke={BODY} strokeWidth="8" />;
+
   return (
     <>
-      {has('banco') && <path d="M44 117H122M56 119V149M110 119V149" stroke={SOFT} strokeWidth="7" strokeLinecap="round" />}
-      {has('banco-remada') && <path d="M36 124H88M48 126V149M78 126V149M122 108V149" stroke={SOFT} strokeWidth="6" strokeLinecap="round" />}
-      {has('cabo-baixo') && (
-        <>
-          <path d="M150 20H182V149H150Z" stroke={SOFT} strokeWidth="5" strokeLinejoin="round" />
-          <path d={`M158 ${(118 - t * 34).toFixed(1)}h16v28h-16z`} fill={GEAR} />
-          <circle cx="150" cy="98" r="5" stroke={GEAR} strokeWidth="3" />
-          <path d={line(hand, [146, 98])} stroke={GEAR} strokeWidth="2" />
-        </>
+      <Scene paths={demo.scene} />
+      {(leg2 || (arm2 && !demo.armOver)) && (
+        <g opacity="0.5">
+          {leg2 && <path d={line(...leg2)} stroke={BODY} strokeWidth="10" />}
+          {leg2 && sole(leg2[2], mix(a.toe2 ?? 0, b.toe2 ?? 0, k))}
+          {arm2 && !demo.armOver && <path d={line(...arm2)} stroke={BODY} strokeWidth="8" />}
+          {arm2 && demo.held === 'halter' && !demo.scene && <DumbbellEnd at={arm2[2]} />}
+          {arm2 && demo.held === 'corda-naval' && <path d={wave(arm2[2])} stroke={GEAR} strokeWidth="5" />}
+        </g>
       )}
-      {has('barra-costas') && <Plate at={bar} />}
+      {demo.pulley && <path d={line(demo.cableOnFoot ? foot : hand, demo.pulley)} stroke={GEAR} strokeWidth="2" />}
+      {demo.pulley && <circle cx={demo.pulley[0]} cy={demo.pulley[1]} r="5" fill={HOLE} stroke={GEAR} strokeWidth="3" />}
+      {demo.onBack && <Plate at={bar} />}
       <path d={line(shoulder, head)} stroke={BODY} strokeWidth="7" />
-      <path d={line(hip, knee, foot)} stroke={BODY} strokeWidth="10" />
+      <path d={line(...leg)} stroke={BODY} strokeWidth="10" />
+      {sole(foot, mix(a.toe ?? 0, b.toe ?? 0, k))}
       <path d={line(hip, shoulder)} stroke={SHIRT} strokeWidth="17" />
-      <path d="M0 0h13" transform={`translate(${foot[0]} ${foot[1]}) rotate(${toe})`} stroke={BODY} strokeWidth="8" />
+      <Pad demo={demo} spots={spots} />
       <Head at={head} turn={lean} />
-      {has('barra') && <Plate at={bar} />}
-      <path d={arm} stroke="hsl(var(--background))" strokeWidth="12" />
-      <path d={arm} stroke={BODY} strokeWidth="8" />
-      {has('cabo-baixo') && <path d={line([hand[0], hand[1] - 6], [hand[0], hand[1] + 6])} stroke={GEAR} strokeWidth="4" />}
+      {!demo.onBack && <SideHeld demo={demo} arm={arm} />}
+      {demo.held === 'corda-naval' && <path d={wave(hand)} stroke={GEAR} strokeWidth="5" />}
+      <path d={line(...arm)} stroke={HOLE} strokeWidth="12" />
+      <path d={line(...arm)} stroke={BODY} strokeWidth="8" />
+      {arm2 && demo.armOver && <path d={line(...arm2)} stroke={BODY} strokeWidth="8" />}
+      {demo.held === 'pegador' && <circle cx={hand[0]} cy={hand[1]} r="3.5" fill={GEAR} />}
     </>
   );
 }
 
-function FrontDrawing({ demo, t }: { demo: Extract<ExerciseDemo, { view: 'front' }>; t: number }) {
+function FrontDrawing({ demo, t }: { demo: FrontDemo; t: number }) {
   const [a, b, k] = between<FrontPose>(demo.poses, t);
-  const arm = mix(a.arm, b.arm, k);
-  const fore = arm + mix(a.forearm, b.forearm, k) * (arm > 45 ? -1 : 1) * Math.abs(1 - arm / 45);
-  const half = [-1, 1].map((s) => {
-    const sh: Point = [100 + s * 13, 46];
-    const el: Point = [sh[0] + s * UPPER * Math.sin(rad(arm)), sh[1] + UPPER * Math.cos(rad(arm))];
-    const ha: Point = [el[0] + s * FORE * Math.sin(rad(fore)), el[1] + FORE * Math.cos(rad(fore))];
-    return (
-      <g key={s}>
-        <path d={line([100 + s * 7, 82], [100 + s * 11, 114], [100 + s * 12, 146], [100 + s * 18, 147])} stroke={BODY} strokeWidth="10" />
-        <path d={line(sh, el, ha)} stroke={BODY} strokeWidth="8" />
-        <g transform={`translate(${ha[0].toFixed(1)} ${ha[1].toFixed(1)})`}>
-          <circle r="7.5" fill="hsl(var(--background))" stroke={GEAR} strokeWidth="4" />
-        </g>
+  const hipY = mix(a.hip, b.hip, k);
+  const shrug = mix(a.shrug ?? 0, b.shrug ?? 0, k);
+  // Com o tronco inclinado para a câmera, ele aparece encurtado e a cabeça desce.
+  const torso = demo.bent ? 14 : 36;
+  const top = hipY - torso;
+  const shoulderAt = (p: FrontPose): Point => [13, p.hip - torso - (p.shrug ?? 0)];
+  const shoulder: Point = [13, top - shrug];
+  const arm = bones(a.arm, b.arm, k, [shoulderAt(a), shoulderAt(b), shoulder], ARM, demo.elbow ?? -1);
+  const leg = bones(a.leg, b.leg, k, [[7, a.hip], [7, b.hip], [7, hipY]], FRONT_LEG, -1);
+  const together = a.together && b.together && mixP(a.together, b.together, k);
+  const head: Point = [0, demo.bent ? top + 1 : top - 23];
+  const hand = arm[2];
+  const spots = { foot: leg[2], knee: leg[1], shoulder, hip: [0, hipY] as Point };
+  const pulley = demo.pulley;
+  const longBar = demo.held === 'barra-longa' ? 62 : 50;
+  const halves = (draw: (s: number) => React.ReactNode) =>
+    [-1, 1].map((s) => (
+      <g key={s} transform={`scale(${s} 1)`}>
+        {draw(s)}
       </g>
-    );
-  });
+    ));
+  const twist = together ? together[0] * 0.12 : 0;
+
   return (
     <>
-      <path d="M93 47H107L105 80H95Z" fill={SHIRT} stroke={SHIRT} strokeWidth="14" />
-      <path d="M100 26V42" stroke={BODY} strokeWidth="8" />
-      {half}
-      <Head at={[100, 23]} />
+      <Scene paths={demo.scene} />
+      <g transform="translate(100 0)">
+        {demo.lying && <rect x="-19" y="30" width="38" height="80" rx="8" fill={SOFT} />}
+        {demo.held === 'corda' && (
+          <path
+            d={`M${-hand[0].toFixed(1)} ${hand[1].toFixed(1)}C${-hand[0] - 14} ${(66 - 112 * Math.cos(2 * Math.PI * t)).toFixed(1)} ${hand[0] + 14} ${(66 - 112 * Math.cos(2 * Math.PI * t)).toFixed(1)} ${hand[0].toFixed(1)} ${hand[1].toFixed(1)}`}
+            stroke={GEAR}
+            strokeWidth="3"
+          />
+        )}
+        {pulley &&
+          (together || pulley[0] === 0 ? (
+            <path d={line(together ?? [0, hand[1]], pulley)} stroke={GEAR} strokeWidth="2" />
+          ) : (
+            halves(() => <path d={line(hand, pulley)} stroke={GEAR} strokeWidth="2" />)
+          ))}
+        {halves(() => (
+          <>
+            <path d={line(...leg)} stroke={BODY} strokeWidth="10" />
+            {!demo.lying && <path d="M0 0l6 1.500" transform={place(leg[2])} stroke={BODY} strokeWidth="9" />}
+          </>
+        ))}
+        <g transform={`translate(${twist.toFixed(1)} 0)`}>
+          <path d={`M-7 ${(top + 1).toFixed(1)}H7L5 ${(hipY - 2).toFixed(1)}H-5Z`} fill={SHIRT} stroke={SHIRT} strokeWidth="14" />
+          {!demo.bent && <path d={line(head, [0, top - 4])} stroke={BODY} strokeWidth="8" />}
+          <Head at={head} />
+        </g>
+        {together ? (
+          <>
+            <path d={line([-13 + twist, shoulder[1]], together)} stroke={HOLE} strokeWidth="12" />
+            <path d={line([-13 + twist, shoulder[1]], together, [13 + twist, shoulder[1]])} stroke={BODY} strokeWidth="8" />
+            <circle cx={together[0]} cy={together[1]} r="5" fill={GEAR} />
+          </>
+        ) : (
+          halves(() => (
+            <>
+              <path d={line(...arm)} stroke={HOLE} strokeWidth="11" />
+              <path d={line(...arm)} stroke={BODY} strokeWidth="8" />
+              {demo.held === 'halter' && <DumbbellEnd at={hand} />}
+              {demo.held === 'halter-lado' && <Dumbbell at={hand} turn={0} />}
+              {demo.held === 'pegador' && <circle cx={hand[0]} cy={hand[1]} r="4.5" fill={GEAR} />}
+            </>
+          ))
+        )}
+        {halves(() => (
+          <Pad demo={demo} spots={spots} />
+        ))}
+        {(demo.held === 'barra-frente' || demo.held === 'barra-longa') && (
+          <path d={`M${-longBar} ${hand[1].toFixed(1)}H${longBar}`} stroke={GEAR} strokeWidth="4" />
+        )}
+        {demo.held === 'barra-longa' && (
+          <path d={`M-56 ${(hand[1] - 13).toFixed(1)}v26M56 ${(hand[1] - 13).toFixed(1)}v26`} stroke={GEAR} strokeWidth="7" />
+        )}
+        {demo.held === 'halter-em-pe' && <Dumbbell at={[0, hand[1] + 9]} turn={90} />}
+      </g>
     </>
   );
 }
@@ -146,35 +312,44 @@ function FrontDrawing({ demo, t }: { demo: Extract<ExerciseDemo, { view: 'front'
 /** Um instante da demonstração: `t` vai de 0 (posição inicial) a 1 (fim do movimento). */
 export function DemoFrame({ demo, t, className }: { demo: ExerciseDemo; t: number; className?: string }) {
   return (
-    <svg viewBox="0 0 200 160" fill="none" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M14 153H186" stroke={SOFT} strokeWidth="4" />
+    <svg
+      viewBox={demo.tall ? '-15 -26 230 184' : '0 0 200 160'}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      {!(demo.view === 'front' && demo.lying) && <path d="M14 153H186" stroke={SOFT} strokeWidth="4" />}
       {demo.view === 'side' ? <SideDrawing demo={demo} t={t} /> : <FrontDrawing demo={demo} t={t} />}
     </svg>
   );
 }
 
-/** Vai e volta com uma pausa curta em cada ponta; a volta é mais lenta. */
-export function phaseAt(seconds: number, total: number) {
-  const p = (seconds % total) / total;
-  const ease = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
-  if (p < 0.08) return 0;
-  if (p < 0.46) return ease((p - 0.08) / 0.38);
-  if (p < 0.56) return 1;
-  return 1 - ease((p - 0.56) / 0.44);
-}
-
-export function ExerciseDemoPlayer({ demo, className }: { demo: ExerciseDemo; className?: string }) {
+/** Demonstração em movimento. Com "reduzir movimento" ligado, mostra o começo e o fim lado a lado. */
+export function ExerciseDemoPlayer({ demo }: { demo: ExerciseDemo }) {
   const [t, setT] = useState(0);
-  const raf = useRef(0);
+  const [still, setStill] = useState(false);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setStill(true);
+      return;
+    }
     const start = performance.now();
-    const tick = (now: number) => {
-      setT(phaseAt((now - start) / 1000, demo.seconds));
-      raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
+    let frame = requestAnimationFrame(function tick(now) {
+      setT(phaseAt(demo, Math.max(0, now - start) / 1000));
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [demo]);
-  return <DemoFrame demo={demo} t={t} className={className} />;
+
+  if (still) {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        <DemoFrame demo={demo} t={0} className="w-full" />
+        <DemoFrame demo={demo} t={demo.mode === 'loop' ? 0.5 : 1} className="w-full" />
+      </div>
+    );
+  }
+  return <DemoFrame demo={demo} t={t} className="w-full" />;
 }

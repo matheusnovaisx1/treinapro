@@ -10,6 +10,7 @@ import { activateSoloWorkout } from '@/lib/solo-workout';
 import { buildStarterDays, STARTER_PLANS, type StarterPlan } from '@/lib/starter-workouts';
 import { formatScheme } from '@/lib/workout-format';
 import { cn, plural } from '@/lib/utils';
+import { ExerciseHowTo } from '@/components/exercise-how-to';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -100,9 +101,12 @@ export function StarterWorkoutPicker({
                       </p>
                       <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
                         {day.exercises.map((e) => (
-                          <li key={e.name} className="flex justify-between gap-3">
-                            <span>{e.name}</span>
-                            <span className="shrink-0">{formatScheme(e)}</span>
+                          <li key={e.name} className="flex items-center justify-between gap-3">
+                            <span className="min-w-0">
+                              <span className="block">{e.name}</span>
+                              <span className="block text-xs">{formatScheme(e)}</span>
+                            </span>
+                            <ExerciseHowTo name={e.name} className="shrink-0 py-2" />
                           </li>
                         ))}
                       </ul>

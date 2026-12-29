@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ExerciseHowTo } from '@/components/exercise-how-to';
 import { ExerciseThumb } from '@/components/exercise-thumb';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
-import { cn, exerciseHelpUrl, plural } from '@/lib/utils';
+import { cn, plural } from '@/lib/utils';
 import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
 import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
 
@@ -229,22 +230,14 @@ export function WorkoutRunner({
                       )}
                     </button>
                   )}
-                  <ExerciseThumb category={ex.category} videoUrl={ex.video_url} />
+                  <ExerciseThumb name={ex.name} category={ex.category} videoUrl={ex.video_url} />
                   <div className="min-w-0 flex-1">
                     <p className={cn('font-display font-bold leading-tight', isDone && 'text-muted-foreground line-through')}>{ex.name}</p>
                     <p className="text-sm text-muted-foreground">
                       {formatScheme(ex)}, pausa de {ex.rest_seconds}s
                     </p>
                     {ex.notes && <p className="text-xs text-muted-foreground">{ex.notes}</p>}
-                    <a
-                      href={exerciseHelpUrl(ex.name, ex.video_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-accent hover:underline"
-                    >
-                      <Play className="h-3 w-3" /> Como fazer
-                    </a>
+                    <ExerciseHowTo name={ex.name} videoUrl={ex.video_url} />
                     {started && (
                       <div className="mt-2 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <Input
