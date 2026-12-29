@@ -1,49 +1,73 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Confirmar, Empresa, LegalPage, LegalSection } from '@/components/legal/legal-page';
+
+export const metadata: Metadata = { title: 'Política de Cancelamento — TreinaPro' };
 
 export default function CancelamentoPage() {
   return (
-    <main className="container max-w-2xl py-16">
-      <Link href="/" className="text-sm text-muted-foreground hover:underline">
-        ← Voltar
-      </Link>
-      <h1 className="mt-4 font-display text-3xl font-bold">Política de Cancelamento</h1>
-      <div className="prose prose-sm mt-6 max-w-none text-muted-foreground">
+    <LegalPage title="Política de Cancelamento">
+      <LegalSection title="1. Como cancelar a assinatura">
         <p>
-          Este é um modelo de Política de Cancelamento para o TreinaPro. Revise com um advogado
-          antes de operar em produção.
+          Entre em <strong>Configurações → Plano</strong> e toque em{' '}
+          <strong>Gerenciar assinatura / cancelar</strong>. O botão abre o portal de cobrança da Stripe, onde você
+          confirma o cancelamento. Não há multa nem fidelidade. Se não conseguir acessar o portal, escreva para{' '}
+          <Empresa campo="emailSuporte" />.
         </p>
+      </LegalSection>
 
-        <h2 className="mt-6 font-display text-lg font-semibold text-foreground">1. Como cancelar a assinatura</h2>
+      <LegalSection title="2. Até quando o plano continua ativo">
         <p>
-          Você pode cancelar a qualquer momento em <strong>Configurações → Plano → Gerenciar</strong>,
-          que abre o portal de cobrança seguro da Stripe. Não é preciso entrar em contato com o suporte.
+          Depois do cancelamento, você mantém o plano pago até o fim do período já pago e não recebe novas cobranças.
+          Em seguida, a conta volta ao plano gratuito.{' '}
+          <Confirmar>o portal da Stripe precisa estar configurado para cancelar no fim do período</Confirmar>
         </p>
+      </LegalSection>
 
-        <h2 className="mt-6 font-display text-lg font-semibold text-foreground">2. Quando o acesso termina</h2>
+      <LegalSection title="3. Arrependimento em até 7 dias">
         <p>
-          Ao cancelar, você mantém o acesso aos recursos pagos até o fim do período já pago. Após essa
-          data, a conta volta automaticamente para o plano gratuito, sem cobrança de renovação.
+          Você pode desistir em até 7 dias corridos após contratar um plano pago pela primeira vez e receber de volta
+          todo o valor pago, como prevê o art. 49 do Código de Defesa do Consumidor. Peça pelo e-mail{' '}
+          <Empresa campo="emailSuporte" />, sem precisar explicar o motivo. Cancelar só pelo portal interrompe a
+          renovação, mas não gera o reembolso automaticamente.
         </p>
+        <p>
+          O reembolso é feito no mesmo meio de pagamento, e o prazo para aparecer na fatura depende do banco.{' '}
+          <Confirmar>quem recebe os pedidos e faz o reembolso na Stripe</Confirmar>
+        </p>
+      </LegalSection>
 
-        <h2 className="mt-6 font-display text-lg font-semibold text-foreground">3. Reembolsos</h2>
+      <LegalSection title="4. Outros reembolsos">
         <p>
-          As assinaturas são mensais e cobradas antecipadamente. Não há reembolso proporcional pelo
-          período restante após o cancelamento, salvo quando exigido pela legislação aplicável.
+          Após os 7 dias, não devolvemos o valor proporcional do mês em andamento, porque o plano continua disponível
+          até o fim do período. Cobranças duplicadas ou indevidas e falhas do serviço que deem direito a reembolso
+          serão corrigidas conforme a lei. <Confirmar>regra de não devolver valor proporcional</Confirmar>
         </p>
+      </LegalSection>
 
-        <h2 className="mt-6 font-display text-lg font-semibold text-foreground">4. Seus dados após o cancelamento</h2>
+      <LegalSection title="5. O que acontece com alunos e dados">
         <p>
-          Cancelar a assinatura não apaga sua conta — seus dados continuam disponíveis no plano
-          gratuito. Se quiser remover tudo, use <strong>Configurações → Excluir minha conta</strong>.
+          Cancelar a assinatura não apaga a conta. Os alunos já cadastrados e o histórico são mantidos, mas você não
+          poderá adicionar alunos enquanto estiver acima do limite do plano gratuito.
         </p>
+      </LegalSection>
 
-        <h2 className="mt-6 font-display text-lg font-semibold text-foreground">5. Excluir a conta</h2>
+      <LegalSection title="6. Como excluir a conta">
+        <ul>
+          <li>
+            <strong>Personal trainer:</strong> use <strong>Configurações → Excluir minha conta</strong>. A assinatura é
+            cancelada na hora, sem aguardar o fim do período pago, e os treinos, avaliações e mensagens dos seus alunos
+            também são apagados. Avise seus alunos e baixe os relatórios de que precisar antes.
+          </li>
+          <li>
+            <strong>Aluno:</strong> peça a exclusão pelo e-mail <Empresa campo="emailPrivacidade" />.
+          </li>
+        </ul>
         <p>
-          A exclusão da conta é permanente e apaga todos os dados vinculados (alunos, treinos,
-          avaliações e mensagens), além de cancelar qualquer assinatura ativa. Esta ação não pode ser
-          desfeita.
+          A exclusão não pode ser desfeita. Prazos e exceções estão na{' '}
+          <Link href="/privacidade">Política de Privacidade</Link>.
         </p>
-      </div>
-    </main>
+      </LegalSection>
+    </LegalPage>
   );
 }
