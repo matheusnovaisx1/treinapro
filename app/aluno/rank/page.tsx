@@ -199,7 +199,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
             <ul className="space-y-2.5">
               {Object.values(MEDALS).map((m) => (
                 <li key={m.label} className="flex items-center gap-3 text-sm">
-                  <span className="w-7 text-center text-xl">{m.emoji}</span>
+                  <span className="w-7 shrink-0 text-center text-xl">{m.emoji}</span>
                   <span>
                     <span className="block font-medium">{m.label}</span>
                     <span className="text-xs text-muted-foreground">{m.how}</span>
