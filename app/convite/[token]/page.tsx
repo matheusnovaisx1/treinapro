@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { acceptInviteSchema, type AcceptInviteInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -102,7 +103,7 @@ export default function ConviteTokenPage() {
   if (state === 'loading') {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <LoadingAnimation label="Abrindo seu convite…" />
       </main>
     );
   }

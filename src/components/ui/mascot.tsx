@@ -1,19 +1,7 @@
-// Mascote do TreinaPro: um halter com carinha (amigável, estilo "sticker").
-// Usa a cor de destaque do tema (laranja). Ideal para empty states.
-export function DumbbellMascot({ size = 96, className }: { size?: number; className?: string }) {
+// O desenho do mascote, sem o halo. Centro em (50, 50).
+export function MascotShapes() {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fill="none"
-      className={className}
-      role="img"
-      aria-label="Mascote TreinaPro"
-    >
-      {/* halo suave */}
-      <circle cx="50" cy="50" r="48" fill="hsl(var(--accent) / 0.12)" />
-
+    <>
       {/* anilhas externas */}
       <rect x="10" y="38" width="8" height="24" rx="4" fill="hsl(var(--accent) / 0.75)" />
       <rect x="82" y="38" width="8" height="24" rx="4" fill="hsl(var(--accent) / 0.75)" />
@@ -35,6 +23,27 @@ export function DumbbellMascot({ size = 96, className }: { size?: number; classN
 
       {/* sorriso */}
       <path d="M44 55 Q50 61 56 55" stroke="#20140c" strokeWidth="3" strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+// Mascote do TreinaPro: um halter com carinha (amigável, estilo "sticker").
+// Usa a cor de destaque do tema (laranja). Ideal para empty states.
+export function DumbbellMascot({ size = 96, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      className={className}
+      role="img"
+      aria-label="Mascote TreinaPro"
+    >
+      {/* halo suave */}
+      <circle cx="50" cy="50" r="48" fill="hsl(var(--accent) / 0.12)" />
+
+      <MascotShapes />
     </svg>
   );
 }
