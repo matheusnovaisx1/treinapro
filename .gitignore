@@ -12,3 +12,6 @@ coverage
 # Capacitor / Xcode build output
 /build
 ios/App/build
+
+# Gerado pelo Next.js (muda entre `next dev` e `next build`)
+next-env.d.ts

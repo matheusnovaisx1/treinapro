@@ -2,13 +2,12 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { WorkoutRunner } from '@/components/aluno/workout-runner';
 
-export default async function TreinoExecucaoPage({
-  params,
-  searchParams,
-}: {
-  params: { workoutId: string };
-  searchParams: { day?: string };
+export default async function TreinoExecucaoPage(props: {
+  params: Promise<{ workoutId: string }>;
+  searchParams: Promise<{ day?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },

@@ -6,7 +6,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 // público (ver nota de segurança em supabase/schema.sql). Devolve apenas o
 // necessário para a tela de cadastro do aluno: se é válido, o nome do
 // personal e o e-mail pré-preenchido (se houver).
-export async function GET(request: Request, { params }: { params: { token: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const admin = createAdminClient();
 
   const { data: invite } = await admin

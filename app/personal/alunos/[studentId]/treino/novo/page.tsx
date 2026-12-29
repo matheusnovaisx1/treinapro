@@ -3,13 +3,12 @@ import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
 import { WorkoutBuilder } from '@/components/personal/workout-builder';
 
-export default async function NovoTreinoPage({
-  params,
-  searchParams,
-}: {
-  params: { studentId: string };
-  searchParams: { clone?: string };
+export default async function NovoTreinoPage(props: {
+  params: Promise<{ studentId: string }>;
+  searchParams: Promise<{ clone?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },
