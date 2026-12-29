@@ -66,10 +66,10 @@ export function LoadProgressChart({
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <CardTitle className="text-base">Progressão de carga</CardTitle>
         <Select value={selected} onValueChange={setSelected}>
-          <SelectTrigger className="w-52">
+          <SelectTrigger className="w-full sm:w-64">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -35,7 +35,7 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold">Modelos de treino</h1>
           <p className="text-sm text-muted-foreground">

@@ -123,6 +123,11 @@
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: hidden;
   }
+  /* Item de grid encolhe até caber: sem isto, um texto longo em uma linha só
+     empurra o card para fora da tela do celular. */
+  .grid > * {
+    min-width: 0;
+  }
   h1, h2, h3, h4 {
     @apply font-display font-extrabold tracking-tight;
   }
