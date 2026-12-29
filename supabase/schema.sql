@@ -807,7 +807,7 @@ returns table (student_id uuid, full_name text, avatar_url text, score bigint, p
   join profiles p on p.id = s.profile_id
   left join workout_logs wl
     on wl.student_id = cp.student_id
-    and wl.completed_at::date between c.start_date and c.end_date
+    and (wl.completed_at at time zone 'America/Sao_Paulo')::date between c.start_date and c.end_date
   where cp.challenge_id = p_challenge_id
     and (
       c.personal_id = auth.uid()
@@ -819,7 +819,7 @@ returns table (student_id uuid, full_name text, avatar_url text, score bigint, p
     )
   group by cp.student_id, p.full_name, p.avatar_url
   order by score desc, p.full_name;
-$$ language sql security definer stable;
+$$ language sql security definer set search_path = public stable;
 
 -- =========================================================
 -- RANK POR REGIÃO (ver migration 016 para detalhes/comentários)

@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, ClipboardList, Dumbbell, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
-import { createOwnProfile, FIRST_SCREEN } from '@/lib/create-profile';
+import { createOwnProfile, firstScreen } from '@/lib/create-profile';
 import type { UserRole } from '@/lib/supabase/database.types';
 import { signupPersonalSchema, type SignupPersonalInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
@@ -62,7 +62,7 @@ function SignupForm() {
       setLoading(false);
       return;
     }
-    router.push(FIRST_SCREEN[chosen]);
+    router.push(firstScreen(chosen, document.cookie));
     router.refresh();
   }
 
@@ -102,7 +102,7 @@ function SignupForm() {
     }
 
     toast.success('Conta criada! Bem-vindo(a).');
-    router.push(FIRST_SCREEN[role]);
+    router.push(firstScreen(role, document.cookie));
     router.refresh();
   }
 
@@ -172,7 +172,7 @@ function SignupForm() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" autoComplete="new-password" placeholder="••••••••" {...register('password')} />
+              <Input id="password" type="password" autoComplete="new-password" placeholder="Mínimo de 6 caracteres" {...register('password')} />
               {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
             <div className="space-y-1.5">

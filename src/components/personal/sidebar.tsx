@@ -149,7 +149,7 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
     <>
       {/* Barra superior — só no mobile */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/10 bg-primary/90 px-4 text-primary-foreground backdrop-blur-lg lg:hidden">
-        <button onClick={() => setOpen(true)} aria-label="Abrir menu">
+        <button onClick={() => setOpen(true)} aria-label="Abrir menu" className="-ml-2.5 flex h-11 w-11 items-center justify-center">
           <Menu className="h-6 w-6" />
         </button>
         <div className="flex items-center gap-2">

@@ -17,14 +17,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
+import { dayInBrasilia } from '@/lib/utils';
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return dayInBrasilia(new Date());
 }
 function inDaysISO(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return dayInBrasilia(d);
 }
 
 type EditableChallenge = { id: string; name: string; description: string | null; start_date: string; end_date: string };
