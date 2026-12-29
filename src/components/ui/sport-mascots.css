@@ -149,3 +149,7 @@
   87.5% { transform: translateY(56.6px); }
   100% { transform: translateY(62px); }
 }
+
+/* Boneco parado nas medalhas: congela a animação no instante --tp-at. */
+.tp-still .tp-move { animation-play-state: paused; animation-delay: var(--tp-at, 0s); }
+.tp-still .tp-half { animation-delay: calc(var(--tp-at, 0s) - var(--tp-time, 0.7s) / 2); }

@@ -1,7 +1,17 @@
+import { StillMascot, type MascotPose } from '@/components/ui/sport-mascots';
 import { medal } from '@/lib/challenges';
 import { MEDALS, RANK_RULES, seasonLabel } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
+
+const POSE: Record<MedalKind, MascotPose> = {
+  geral: 'campeao',
+  regiao: 'bandeira',
+  aerobico: 'corrida',
+  musculacao: 'peso',
+  constancia: 'corda',
+  regiao_campea: 'futebol',
+};
 
 type Earned = { id: string; season: string; kind: string; place: number };
 
@@ -29,12 +39,12 @@ export function MedalGrid({ earned, activeDays }: { earned: Earned[]; activeDays
             >
               <span
                 className={cn(
-                  'relative flex h-20 w-20 items-center justify-center rounded-full border-4 text-4xl',
+                  'relative flex h-28 w-28 items-center justify-center rounded-full border-4',
                   mine.length ? 'border-gold bg-gold/20' : 'border-dashed border-border bg-muted'
                 )}
                 aria-hidden
               >
-                <span className={cn(!mine.length && 'opacity-50 grayscale')}>{info.emoji}</span>
+                <StillMascot pose={POSE[kind]} className={cn('h-20 w-20', !mine.length && 'opacity-50 grayscale')} />
                 {mine.length > 1 && (
                   <span className="absolute -right-2 -top-1 rounded-full bg-gold px-2 py-0.5 font-display text-xs font-extrabold text-gold-foreground">
                     ×{mine.length}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { MascotShapes } from '@/components/ui/mascot';
 import { cn } from '@/lib/utils';
 import './sport-mascots.css';
@@ -198,6 +198,61 @@ function Lifting() {
       </g>
       <Head x={60} y={43} />
     </>
+  );
+}
+
+function Champion() {
+  return (
+    <>
+      <Ground />
+      <path d="M54 80L50 94V108H44M66 80L70 94V108H76" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <Torso d="M60 62V78" />
+      <path d="M48 5H72V11C72 19 67 23 60 23S48 19 48 11Z" className="fill-gold" />
+      <path d="M48 8H42C42 15 45 17 50 17M72 8H78C78 15 75 17 70 17M60 22V28M53 30H67" className="stroke-gold" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M56 62L30 50L36 30L52 30M64 62L90 50L84 30L68 30" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <Head x={60} y={47} />
+    </>
+  );
+}
+
+function FlagBearer() {
+  return (
+    <>
+      <Ground />
+      <path d="M92 110V12" className="stroke-foreground/80" strokeWidth="4" strokeLinecap="round" />
+      <path d="M92 13C82 7 74 19 62 13V31C74 37 82 25 92 31Z" className="fill-gold" />
+      <path d="M44 82L40 95V108H34M54 82L60 95V108H66" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <Torso d="M49 64V80" />
+      <path d="M46 64L32 72L42 80M53 64L72 76L91 68" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <Head x={48} y={49} />
+    </>
+  );
+}
+
+// Bonecos parados para as medalhas. `at` é o instante da animação que vira a pose.
+const POSES = {
+  campeao: { Drawing: Champion, at: 0 },
+  bandeira: { Drawing: FlagBearer, at: 0 },
+  peso: { Drawing: Lifting, at: 0.75 },
+  corrida: { Drawing: Running, at: 0 },
+  corda: { Drawing: JumpRope, at: 0 },
+  futebol: { Drawing: Football, at: 0 },
+};
+
+export type MascotPose = keyof typeof POSES;
+
+export function StillMascot({ pose, className }: { pose: MascotPose; className?: string }) {
+  const { Drawing, at } = POSES[pose];
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      aria-hidden
+      className={cn('tp-still', className)}
+      style={{ '--tp-at': `${-at}s` } as CSSProperties}
+    >
+      <Drawing />
+    </svg>
   );
 }
 
