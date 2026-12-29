@@ -446,6 +446,11 @@ create policy "students_select_own_record"
   on students for select
   using (profile_id = auth.uid());
 
+-- O vínculo só é criado pelo servidor, no aceite do convite (ver migration 017).
+-- Pelo app, o personal edita apenas as anotações.
+revoke insert, update, truncate on students from anon, authenticated;
+grant update (notes) on students to authenticated;
+
 -- ---------- ANAMNESE TEMPLATES ----------
 create policy "templates_select_own_or_global"
   on anamnese_templates for select
