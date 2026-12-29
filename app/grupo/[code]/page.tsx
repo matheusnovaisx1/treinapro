@@ -15,7 +15,6 @@ const description = 'Treinem juntos, batam a meta da semana e vejam quem fica na
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description },
   robots: { index: false },
 };
 
