@@ -116,6 +116,13 @@ export default function PrivacidadePage() {
             <strong>Autoridades</strong>, quando a lei ou uma ordem válida exigir.
           </li>
         </ul>
+        <p>
+          <strong>Rank por região:</strong> quando estiver disponível, a participação será opcional e dependerá do seu
+          consentimento. Quem entrar informará a região onde mora e um apelido, e concordará em mostrar aos outros
+          usuários o apelido, a região, os pontos, os dias e os minutos de treino. Não usaremos GPS. Regiões com menos
+          de 5 participantes no mês não serão divulgadas. Ao sair do rank, esses dados serão apagados.{' '}
+          <Confirmar>conferir este parágrafo com a versão final do rank antes de lançá-lo</Confirmar>
+        </p>
       </LegalSection>
 
       <LegalSection title="5. Fornecedores e transferência internacional">
