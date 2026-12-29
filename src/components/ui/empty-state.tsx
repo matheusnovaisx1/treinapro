@@ -22,7 +22,7 @@ export function EmptyState({
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-3xl">{emoji}</div>
         )}
         <div className="space-y-1">
-          <p className="font-semibold">{title}</p>
+          <p className="font-display text-lg font-bold">{title}</p>
           {description && <p className="mx-auto max-w-xs text-sm text-muted-foreground">{description}</p>}
         </div>
         {children}

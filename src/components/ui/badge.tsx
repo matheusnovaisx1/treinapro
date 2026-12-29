@@ -12,7 +12,7 @@ const badgeVariants = cva(
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
         success: 'border-transparent bg-success text-success-foreground shadow-[0_2px_0_0_hsl(var(--success-shadow))]',
         gold: 'border-transparent bg-gold text-gold-foreground shadow-[0_2px_0_0_hsl(var(--gold-shadow))]',
-        fire: 'border-transparent text-white shadow-[0_2px_0_0_hsl(var(--fire-end-shadow))] bg-gradient-to-r from-accent to-[hsl(var(--fire-end))]',
+        fire: 'border-transparent text-accent-foreground shadow-[0_2px_0_0_hsl(var(--fire-end-shadow))] bg-gradient-to-r from-accent to-[hsl(var(--fire-end))]',
         outline: 'text-foreground',
         destructive: 'border-transparent bg-destructive text-destructive-foreground',
       },

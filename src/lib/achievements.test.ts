@@ -3,7 +3,11 @@ import { computeAchievements, nextAchievement } from './achievements';
 
 describe('computeAchievements', () => {
   it('returns nothing when streak and total are both below the first milestone', () => {
-    expect(computeAchievements(1, 2)).toEqual([]);
+    expect(computeAchievements(0, 0)).toEqual([]);
+  });
+
+  it('gives a medal for the very first workout', () => {
+    expect(computeAchievements(1, 1).map((a) => a.id)).toEqual(['total-1']);
   });
 
   it('unlocks the first streak milestone at 3 days', () => {

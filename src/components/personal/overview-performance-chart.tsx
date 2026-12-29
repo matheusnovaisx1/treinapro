@@ -1,27 +1,47 @@
 'use client';
 
-import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import type { WeeklyStat } from '@/lib/weekly-stats';
 
-export type WeeklyStat = { week: string; trainings: number; avgPse: number | null };
+const AXIS = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' };
 
+// Treinos por semana. A semana atual fica acesa e as anteriores, apagadas.
 export function OverviewPerformanceChart({ data }: { data: WeeklyStat[] }) {
   if (!data.some((d) => d.trainings > 0)) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">Sem treinos registrados nas últimas semanas ainda.</p>;
+    return <p className="py-10 text-center text-sm text-muted-foreground">Os treinos dos seus alunos aparecem aqui.</p>;
   }
 
   return (
-    <div className="h-72 w-full">
+    <div className="h-52 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(217 18% 25%)" />
-          <XAxis dataKey="week" tick={{ fontSize: 11, fill: 'hsl(215 15% 65%)' }} />
-          <YAxis yAxisId="left" allowDecimals={false} tick={{ fontSize: 11, fill: 'hsl(215 15% 65%)' }} />
-          <YAxis yAxisId="right" orientation="right" domain={[0, 10]} tick={{ fontSize: 11, fill: 'hsl(215 15% 65%)' }} />
-          <Tooltip contentStyle={{ background: 'hsl(217 24% 14%)', border: '1px solid hsl(217 18% 25%)', borderRadius: 12, color: 'hsl(210 20% 96%)' }} labelStyle={{ color: 'hsl(210 20% 96%)' }} />
-          <Legend wrapperStyle={{ fontSize: 12, color: 'hsl(210 20% 96%)' }} />
-          <Bar yAxisId="left" dataKey="trainings" name="Treinos concluídos" fill="hsl(145 80% 45%)" radius={[4, 4, 0, 0]} />
-          <Line yAxisId="right" type="monotone" dataKey="avgPse" name="PSE médio" stroke="hsl(24 95% 53%)" strokeWidth={2} dot={{ r: 3 }} connectNulls />
-        </ComposedChart>
+        <BarChart data={data} margin={{ top: 22, right: 0, left: 0, bottom: 0 }} barCategoryGap="18%">
+          <XAxis dataKey="week" tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+          <Tooltip
+            cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+            content={({ active, payload }) => {
+              const week = active ? (payload?.[0]?.payload as WeeklyStat | undefined) : undefined;
+              if (!week) return null;
+              return (
+                <div className="rounded-xl border bg-background px-3 py-2 text-sm shadow-lg">
+                  <p className="font-bold">Semana de {week.week}</p>
+                  <p>Treinos: {week.trainings}</p>
+                  {week.avgPse !== null && <p>Esforço médio: {week.avgPse.toLocaleString('pt-BR')} de 10</p>}
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="trainings" radius={[8, 8, 8, 8]} maxBarSize={44}>
+            {data.map((d, i) => (
+              <Cell key={d.week} fill={i === data.length - 1 ? 'hsl(var(--accent))' : 'hsl(var(--muted-foreground) / 0.4)'} />
+            ))}
+            <LabelList
+              dataKey="trainings"
+              position="top"
+              formatter={(v: number) => v || ''}
+              style={{ fontSize: 12, fontWeight: 700, fill: 'hsl(var(--foreground))' }}
+            />
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );
