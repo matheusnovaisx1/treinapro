@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { AssessmentUploadCard } from '@/components/aluno/assessment-upload-card';
 import { AssessmentComparisonCard } from '@/components/personal/assessment-comparison-card';
+import { HealthConsentCard } from '@/components/legal/health-consent-card';
+import { hasConsent } from '@/lib/consents';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default async function AlunoAvaliacoesPage() {
@@ -16,6 +18,11 @@ export default async function AlunoAvaliacoesPage() {
     ? await supabase.from('assessments').select('*').eq('student_id', student.id).order('created_at', { ascending: false })
     : { data: [] as any[] };
 
+  const healthConsent = await hasConsent(supabase, user!.id, 'dados_saude');
+  const isPending = (a: any) => a.requested && !Object.keys(a.data ?? {}).length && !(a.images ?? []).length;
+  // Sem consentimento, só os pedidos pendentes (formulário de envio) ficam ocultos.
+  const visible = healthConsent ? assessments : assessments?.filter((a) => !isPending(a));
+
   return (
     <div className="space-y-6">
       <div>
@@ -27,10 +34,12 @@ export default async function AlunoAvaliacoesPage() {
         <EmptyState emoji="📸" title="Nenhuma avaliação ainda" description="Quando seu personal solicitar, envie suas fotos e medidas por aqui." />
       )}
 
+      {!healthConsent && assessments?.some(isPending) && <HealthConsentCard />}
+
       <AssessmentComparisonCard assessments={(assessments as any) ?? []} />
 
       <div className="space-y-4">
-        {assessments?.map((a) => (
+        {visible?.map((a) => (
           <AssessmentUploadCard key={a.id} assessment={a as any} userId={user!.id} />
         ))}
       </div>
