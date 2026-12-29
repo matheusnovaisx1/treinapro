@@ -10,6 +10,7 @@ const STREAK_MILESTONES: { days: number; emoji: string; label: string }[] = [
 ];
 
 const TOTAL_WORKOUT_MILESTONES: { count: number; emoji: string; label: string }[] = [
+  { count: 1, emoji: '💪', label: 'Primeiro treino' },
   { count: 10, emoji: '💪', label: '10 treinos concluídos' },
   { count: 25, emoji: '💪', label: '25 treinos concluídos' },
   { count: 50, emoji: '🏆', label: '50 treinos concluídos' },
@@ -50,16 +51,16 @@ export function nextAchievement(
   streak: number,
   totalWorkouts: number,
   recordsCount = 0
-): { emoji: string; label: string; remaining: number } | null {
+): { id: string; emoji: string; label: string; remaining: number } | null {
   const nextStreak = STREAK_MILESTONES.find((m) => streak < m.days);
   const nextTotal = TOTAL_WORKOUT_MILESTONES.find((m) => totalWorkouts < m.count);
   const nextRecord = RECORD_MILESTONES.find((m) => recordsCount < m.count);
 
   const candidates = [
-    nextStreak && { emoji: nextStreak.emoji, label: nextStreak.label, remaining: nextStreak.days - streak },
-    nextTotal && { emoji: nextTotal.emoji, label: nextTotal.label, remaining: nextTotal.count - totalWorkouts },
-    nextRecord && { emoji: nextRecord.emoji, label: nextRecord.label, remaining: nextRecord.count - recordsCount },
-  ].filter((c): c is { emoji: string; label: string; remaining: number } => !!c);
+    nextStreak && { id: `streak-${nextStreak.days}`, emoji: nextStreak.emoji, label: nextStreak.label, remaining: nextStreak.days - streak },
+    nextTotal && { id: `total-${nextTotal.count}`, emoji: nextTotal.emoji, label: nextTotal.label, remaining: nextTotal.count - totalWorkouts },
+    nextRecord && { id: `record-${nextRecord.count}`, emoji: nextRecord.emoji, label: nextRecord.label, remaining: nextRecord.count - recordsCount },
+  ].filter((c): c is { id: string; emoji: string; label: string; remaining: number } => !!c);
 
   if (!candidates.length) return null;
   return candidates.sort((a, b) => a.remaining - b.remaining)[0];

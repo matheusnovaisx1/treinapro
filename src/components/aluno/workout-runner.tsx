@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Play, CheckCircle2, Circle, Timer, Dumbbell } from 'lucide-react';
+import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ExerciseThumb } from '@/components/exercise-thumb';
+import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
-import { cn, exerciseHelpUrl, plural, youtubeThumbnail } from '@/lib/utils';
+import { cn, exerciseHelpUrl, plural } from '@/lib/utils';
 import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
 import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
 
@@ -22,6 +23,7 @@ type Exercise = {
   rest_seconds: number;
   notes?: string;
   video_url?: string | null;
+  category?: string | null;
   unit?: 'reps' | 'seg' | null;
   group?: string | null;
 };
@@ -147,34 +149,44 @@ export function WorkoutRunner({
 
   return (
     <div className="space-y-4 pb-4">
-      {/* Hero: nome do treino + ação principal (iniciar) ou cronômetro */}
-      <div className="rounded-2xl border bg-card p-5 shadow-sm">
-        <Badge variant="accent">{dayKey}</Badge>
-        <h1 className="mt-2 font-display text-2xl font-bold">{dayLabel}</h1>
-        {!started ? (
-          <>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {plural(total, 'exercício')} · toque em iniciar para começar
-            </p>
-            <Button size="lg" variant="accent" className="mt-4 w-full" onClick={start}>
-              <Play className="h-5 w-5" /> Iniciar treino
-            </Button>
-          </>
-        ) : (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 rounded-lg bg-accent/10 px-3 py-2 font-display text-2xl font-bold tabular-nums text-accent">
-              <Timer className="h-5 w-5" />
-              {formatClock(elapsed)}
+      {!started ? (
+        <WorkoutHero
+          headingLevel="h1"
+          eyebrow={dayLabel.toLowerCase().startsWith('treino') ? 'Tudo pronto' : `Treino ${dayKey}`}
+          dayKey={dayKey}
+          title={dayLabel}
+          detail={plural(total, 'exercício')}
+        >
+          <Button className={heroButton} onClick={start}>
+            <Play className="h-5 w-5 fill-current" /> Iniciar treino
+          </Button>
+        </WorkoutHero>
+      ) : (
+        <>
+          <h1 className="font-display text-2xl font-bold">{dayLabel}</h1>
+          {/* Placar do treino: acompanha a rolagem. */}
+          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
+            <div className="flex items-center justify-between gap-3 font-display font-extrabold">
+              <span className="flex items-center gap-2 text-2xl tabular-nums">
+                <Timer className="h-5 w-5" />
+                {formatClock(elapsed)}
+              </span>
+              <span className="text-sm">
+                {doneCount}/{total} feitos
+              </span>
             </div>
-            <span className="text-sm font-medium text-muted-foreground">
-              {doneCount}/{total} feitos
-            </span>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-accent-foreground/20">
+              <div
+                className="h-full rounded-full bg-accent-foreground transition-[width] duration-300"
+                style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }}
+              />
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <p className="px-1 text-sm font-semibold text-muted-foreground">
-        {started ? 'Marque cada exercício ao terminar ✓' : 'Exercícios de hoje'}
+        {started ? 'Toque no exercício quando terminar' : 'O que você vai fazer'}
       </p>
 
       <div className="space-y-3">
@@ -183,17 +195,16 @@ export function WorkoutRunner({
             const idx = exercises.indexOf(ex);
             const key = keyFor(ex, idx);
             const isDone = done.has(key);
-            const thumb = youtubeThumbnail(ex.video_url);
             return (
               <Card
                 key={key}
                 onClick={started ? () => toggleDone(key) : undefined}
                 className={cn(
                   started && 'cursor-pointer transition-colors',
-                  isDone && 'border-success/50 bg-success/5'
+                  isDone && 'border-success/60 bg-success/10'
                 )}
               >
-                <CardContent className="flex items-center gap-4 p-4">
+                <CardContent className="flex items-start gap-3 p-4">
                   {!started && (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground">
                       {idx + 1}
@@ -210,23 +221,17 @@ export function WorkoutRunner({
                       }}
                     >
                       {isDone ? (
-                        <CheckCircle2 className="h-6 w-6 text-success" />
+                        <CheckCircle2 className="h-8 w-8 fill-success text-success-foreground" />
                       ) : (
-                        <Circle className="h-6 w-6 text-muted-foreground" />
+                        <Circle className="h-8 w-8 text-muted-foreground" />
                       )}
                     </button>
                   )}
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                    {thumb ? (
-                      <img src={thumb} alt={ex.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <Dumbbell className="h-5 w-5 text-muted-foreground" />
-                    )}
-                  </div>
+                  <ExerciseThumb category={ex.category} videoUrl={ex.video_url} />
                   <div className="min-w-0 flex-1">
-                    <p className={cn('font-medium', isDone && 'text-muted-foreground line-through')}>{ex.name}</p>
+                    <p className={cn('font-display font-bold leading-tight', isDone && 'text-muted-foreground line-through')}>{ex.name}</p>
                     <p className="text-sm text-muted-foreground">
-                      {formatScheme(ex)} · pausa {ex.rest_seconds}s
+                      {formatScheme(ex)}, pausa de {ex.rest_seconds}s
                     </p>
                     {ex.notes && <p className="text-xs text-muted-foreground">{ex.notes}</p>}
                     <a
@@ -243,7 +248,7 @@ export function WorkoutRunner({
                         <Input
                           type="number"
                           inputMode="decimal"
-                          className="h-8 w-20"
+                          className="h-10 w-20 px-3"
                           placeholder={lastLoads[ex.exercise_id]?.weight ? `${lastLoads[ex.exercise_id].weight}kg` : 'kg'}
                           value={loads[ex.exercise_id]?.weight ?? ''}
                           onChange={(e) => setLoad(ex.exercise_id, { weight: e.target.value })}
@@ -251,7 +256,7 @@ export function WorkoutRunner({
                         />
                         <span className="text-xs text-muted-foreground">×</span>
                         <Input
-                          className="h-8 w-16"
+                          className="h-10 w-[4.5rem] px-3"
                           placeholder={lastLoads[ex.exercise_id]?.reps ?? 'reps'}
                           value={loads[ex.exercise_id]?.reps ?? ''}
                           onChange={(e) => setLoad(ex.exercise_id, { reps: e.target.value })}
@@ -264,7 +269,7 @@ export function WorkoutRunner({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="ml-auto h-8"
+                            className="ml-auto h-10"
                             onClick={() => startRest(ex.rest_seconds)}
                           >
                             <Timer className="h-3.5 w-3.5" /> Descansar {ex.rest_seconds}s
@@ -301,7 +306,7 @@ export function WorkoutRunner({
 
       {/* Barra de descanso: fica acima da navegação inferior no mobile. */}
       {restEndsAt && restRemaining > 0 && (
-        <div className="fixed inset-x-0 bottom-16 z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
+        <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
           <div className="flex items-center gap-3 rounded-xl border bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             <Timer className="h-5 w-5 text-accent" />
             <span className="font-display text-2xl font-bold tabular-nums">{formatClock(restRemaining)}</span>

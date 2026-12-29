@@ -1,8 +1,9 @@
 'use client';
 
-import { Check, Dumbbell, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import type { ExerciseRow } from '@/components/personal/exercise-grid';
-import { cn, youtubeThumbnail } from '@/lib/utils';
+import { ExerciseThumb } from '@/components/exercise-thumb';
+import { cn } from '@/lib/utils';
 
 // Lista compacta para escolher exercícios: no celular cabem vários por tela.
 export function ExercisePickerList({
@@ -21,7 +22,6 @@ export function ExercisePickerList({
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {exercises.map((ex) => {
-        const thumb = youtubeThumbnail(ex.video_url);
         const selected = selectedIds?.has(ex.id) ?? false;
         return (
           <button
@@ -34,14 +34,7 @@ export function ExercisePickerList({
               selected && 'border-accent bg-accent/10',
             )}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {thumb ? (
-                <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
-              ) : (
-                <Dumbbell className="h-5 w-5" />
-              )}
-            </span>
+            <ExerciseThumb category={ex.category} videoUrl={ex.video_url} className="h-12 w-12" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium leading-tight">{ex.name}</span>
               <span className="block truncate text-xs text-muted-foreground">

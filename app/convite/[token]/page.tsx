@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,6 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
+import { InviteExistingAccount } from '@/components/invite-existing-account';
+import type { InviteViewer } from '@/lib/invite-viewer';
 
 type InviteState = 'loading' | 'valid' | 'invalid';
 
@@ -24,6 +27,7 @@ export default function ConviteTokenPage() {
 
   const [state, setState] = useState<InviteState>('loading');
   const [personalName, setPersonalName] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<InviteViewer>('visitante');
   const [loading, setLoading] = useState(false);
 
   const {
@@ -44,6 +48,7 @@ export default function ConviteTokenPage() {
       }
 
       setPersonalName(body.personalName ?? null);
+      setViewer(body.viewer);
       if (body.email) setValue('email', body.email);
       setState('valid');
     }
@@ -116,6 +121,10 @@ export default function ConviteTokenPage() {
     );
   }
 
+  if (viewer !== 'visitante') {
+    return <InviteExistingAccount token={params.token} viewer={viewer} personalName={personalName} />;
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
@@ -155,6 +164,12 @@ export default function ConviteTokenPage() {
               Criar minha conta
             </Button>
           </form>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Já usa o TreinaPro?{' '}
+            <Link href={`/login?redirectTo=/convite/${params.token}`} className="font-bold text-accent hover:underline">
+              Entrar com minha conta
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

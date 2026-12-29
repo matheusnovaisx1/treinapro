@@ -8,7 +8,6 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 import { shareWorkoutImage } from '@/lib/share';
 import { formatDurationLabel } from '@/lib/workout-format';
 import { fireConfetti } from '@/lib/confetti';
@@ -140,7 +139,7 @@ export function PseModal({
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>0</span>
-                <span className={cn('text-base font-bold text-foreground')}>{pse}</span>
+                <span className="font-display text-5xl font-extrabold tabular-nums text-accent">{pse}</span>
                 <span>10</span>
               </div>
               <p className="text-center text-sm text-muted-foreground">{pseLabels[Math.round(pse / 2) * 2] ?? ''}</p>
@@ -171,11 +170,22 @@ export function PseModal({
               </div>
               <DialogTitle className="text-center">Mandou bem!</DialogTitle>
               <DialogDescription className="text-center">
-                {durationSeconds && durationSeconds > 0
-                  ? `Treino de ${formatDurationLabel(durationSeconds)} registrado. Que tal mostrar pra galera?`
-                  : 'Treino registrado. Que tal mostrar pra galera que você treinou hoje?'}
+                Treino registrado. Que tal mostrar pra galera?
               </DialogDescription>
             </DialogHeader>
+
+            <dl className="grid grid-cols-3 gap-2 text-center">
+              {[
+                ['Tempo', durationSeconds ? formatDurationLabel(durationSeconds) : '–'],
+                ['Exercícios', exerciseCount],
+                ['Esforço', `${pse}/10`],
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse rounded-2xl bg-muted px-1 py-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
 
             {records.length > 0 && (
               <div className="rounded-lg border border-gold/40 bg-gold/10 p-3">

@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { createOwnProfile, FIRST_SCREEN } from '@/lib/create-profile';
+import { safePath } from '@/lib/safe-path';
 import { loginSchema, type LoginInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,8 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const redirectTo = safePath(searchParams.get('redirectTo'));
+  const inviteUrl = redirectTo?.startsWith('/convite/') ? redirectTo : null;
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
 
@@ -55,6 +58,10 @@ function LoginForm() {
         // havia sido criado (só é possível criar com uma sessão ativa). Criamos
         // agora, usando os metadados salvos no momento do signUp.
         const role = (data.user.user_metadata as { role?: 'personal' | 'aluno' }).role;
+        if (!role && inviteUrl) {
+          router.push(inviteUrl);
+          return;
+        }
         if (!role) {
           router.push('/cadastro?completar=1');
           return;
@@ -64,12 +71,11 @@ function LoginForm() {
           toast.error('Não foi possível preparar sua conta', { description: createError.message });
           return;
         }
-        router.push(FIRST_SCREEN[role]);
+        router.push(inviteUrl ?? FIRST_SCREEN[role]);
         router.refresh();
         return;
       }
 
-      const redirectTo = searchParams.get('redirectTo');
       const destination = redirectTo ?? (profile?.role === 'personal' ? '/personal/dashboard' : '/aluno/dashboard');
       router.push(destination);
       router.refresh();
@@ -83,7 +89,7 @@ function LoginForm() {
   async function signInWithGoogle() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/api/auth/callback` },
+      options: { redirectTo: `${window.location.origin}/api/auth/callback${inviteUrl ? `?next=${encodeURIComponent(inviteUrl)}` : ''}` },
     });
   }
 

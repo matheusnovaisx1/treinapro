@@ -12,9 +12,9 @@ export function FirstStepsCard({ steps }: { steps: FirstStep[] }) {
   if (current === -1) return null;
 
   return (
-    <Card className="border-accent/40">
+    <Card className="rounded-3xl">
       <CardHeader>
-        <CardTitle className="text-base">Comece por aqui</CardTitle>
+        <CardTitle>Comece por aqui</CardTitle>
       </CardHeader>
       <CardContent>
         <ol className="space-y-4">
@@ -34,7 +34,7 @@ export function FirstStepsCard({ steps }: { steps: FirstStep[] }) {
               </span>
               <div className="min-w-0 flex-1 space-y-2">
                 <div>
-                  <p className={cn('font-medium', i !== current && 'text-muted-foreground')}>{step.title}</p>
+                  <p className={cn('font-display font-bold', i !== current && 'text-muted-foreground')}>{step.title}</p>
                   {i === current && <p className="text-sm text-muted-foreground">{step.text}</p>}
                 </div>
                 {i === current && step.href && (
