@@ -19,6 +19,7 @@ export type CycleStatus = 'draft' | 'active' | 'completed' | 'paused';
 export type MesocycleFocus = 'adaptacao' | 'hipertrofia' | 'forca' | 'deload';
 // Rank regional (ver migration 016)
 export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea';
+export type FriendStatus = 'eu' | 'nenhum' | 'enviado' | 'recebido' | 'amigos';
 export type MicrocycleStatus = 'upcoming' | 'current' | 'done' | 'skipped';
 
 export type Database = {
@@ -436,6 +437,42 @@ export type Database = {
       rank_leaderboard: {
         Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean };
         Returns: {
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+        }[];
+      };
+      // Lista completa, amigos e regiões aquecendo (ver migration 019)
+      rank_board: {
+        Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean; p_offset?: number; p_limit?: number };
+        Returns: {
+          n: number;
+          total: number;
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+        }[];
+      };
+      rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
+      rank_friend_code: { Args: { p_renew?: boolean }; Returns: string | null };
+      rank_friend_preview: { Args: { p_code: string }; Returns: { display_name: string; status: FriendStatus }[] };
+      rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
+      rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
+      rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
+      rank_friends: { Args: Record<string, never>; Returns: { id: string; display_name: string; status: FriendStatus }[] };
+      rank_friends_board: {
+        Args: { p_season: string };
+        Returns: {
+          n: number;
+          total: number;
           display_name: string;
           points: number;
           active_days: number;

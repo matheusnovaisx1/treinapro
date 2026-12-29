@@ -1,7 +1,7 @@
 // Regras e textos do rank regional. A pontuação que vale é a do banco
 // (rank_scores em supabase/migrations/016_rank_regional.sql); se mudar um número
 // aqui, mude lá também.
-import type { MedalKind } from '@/lib/supabase/database.types';
+import type { FriendStatus, MedalKind } from '@/lib/supabase/database.types';
 
 /** Taxa e prêmio ficam desligados até a questão legal ser resolvida. */
 export const PRIZE_ENABLED = false;
@@ -24,6 +24,8 @@ export type RegionRow = {
 };
 
 export type RankRow = {
+  n: number; // linha na lista; não repete em empate
+  total: number;
   display_name: string;
   points: number;
   active_days: number;
@@ -32,6 +34,15 @@ export type RankRow = {
   is_me: boolean;
   in_prize: boolean; // pagou a taxa do mês
 };
+
+export type Friend = { id: string; display_name: string; status: FriendStatus };
+
+/** Cookie que guarda o convite de amigo enquanto a pessoa cria a conta ou entra. */
+export const FRIEND_COOKIE = 'tp_amigo';
+
+export function isFriendCode(code: unknown): code is string {
+  return typeof code === 'string' && /^[0-9a-f]{12}$/.test(code);
+}
 
 /** Pontos de um dia a partir dos minutos treinados. */
 export function dayPoints(minutes: number): number {
@@ -70,14 +81,14 @@ export function daysLeftInSeason(now = new Date()): number {
 }
 
 /**
- * Quem está logo acima e quantos pontos faltam para passar. Só responde quando a
- * lista traz a posição vizinha: ela vem com os 50 primeiros mais a própria pessoa.
+ * Quem está logo acima e quantos pontos faltam para passar. O banco sempre manda
+ * essa pessoa junto com a primeira parte da lista (rank_board).
  */
 export function nextRival(rows: RankRow[]): { name: string; gap: number } | null {
   const me = rows.find((r) => r.is_me);
   if (!me) return null;
   const above = rows.filter((r) => r.points > me.points).at(-1);
-  if (!above || rows.filter((r) => r.place < me.place).length !== me.place - 1) return null;
+  if (!above) return null;
   return { name: above.display_name, gap: above.points - me.points + 1 };
 }
 
