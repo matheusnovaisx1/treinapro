@@ -6,7 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { ExerciseGrid, type ExerciseRow } from '@/components/personal/exercise-grid';
+import { ExercisePickerList } from '@/components/personal/exercise-picker-list';
+import type { ExerciseRow } from '@/components/personal/exercise-grid';
+import { normalizeText } from '@/lib/utils';
 
 const categories = ['Todas', 'Peito', 'Costas', 'Ombro', 'Bíceps', 'Tríceps', 'Perna', 'Glúteo', 'Core', 'Cardio'];
 
@@ -48,7 +50,7 @@ export function ExercisePickerDialog({
 
   const filtered = useMemo(() => {
     return exercises.filter((ex) => {
-      const matchesQuery = !query || ex.name.toLowerCase().includes(query.toLowerCase());
+      const matchesQuery = !query || normalizeText(ex.name).includes(normalizeText(query));
       const matchesCategory = category === 'Todas' || ex.category === category;
       return matchesQuery && matchesCategory;
     });
@@ -64,7 +66,9 @@ export function ExercisePickerDialog({
   }
 
   function handleAddSelected() {
-    const chosen = exercises.filter((ex) => selectedIds.has(ex.id));
+    // Mantém a ordem em que a pessoa escolheu.
+    const byId = new Map(exercises.map((ex) => [ex.id, ex]));
+    const chosen = Array.from(selectedIds).flatMap((id) => byId.get(id) ?? []);
     if (chosen.length) onSelectMany?.(chosen);
     onOpenChange(false);
   }
@@ -98,12 +102,11 @@ export function ExercisePickerDialog({
 
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           {multiple ? (
-            <ExerciseGrid exercises={filtered} mode="picker" selectedIds={selectedIds} onToggle={toggle} />
+            <ExercisePickerList exercises={filtered} selectedIds={selectedIds} onPick={toggle} />
           ) : (
-            <ExerciseGrid
+            <ExercisePickerList
               exercises={filtered}
-              mode="picker"
-              onSelect={(ex) => {
+              onPick={(ex) => {
                 onSelect?.(ex);
                 onOpenChange(false);
               }}

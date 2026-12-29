@@ -47,12 +47,24 @@ export function SortableExerciseItem({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="flex flex-col gap-3 rounded-md border bg-background p-3 sm:flex-row sm:items-center">
-      <button type="button" className="cursor-grab text-muted-foreground touch-none" {...attributes} {...listeners}>
-        <GripVertical className="h-4 w-4" />
-      </button>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex flex-col gap-3 rounded-md border bg-background p-3 sm:flex-row sm:items-center"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          aria-label="Arrastar para reordenar"
+          className="cursor-grab text-muted-foreground touch-none"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
 
-      <div className="flex-1 min-w-[140px] font-medium">{item.name}</div>
+        <div className="flex-1 min-w-[140px] font-medium">{item.name}</div>
+      </div>
 
       <div className="grid grid-cols-4 gap-2 sm:w-auto sm:flex sm:items-end">
         <label className="flex flex-col gap-1">
@@ -60,7 +72,7 @@ export function SortableExerciseItem({
           <Input
             type="number"
             min={1}
-            className="w-full sm:w-16"
+            className="w-full px-1 text-center sm:w-16 sm:px-3"
             value={item.sets}
             onChange={(e) => onChange(item.uid, { sets: Number(e.target.value) })}
             aria-label="Séries"
@@ -71,7 +83,7 @@ export function SortableExerciseItem({
             {isIso ? 'Segundos' : 'Reps'}
           </span>
           <Input
-            className="w-full sm:w-20"
+            className="w-full px-1 text-center sm:w-20 sm:px-3"
             placeholder={isIso ? 'seg' : 'reps'}
             value={item.reps}
             onChange={(e) => onChange(item.uid, { reps: e.target.value })}
@@ -97,7 +109,7 @@ export function SortableExerciseItem({
           <Input
             type="number"
             min={0}
-            className="w-full sm:w-20"
+            className="w-full px-1 text-center sm:w-20 sm:px-3"
             value={item.rest_seconds}
             onChange={(e) => onChange(item.uid, { rest_seconds: Number(e.target.value) })}
             aria-label="Pausa em segundos"
@@ -112,28 +124,35 @@ export function SortableExerciseItem({
         onChange={(e) => onChange(item.uid, { notes: e.target.value })}
       />
 
-      {canGroup && onToggleGroup && (
+      <div className="flex items-center justify-end gap-1">
+        {canGroup && onToggleGroup && (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => onToggleGroup(item.uid)}
+            title={grouped ? 'Desagrupar do exercício anterior' : 'Agrupar com o anterior (bi/tri-set)'}
+          >
+            {grouped ? (
+              <Link2Off className="h-4 w-4 text-accent" />
+            ) : (
+              <Link2 className={cn('h-4 w-4 text-muted-foreground')} />
+            )}
+          </Button>
+        )}
+
         <Button
           size="icon"
           variant="ghost"
-          onClick={() => onToggleGroup(item.uid)}
-          title={grouped ? 'Desagrupar do exercício anterior' : 'Agrupar com o anterior (bi/tri-set)'}
+          onClick={() => onSubstitute(item.uid)}
+          title="Substituir por outro exercício"
         >
-          {grouped ? (
-            <Link2Off className="h-4 w-4 text-accent" />
-          ) : (
-            <Link2 className={cn('h-4 w-4 text-muted-foreground')} />
-          )}
+          <Repeat className="h-4 w-4 text-muted-foreground" />
         </Button>
-      )}
 
-      <Button size="icon" variant="ghost" onClick={() => onSubstitute(item.uid)} title="Substituir por outro exercício">
-        <Repeat className="h-4 w-4 text-muted-foreground" />
-      </Button>
-
-      <Button size="icon" variant="ghost" onClick={() => onRemove(item.uid)}>
-        <Trash2 className="h-4 w-4 text-destructive" />
-      </Button>
+        <Button size="icon" variant="ghost" onClick={() => onRemove(item.uid)} aria-label="Remover exercício">
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      </div>
     </div>
   );
 }

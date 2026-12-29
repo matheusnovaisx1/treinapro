@@ -25,11 +25,15 @@ export default async function TreinoExecucaoPage(props: {
 
   const exerciseIds = (day.exercises ?? []).map((e: any) => e.exercise_id);
   const { data: exerciseDetails } = exerciseIds.length
-    ? await supabase.from('exercises').select('id, video_url').in('id', exerciseIds)
+    ? await supabase.from('exercises').select('id, video_url, category').in('id', exerciseIds)
     : { data: [] as any[] };
 
-  const videoMap = new Map((exerciseDetails ?? []).map((e) => [e.id, e.video_url]));
-  const exercises = (day.exercises ?? []).map((e: any) => ({ ...e, video_url: videoMap.get(e.exercise_id) ?? null }));
+  const detailsById = new Map((exerciseDetails ?? []).map((e) => [e.id, e]));
+  const exercises = (day.exercises ?? []).map((e: any) => ({
+    ...e,
+    video_url: detailsById.get(e.exercise_id)?.video_url ?? null,
+    category: detailsById.get(e.exercise_id)?.category ?? e.category ?? null,
+  }));
 
   // Cargas do aluno: última (referência no input) e recorde (maior peso já feito).
   const { data: recentLogs } = await supabase

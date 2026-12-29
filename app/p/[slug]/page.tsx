@@ -22,7 +22,7 @@ export default async function PublicPersonalPage(props: { params: Promise<{ slug
     <main className="min-h-screen bg-secondary/40">
       <header className="border-b bg-background">
         <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-display font-bold text-primary">
+          <Link href="/" className="flex items-center gap-2 font-display font-bold text-accent">
             <Dumbbell className="h-5 w-5" /> TreinaPro
           </Link>
           <Button variant="ghost" size="sm" asChild>

@@ -58,7 +58,7 @@ export default async function TemplatesPage() {
               <Card key={t.id}>
                 <CardContent className="flex flex-col gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
                       <LayoutTemplate className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
