@@ -14,7 +14,7 @@ describe('planos', () => {
   });
 
   it('usa no banco o mesmo limite do plano grátis', () => {
-    for (const file of ['supabase/schema.sql', 'supabase/migrations/020_planos_novos.sql']) {
+    for (const file of ['supabase/schema.sql', 'supabase/migrations/021_planos_novos.sql']) {
       expect(readFileSync(file, 'utf8')).toContain(`when 'free' then ${getPlanTier('free').studentLimit}\n    else null`);
     }
   });
