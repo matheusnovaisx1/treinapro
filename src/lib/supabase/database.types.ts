@@ -8,6 +8,7 @@
 // TypeScript não consegue casar `Database` com o client e todos os métodos
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
+import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
 import type { UsageReport } from '@/lib/usage';
 
 export type UserRole = 'personal' | 'aluno';
@@ -542,6 +543,39 @@ export type Database = {
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };
       rank_manual_remove: { Args: { p_id: string }; Returns: undefined };
+      // Grupos com meta da semana (ver migration 023)
+      rank_group_create: { Args: { p_name: string; p_kind: GroupKind; p_goal: number }; Returns: string };
+      rank_group_update: { Args: { p_group: string; p_name: string; p_kind: GroupKind; p_goal: number }; Returns: undefined };
+      rank_group_delete: { Args: { p_group: string }; Returns: undefined };
+      rank_group_code: { Args: { p_group: string; p_renew?: boolean }; Returns: string | null };
+      rank_group_remove: { Args: { p_member: string }; Returns: undefined };
+      rank_group_preview: {
+        Args: { p_code: string };
+        Returns: { id: string | null; name: string; kind: GroupKind; goal_days: number; owner_name: string }[];
+      };
+      rank_group_join: { Args: { p_code: string }; Returns: string };
+      rank_group_leave: { Args: { p_group: string }; Returns: undefined };
+      rank_groups_mine: { Args: Record<string, never>; Returns: GroupSummary[] };
+      rank_group_rows: {
+        Args: { p_group: string; p_month?: boolean };
+        Returns: {
+          n: number;
+          total: number;
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+          manual: boolean;
+        }[];
+      };
+      rank_group_members_list: { Args: { p_group: string }; Returns: GroupMember[] };
+      rank_group_last_week: {
+        Args: { p_group: string };
+        Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
+      };
       rank_close_season: { Args: { p_season: string }; Returns: number };
       // Números de uso (ver migration 025)
       is_app_owner: { Args: Record<string, never>; Returns: boolean };

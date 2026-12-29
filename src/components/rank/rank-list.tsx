@@ -79,8 +79,8 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
                 {formatPoints(r.place)}º
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-sm font-bold">
-                  <span className="truncate">{r.display_name}</span>
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold">
+                  <span className="max-w-full truncate">{r.display_name}</span>
                   {r.is_me && <span className="shrink-0 text-xs font-semibold text-muted-foreground">você</span>}
                   {r.manual && <ManualTag />}
                   {r.in_prize && (

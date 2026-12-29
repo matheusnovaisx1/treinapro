@@ -14,6 +14,8 @@ import {
   ManageFriendsDialog,
   NoFriendsYet,
 } from '@/components/rank/friends';
+import { CreateGroupButton } from '@/components/groups/group-form';
+import { GroupList } from '@/components/groups/group-list';
 import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
@@ -81,7 +83,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     );
   }
 
-  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }] = me
+  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }, { data: groups }] = me
     ? await Promise.all([
         supabase.rpc('rank_board_rows', { p_season: current, p_region_id: me.region_id }),
         supabase.rpc('rank_friends_rows', { p_season: current }),
@@ -91,8 +93,9 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         isPast ? { data: null } : supabase.rpc('rank_duel_board', { p_last: true }),
         supabase.rpc('rank_duel_me'),
         supabase.rpc('rank_alerts'),
+        supabase.rpc('rank_groups_mine'),
       ])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
 
   const regionRows = (board ?? []) as RegionRow[];
   const ranked = regionRows.filter((r) => r.score !== null);
@@ -233,18 +236,26 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             </Panel>
           ),
           amigos: (
-            <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
-              {me && friendCode ? (
-                <>
-                  <FriendRequests requests={requests} />
-                  {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
-                  <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
-                  <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
-                </>
-              ) : (
-                <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+            <div className="space-y-4">
+              <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
+                {me && friendCode ? (
+                  <>
+                    <FriendRequests requests={requests} />
+                    {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
+                    <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
+                    <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
+                  </>
+                ) : (
+                  <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+                )}
+              </Panel>
+              {me && (
+                <Panel title="Seus grupos" subtitle="Academia, trabalho ou família, com uma meta por semana.">
+                  {!!groups?.length && <GroupList groups={groups} />}
+                  <CreateGroupButton variant="secondary" />
+                </Panel>
               )}
-            </Panel>
+            </div>
           ),
           regiao: myRegion ? (
             <div className="space-y-4">
