@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Loader2, PartyPopper, Share2 } from 'lucide-react';
+import { Flame, Loader2, PartyPopper, Share2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { shareWorkoutImage } from '@/lib/share';
+import { computeStreak } from '@/lib/streak';
+import { dayInBrasilia, plural } from '@/lib/utils';
 import { formatDurationLabel } from '@/lib/workout-format';
 import { fireConfetti } from '@/lib/confetti';
 import { playSuccessChime } from '@/lib/sound';
@@ -35,6 +37,7 @@ export function PseModal({
   durationSeconds,
   loads,
   records = [],
+  activeDays = [],
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -47,6 +50,8 @@ export function PseModal({
   durationSeconds?: number;
   loads?: Record<string, { weight?: string; reps?: string }>;
   records?: { name: string; weight: number }[];
+  /** Dias já treinados, sem contar este treino. */
+  activeDays?: string[];
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -64,6 +69,8 @@ export function PseModal({
       if (records.length > 0) setTimeout(fireConfetti, 500);
     }
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const streak = computeStreak([...activeDays, dayInBrasilia(new Date())]);
 
   function goToDashboard() {
     onOpenChange(false);
@@ -186,6 +193,22 @@ export function PseModal({
                 </div>
               ))}
             </dl>
+
+            <div className="flex items-center gap-3 rounded-2xl bg-accent/15 p-3">
+              <Flame className="tp-flame h-9 w-9 shrink-0 fill-accent text-accent" aria-hidden />
+              <div>
+                <p className="font-display text-lg font-extrabold leading-tight">
+                  {streak.current === 1 ? 'Sua sequência começou!' : `${plural(streak.current, 'dia')} em sequência`}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {streak.shouldRest
+                    ? 'Você treina há dias sem folga. Descanse amanhã: a sequência continua.'
+                    : streak.current > 1 && streak.current >= streak.best
+                      ? 'É o seu recorde!'
+                      : 'Até 2 dias de descanso não quebram a sequência.'}
+                </p>
+              </div>
+            </div>
 
             {records.length > 0 && (
               <div className="rounded-lg border border-gold/40 bg-gold/10 p-3">

@@ -39,42 +39,6 @@ export function youtubeThumbnail(url?: string | null) {
   return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
 }
 
-/**
- * Calcula a sequência (streak) de dias consecutivos com pelo menos um treino
- * concluído, terminando hoje ou ontem (permite 1 dia de folga sem quebrar a
- * sequência). Recebe uma lista de timestamps `completed_at` (mais recente
- * primeiro ou em qualquer ordem).
- */
-export function calculateStreak(completedAtList: string[]): number {
-  if (!completedAtList.length) return 0;
-
-  const uniqueDays = Array.from(
-    new Set(completedAtList.map((ts) => dayInBrasilia(ts)))
-  ).sort((a, b) => (a < b ? 1 : -1)); // desc
-
-  const today = new Date();
-  const toDateStr = (d: Date) => dayInBrasilia(d);
-
-  let cursor = new Date(today);
-  let streak = 0;
-
-  // Se não treinou hoje, permite começar a contagem a partir de ontem.
-  if (uniqueDays[0] !== toDateStr(today)) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  for (const day of uniqueDays) {
-    if (day === toDateStr(cursor)) {
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    } else if (day < toDateStr(cursor)) {
-      break;
-    }
-  }
-
-  return streak;
-}
-
 /** Dias corridos desde a data informada (para alertas de inatividade). */
 export function daysSince(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null;
