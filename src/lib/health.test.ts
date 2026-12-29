@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { collectActivities, walksFromSteps, type HealthSample, type HealthWorkout } from './health';
+import { collectActivities, summarizeSteps, walksFromSteps, type HealthSample, type HealthWorkout } from './health';
 
 const PHONE = 'com.apple.health.1234-ABCD';
 const at = (min: number) => new Date(Date.UTC(2026, 11, 20, 10, min)).toISOString();
@@ -25,6 +25,16 @@ describe('walksFromSteps', () => {
   });
 });
 
+describe('summarizeSteps', () => {
+  it('mostra a caminhada mais longa, mesmo lenta, e ignora passos digitados', () => {
+    expect(summarizeSteps([steps(0, 12, 110), steps(20, 45, 80), steps(50, 90, 120, 'com.apple.Health'), steps(20, 45, 80, 'com.apple.health.relogio')])).toEqual({
+      steps: 3320,
+      longestWalk: { minutes: 25, cadence: 80 },
+    });
+    expect(summarizeSteps([])).toEqual({ steps: 0, longestWalk: null });
+  });
+});
+
 describe('collectActivities', () => {
   const workout = (extra: Partial<HealthWorkout> = {}): HealthWorkout => ({
     workoutType: 'traditionalStrengthTraining',
@@ -46,13 +56,13 @@ describe('collectActivities', () => {
   });
 
   it('aceita treino com batimentos do começo ao fim', async () => {
-    expect(await collectActivities(reader([workout()], [5, 30]))).toEqual([{ kind: 'musculacao', start: at(0), end: at(40) }]);
-    expect(await collectActivities(reader([workout({ workoutType: 'cycling' })], [5, 30]))).toMatchObject([{ kind: 'aerobico' }]);
+    expect((await collectActivities(reader([workout()], [5, 30]))).activities).toEqual([{ kind: 'musculacao', start: at(0), end: at(40) }]);
+    expect((await collectActivities(reader([workout({ workoutType: 'cycling' })], [5, 30]))).activities).toMatchObject([{ kind: 'aerobico' }]);
   });
   it('recusa cronômetro sem relógio, treino digitado e batimento digitado', async () => {
-    expect(await collectActivities(reader([workout()], []))).toEqual([]);
-    expect(await collectActivities(reader([workout()], [5]))).toEqual([]);
-    expect(await collectActivities(reader([workout({ metadata: { HKWasUserEntered: '1' } })], [5, 30]))).toEqual([]);
-    expect(await collectActivities(reader([workout()], [5, 30], 'com.apple.Health'))).toEqual([]);
+    expect((await collectActivities(reader([workout()], []))).activities).toEqual([]);
+    expect((await collectActivities(reader([workout()], [5]))).activities).toEqual([]);
+    expect((await collectActivities(reader([workout({ metadata: { HKWasUserEntered: '1' } })], [5, 30]))).activities).toEqual([]);
+    expect((await collectActivities(reader([workout()], [5, 30], 'com.apple.Health'))).activities).toEqual([]);
   });
 });
