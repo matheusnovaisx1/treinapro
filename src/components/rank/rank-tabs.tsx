@@ -30,12 +30,13 @@ export function RankTabs({ panels }: { panels: Partial<Record<TabKey, React.Reac
 
   return (
     <Tabs value={current} onValueChange={select}>
-      <TabsList className="flex h-auto w-full rounded-lg p-1.5">
+      {/* As classes sm: desfazem o tamanho automático que ui/tabs usa em telas largas. */}
+      <TabsList className="h-auto rounded-lg p-1.5 sm:flex sm:w-full">
         {tabs.map(({ value, label, icon: Icon }) => (
           <TabsTrigger
             key={value}
             value={value}
-            className="h-auto min-w-0 flex-1 flex-col gap-1 rounded-md px-0.5 py-2 text-[11px] font-bold data-[state=active]:bg-accent data-[state=active]:text-accent-foreground sm:flex-row sm:gap-2 sm:text-sm"
+            className="h-auto min-w-0 flex-1 flex-col gap-1 rounded-md px-0.5 py-2 text-[11px] font-bold data-[state=active]:bg-accent data-[state=active]:text-accent-foreground sm:grow sm:flex-row sm:gap-2 sm:text-sm"
           >
             <Icon className="h-5 w-5" aria-hidden />
             {label}
