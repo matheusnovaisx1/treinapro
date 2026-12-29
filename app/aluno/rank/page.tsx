@@ -20,8 +20,8 @@ import {
   formatPoints,
   FRIEND_COOKIE,
   isFriendCode,
-  nextRival,
   RANK_RULES,
+  rankMessage,
   season,
   seasonLabel,
   type RegionRow,
@@ -84,17 +84,9 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const hasFriends = friends.some((f) => f.status === 'amigos');
   const invite = invites?.find((i) => i.status === 'nenhum' || i.status === 'recebido');
   const hottest = ranked[0];
-  const rival = isPast ? null : nextRival(df ?? []);
   const daysLeft = daysLeftInSeason();
 
-  let message: string | null = null;
-  if (!mine) {
-    message = isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;
-  } else if (mine.place === 1) {
-    message = isPast ? 'Você fechou o mês na liderança!' : 'Você está na liderança. Segura essa coroa!';
-  } else if (rival) {
-    message = `${pointsLeft(rival.gap)} para passar ${rival.name}.`;
-  }
+  const message = rankMessage(df ?? [], isPast);
 
   return (
     <div className="space-y-5">
@@ -304,10 +296,6 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
       />
     </div>
   );
-}
-
-function pointsLeft(n: number) {
-  return n === 1 ? 'Falta 1 ponto' : `Faltam ${formatPoints(n)} pontos`;
 }
 
 function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {

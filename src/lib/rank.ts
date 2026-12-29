@@ -92,6 +92,16 @@ export function nextRival(rows: RankRow[]): { name: string; gap: number } | null
   return { name: above.display_name, gap: above.points - me.points + 1 };
 }
 
+/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board. */
+export function rankMessage(rows: RankRow[], isPast = false): string | null {
+  const me = rows.find((r) => r.is_me);
+  if (!me) return isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;
+  if (me.place === 1) return isPast ? 'Você fechou o mês na liderança!' : 'Você está na liderança. Segura essa coroa!';
+  const rival = isPast ? null : nextRival(rows);
+  if (!rival) return null;
+  return `${rival.gap === 1 ? 'Falta 1 ponto' : `Faltam ${formatPoints(rival.gap)} pontos`} para passar ${rival.name}.`;
+}
+
 export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: string; podium: boolean }> = {
   geral: { emoji: '🏆', label: 'Destaque do DF', how: 'Os 3 primeiros do rank geral do mês', podium: true },
   regiao: { emoji: '📍', label: 'Destaque da região', how: 'Os 3 primeiros de cada região', podium: true },

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -45,11 +45,11 @@ describe('daysLeftInSeason', () => {
   });
 });
 
-describe('nextRival', () => {
-  const row = (place: number, points: number, is_me = false): RankRow => ({
-    n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
-  });
+const row = (place: number, points: number, is_me = false): RankRow => ({
+  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+});
 
+describe('nextRival', () => {
   it('dá quantos pontos faltam para passar quem está logo acima', () => {
     expect(nextRival([row(1, 300), row(2, 200), row(3, 150, true)])).toEqual({ name: 'P2', gap: 51 });
   });
@@ -61,6 +61,16 @@ describe('nextRival', () => {
   it('não responde para quem lidera ou não participa', () => {
     expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
     expect(nextRival([row(1, 300)])).toBeNull();
+  });
+});
+
+describe('rankMessage', () => {
+  it('fala com quem lidera, persegue ou ainda não pontuou', () => {
+    expect(rankMessage([row(1, 300, true)])).toMatch('liderança');
+    expect(rankMessage([row(1, 300), row(2, 300, true)])).toBeNull();
+    expect(rankMessage([row(1, 300), row(2, 299, true)])).toBe('Faltam 2 pontos para passar P1.');
+    expect(rankMessage([row(1, 300)])).toMatch('Treine 20 minutos');
+    expect(rankMessage([row(1, 300), row(2, 299, true)], true)).toBeNull();
   });
 });
 
