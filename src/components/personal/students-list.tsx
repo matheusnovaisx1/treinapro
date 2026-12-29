@@ -94,7 +94,7 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
                       {inactiveDays === null ? 'Nunca treinou' : `Sem treinar há ${inactiveDays}d`}
                     </Badge>
                   )}
-                  <span className="text-xs text-muted-foreground">Desde {formatDate(s.created_at)}</span>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">Desde {formatDate(s.created_at)}</span>
                   <Badge variant={s.status === 'active' ? 'success' : 'secondary'}>{s.status === 'active' ? 'Ativo' : s.status}</Badge>
                 </div>
               </Link>

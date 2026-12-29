@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { CircleHelp, Settings2, Share2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { ParticipationForm } from '@/components/rank/participation-form';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { shareLink } from '@/components/rank/share-link';
 import { MIN_WALK_MINUTES } from '@/lib/health';
 import { PRIZE_ENABLED, RANK_RULES } from '@/lib/rank';
 
@@ -96,21 +96,9 @@ export function RulesDialog() {
 }
 
 export function InviteButton({ regionName }: { regionName: string }) {
-  async function invite() {
-    const text = `Estou no rank do TreinaPro por ${regionName}. Vem treinar com a gente e ajudar nossa região a subir!`;
-    const url = window.location.origin;
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(`${text} ${url}`);
-        toast.success('Convite copiado. Agora é só colar na conversa.');
-      }
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') toast.error('Não foi possível compartilhar. Tente de novo.');
-    }
-  }
+  const text = `Estou no rank do TreinaPro por ${regionName}. Vem treinar com a gente e ajudar nossa região a subir!`;
   return (
-    <Button variant="secondary" className="h-11 w-full" onClick={invite}>
+    <Button variant="secondary" className="h-11 w-full" onClick={() => shareLink(text)}>
       <Share2 /> Chamar a galera
     </Button>
   );

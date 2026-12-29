@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 // Prepara a conta de quem treina sem personal e recarrega a tela em seguida.
 export function EnsureSoloAccount() {
@@ -21,7 +21,7 @@ export function EnsureSoloAccount() {
     prepare();
   }, [prepare]);
 
-  if (!failed) return <Loader2 className="mx-auto my-20 h-6 w-6 animate-spin text-muted-foreground" />;
+  if (!failed) return <LoadingAnimation label="Preparando sua conta…" />;
   return (
     <div className="space-y-3 py-20 text-center">
       <p className="text-sm text-muted-foreground">Não foi possível abrir o montador. Verifique sua internet.</p>

@@ -57,13 +57,10 @@
     --font-sans: var(--font-nunito), ui-rounded, 'Segoe UI', system-ui, sans-serif;
     --font-display: var(--font-rubik), var(--font-nunito), ui-rounded, 'Segoe UI', system-ui, sans-serif;
 
-    /* Mapa de calor do rank: um tom só, do mais fraco ao mais forte (não usa --accent,
-       que muda com a marca do personal) */
-    --heat-1: #4a2a17; --heat-ink-1: #fff;
-    --heat-2: #7a3d14; --heat-ink-2: #fff;
-    --heat-3: #a84f10; --heat-ink-3: #fff;
-    --heat-4: #e87a26; --heat-ink-4: #1c1108;
-    --heat-5: #ffb27a; --heat-ink-5: #1c1108;
+    /* Mapa de calor do rank: fria, aquecendo e cinco faixas até pegar fogo (não usa
+       --accent, que muda com a marca do personal) */
+    --heat-cold: #30588a; --heat-warm: #2fb5a5;
+    --heat-1: #f7d154; --heat-2: #f9a93b; --heat-3: #f57c2a; --heat-4: #e8452f; --heat-5: #c4122f;
 
     color-scheme: dark;
   }
@@ -101,11 +98,8 @@
     --border: 38 24% 88%;
     --input: 38 24% 88%;
 
-    --heat-1: #fde6d5; --heat-ink-1: #2b1a0e;
-    --heat-2: #fbc49d; --heat-ink-2: #2b1a0e;
-    --heat-3: #f59a5c; --heat-ink-3: #2b1a0e;
-    --heat-4: #c9560f; --heat-ink-4: #fff;
-    --heat-5: #8f3b06; --heat-ink-5: #fff;
+    --heat-cold: #9dbfe3; --heat-warm: #3dbdad;
+    --heat-1: #f7d154; --heat-2: #f9a93b; --heat-3: #f57c2a; --heat-4: #e8452f; --heat-5: #c4122f;
 
     color-scheme: light;
   }
@@ -122,6 +116,11 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: hidden;
+  }
+  /* Item de grid encolhe até caber: sem isto, um texto longo em uma linha só
+     empurra o card para fora da tela do celular. */
+  .grid > * {
+    min-width: 0;
   }
   h1, h2, h3, h4 {
     @apply font-display font-extrabold tracking-tight;

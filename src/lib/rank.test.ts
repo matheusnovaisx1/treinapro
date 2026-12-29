@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, nextRival, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -47,17 +47,29 @@ describe('daysLeftInSeason', () => {
 
 describe('nextRival', () => {
   const row = (place: number, points: number, is_me = false): RankRow => ({
-    display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+    n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
   });
 
   it('dá quantos pontos faltam para passar quem está logo acima', () => {
     expect(nextRival([row(1, 300), row(2, 200), row(3, 150, true)])).toEqual({ name: 'P2', gap: 51 });
   });
 
-  it('não responde para quem lidera, não participa ou está longe da lista', () => {
+  it('acha quem passar mesmo longe do topo', () => {
+    expect(nextRival([row(1, 300), row(79, 12), row(80, 10, true)])).toEqual({ name: 'P79', gap: 3 });
+  });
+
+  it('não responde para quem lidera ou não participa', () => {
     expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
     expect(nextRival([row(1, 300)])).toBeNull();
-    expect(nextRival([row(1, 300), row(80, 10, true)])).toBeNull();
+  });
+});
+
+describe('isFriendCode', () => {
+  it('só aceita o formato gerado pelo banco', () => {
+    expect(isFriendCode('0a1b2c3d4e5f')).toBe(true);
+    for (const bad of ['', '0a1b2c3d4e5', '0A1B2C3D4E5F', '0a1b2c3d4e5f/', undefined, ['0a1b2c3d4e5f']]) {
+      expect(isFriendCode(bad)).toBe(false);
+    }
   });
 });
 
