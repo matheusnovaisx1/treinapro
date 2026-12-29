@@ -65,8 +65,8 @@ export default function PrivacidadePage() {
           </li>
         </ul>
         <p>
-          O TreinaPro não coleta hoje localização por GPS nem dados de relógios, anéis ou outros dispositivos. Se isso
-          mudar, esta política será atualizada antes.
+          O TreinaPro não coleta localização por GPS. Dados do app Saúde do iPhone, inclusive os registrados por
+          relógio, só serão lidos se você entrar no rank por região e ligar essa opção, como explica a seção 4.
         </p>
       </LegalSection>
 
@@ -121,7 +121,14 @@ export default function PrivacidadePage() {
           consentimento. Quem entrar informará a região onde mora e um apelido, e concordará em mostrar aos outros
           usuários o apelido, a região, os pontos, os dias e os minutos de treino. Não usaremos GPS. Regiões com menos
           de 5 participantes no mês não serão divulgadas. Ao sair do rank, esses dados serão apagados.{' '}
-          <Confirmar>conferir este parágrafo com a versão final do rank antes de lançá-lo</Confirmar>
+          <Confirmar>conferir este parágrafo e o próximo com a versão final do rank antes de lançá-lo</Confirmar>
+        </p>
+        <p>
+          <strong>App Saúde do iPhone, usado só no rank:</strong> se você ligar essa opção, o aplicativo lerá seus
+          passos, seus treinos e a existência de medições de batimentos, para confirmar que a atividade aconteceu. Ao
+          nosso servidor chegarão só o tipo (aeróbico ou musculação), o início e o fim de cada atividade. Os valores de
+          passos e batimentos não sairão do aparelho. Esses são dados de saúde e não serão usados para publicidade.
+          Você poderá retirar a permissão nos Ajustes do iPhone.
         </p>
       </LegalSection>
 
