@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
 import { RevokeHealthConsent } from '@/components/aluno/revoke-health-consent';
+import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { hasConsent } from '@/lib/consents';
 
 export default async function AlunoContaPage() {
@@ -49,6 +50,8 @@ export default async function AlunoContaPage() {
           </CardContent>
         </Card>
       )}
+
+      <OwnerNumbersLink />
 
       <DeleteAccountCard email={profile?.email ?? user!.email ?? ''} role="aluno" />
     </div>

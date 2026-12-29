@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { UsagePing } from '@/components/usage-ping';
 import { DumbbellMascot } from '@/components/ui/mascot';
 
 const ACCOUNT_TYPES = [
@@ -204,6 +205,7 @@ function SignupForm() {
 export default function CadastroPage() {
   return (
     <Suspense fallback={null}>
+      <UsagePing page="cadastro" />
       <SignupForm />
     </Suspense>
   );
