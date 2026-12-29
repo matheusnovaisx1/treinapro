@@ -30,7 +30,8 @@ import {
 } from '@/lib/rank';
 import { cn } from '@/lib/utils';
 
-export default async function RankPage({ searchParams }: { searchParams: { mes?: string; amigo?: string } }) {
+export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string }> }) {
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },
@@ -39,7 +40,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const isPast = searchParams.mes === 'anterior';
   const current = season(isPast ? -1 : 0);
 
-  const inviteCode = [searchParams.amigo, cookies().get(FRIEND_COOKIE)?.value].find(isFriendCode);
+  const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
   const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }] =
     await Promise.all([
