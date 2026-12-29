@@ -3,7 +3,8 @@ import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
 import { TemplateBuilder } from '@/components/personal/template-builder';
 
-export default async function EditarTemplatePage({ params }: { params: { templateId: string } }) {
+export default async function EditarTemplatePage(props: { params: Promise<{ templateId: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },

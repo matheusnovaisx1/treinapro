@@ -7,21 +7,24 @@ import type { Database } from '@/lib/supabase/database.types';
  * Use inside Server Components, Server Actions, and Route Handlers.
  */
 export function createClient() {
-  const cookieStore = cookies();
+  // `cookies()` é assíncrono desde o Next.js 15. A promise é criada aqui e
+  // resolvida em getAll/setAll, então `createClient()` continua síncrono.
+  const cookieStorePromise = cookies();
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll() {
-          return cookieStore.getAll();
+        async getAll() {
+          return (await cookieStorePromise).getAll();
         },
-        setAll(cookiesToSet) {
+        async setAll(cookiesToSet) {
           try {
+            const cookieStore = await cookieStorePromise;
             cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
           } catch {
-            // Chamado de um Server Component — seguro ignorar; o middleware
+            // Chamado de um Server Component — seguro ignorar; o proxy
             // cuida de renovar a sessão.
           }
         },

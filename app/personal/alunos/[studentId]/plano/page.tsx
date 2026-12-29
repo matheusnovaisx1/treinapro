@@ -9,13 +9,12 @@ import { PlanTimeline } from '@/components/periodization/plan-timeline';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
 import { computeProgress, GOAL_LABELS, type MesocycleRow } from '@/lib/periodization';
 
-export default async function StudentPlanPage({
-  params,
-  searchParams,
-}: {
-  params: { studentId: string };
-  searchParams: { novo?: string };
+export default async function StudentPlanPage(props: {
+  params: Promise<{ studentId: string }>;
+  searchParams: Promise<{ novo?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },

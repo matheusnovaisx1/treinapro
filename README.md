@@ -1,12 +1,12 @@
 # TreinaPro — Plataforma de Gestão para Personal Trainers
 
-Aplicação Next.js 14 (App Router) + Supabase + Stripe, inspirada no fluxo do TreinaPro Personal:
+Aplicação Next.js 16 (App Router) + Supabase + Stripe, inspirada no fluxo do TreinaPro Personal:
 personal trainer gerencia alunos, anamneses, avaliações, treinos e feedbacks; aluno acessa
 o próprio treino, preenche anamnese, envia avaliações e conversa com o personal.
 
 ## Stack
 
-- Next.js 14 (App Router) + TypeScript
+- Next.js 16 (App Router) + TypeScript
 - Tailwind CSS + shadcn/ui (Radix primitives)
 - Supabase: Postgres, Auth, Storage, Realtime
 - Stripe: assinatura recorrente (Checkout + Webhooks)
@@ -71,7 +71,7 @@ mfit-app/
 │       └── utils.ts                    # cn(), formatters
 ├── supabase/
 │   └── schema.sql                      ✅ entregue (tabelas + RLS + triggers + seed PAR-Q)
-├── middleware.ts                       ✅ entregue
+├── proxy.ts                            ✅ entregue
 ├── tailwind.config.ts                  ✅ entregue
 ├── .env.example                        ✅ entregue
 └── package.json                        ✅ entregue
@@ -179,20 +179,12 @@ Este é um projeto grande — está sendo entregue em partes.
 - `POST /api/stripe/portal`: portal do cliente para gerenciar/cancelar assinatura
 - `/personal/configuracoes/plano`: tela de upgrade e gestão da assinatura
 
-## Nota de segurança importante (Next.js 14)
+## Nota de segurança importante (Next.js 16)
 
-Este projeto usa Next.js 14, que **atingiu fim de vida (EOL) em 26/10/2025**. Fixamos a
-versão em `14.2.35` — o último patch da linha 14.x, que corrige, entre outras, uma falha
-crítica de bypass de autenticação no middleware (CVE-2025-29927) e vulnerabilidades de
-negação de serviço em React Server Components (CVE-2025-55184/67779). Como este app
-depende do `middleware.ts` para proteger `/personal/**` e `/aluno/**`, **não use uma
-versão anterior a 14.2.35**.
-
-Para produção de longo prazo, o recomendado é migrar para o Next.js 15.x (suporte em
-manutenção até 10/2026) ou 16.x (LTS ativo). A migração 14→15 tem mudanças de API
-(ex: `cookies()`/`headers()` e `params` passam a ser assíncronos) que não foram
-aplicadas nesta entrega — avalie o [guia oficial de upgrade](https://nextjs.org/docs/app/guides/upgrading/version-15)
-antes de migrar.
+Este projeto usa Next.js 16 (Active LTS). O `proxy.ts` (nome novo do antigo
+`middleware.ts`) protege `/personal/**` e `/aluno/**`, então mantenha o Next.js no patch
+mais recente da linha 16.x. As versões com suporte estão na
+[política de suporte](https://nextjs.org/support-policy).
 
 ## Correções desta revisão (auditoria + build real)
 
