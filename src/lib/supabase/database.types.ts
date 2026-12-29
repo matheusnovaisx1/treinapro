@@ -17,6 +17,9 @@ export type TrainingGoal = 'emagrecimento' | 'hipertrofia' | 'forca' | 'condicio
 export type ExperienceLevel = 'iniciante' | 'intermediario' | 'avancado';
 export type CycleStatus = 'draft' | 'active' | 'completed' | 'paused';
 export type MesocycleFocus = 'adaptacao' | 'hipertrofia' | 'forca' | 'deload';
+// Rank regional (ver migration 016)
+export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea';
+export type FriendStatus = 'eu' | 'nenhum' | 'enviado' | 'recebido' | 'amigos';
 export type MicrocycleStatus = 'upcoming' | 'current' | 'done' | 'skipped';
 
 export type Database = {
@@ -318,6 +321,54 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['push_subscriptions']['Row']>;
         Relationships: [];
       };
+      // Rank regional (ver migration 016): só leitura; a escrita passa pelas RPCs rank_*
+      rank_regions: {
+        Row: {
+          id: number;
+          name: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      rank_participants: {
+        Row: {
+          profile_id: string;
+          region_id: number;
+          display_name: string;
+          consent_at: string;
+          health_consent_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      rank_activities: {
+        Row: {
+          id: string;
+          profile_id: string;
+          region_id: number;
+          kind: 'musculacao' | 'aerobico';
+          started_at: string;
+          ended_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      rank_medals: {
+        Row: {
+          id: string;
+          profile_id: string;
+          season: string;
+          kind: MedalKind;
+          place: number;
+          region_id: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       public_personal_profiles: {
@@ -369,6 +420,69 @@ export type Database = {
           place: number;
         }[];
       };
+      rank_join: { Args: { p_region_id: number; p_display_name: string }; Returns: undefined };
+      rank_leave: { Args: Record<string, never>; Returns: undefined };
+      rank_health_consent: { Args: { p_accept: boolean }; Returns: undefined };
+      rank_sync: { Args: { p_items: unknown }; Returns: number };
+      rank_region_board: {
+        Args: { p_season: string };
+        Returns: {
+          region_id: number;
+          name: string;
+          participants: number | null;
+          score: number | null;
+          place: number | null;
+        }[];
+      };
+      rank_leaderboard: {
+        Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean };
+        Returns: {
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+        }[];
+      };
+      // Lista completa, amigos e regiões aquecendo (ver migration 019)
+      rank_board: {
+        Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean; p_offset?: number; p_limit?: number };
+        Returns: {
+          n: number;
+          total: number;
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+        }[];
+      };
+      rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
+      rank_friend_code: { Args: { p_renew?: boolean }; Returns: string | null };
+      rank_friend_preview: { Args: { p_code: string }; Returns: { display_name: string; status: FriendStatus }[] };
+      rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
+      rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
+      rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
+      rank_friends: { Args: Record<string, never>; Returns: { id: string; display_name: string; status: FriendStatus }[] };
+      rank_friends_board: {
+        Args: { p_season: string };
+        Returns: {
+          n: number;
+          total: number;
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+        }[];
+      };
+      rank_close_season: { Args: { p_season: string }; Returns: number };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

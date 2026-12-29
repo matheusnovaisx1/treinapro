@@ -49,11 +49,11 @@ export function calculateStreak(completedAtList: string[]): number {
   if (!completedAtList.length) return 0;
 
   const uniqueDays = Array.from(
-    new Set(completedAtList.map((ts) => new Date(ts).toISOString().slice(0, 10)))
+    new Set(completedAtList.map((ts) => dayInBrasilia(ts)))
   ).sort((a, b) => (a < b ? 1 : -1)); // desc
 
   const today = new Date();
-  const toDateStr = (d: Date) => d.toISOString().slice(0, 10);
+  const toDateStr = (d: Date) => dayInBrasilia(d);
 
   let cursor = new Date(today);
   let streak = 0;
@@ -134,4 +134,58 @@ export function hexToHslString(hex: string): string | null {
   }
 
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+/** "1 exercício", "3 exercícios". */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/** Para buscas: "triceps" encontra "Tríceps". */
+export function normalizeText(text: string) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Dia (AAAA-MM-DD) no fuso de Brasília, o mesmo usado nos lembretes. */
+export function dayInBrasilia(date: string | Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(date));
+}
+
+/** Vídeo cadastrado ou, na falta dele, uma busca de como fazer o exercício. */
+export function exerciseHelpUrl(name: string, videoUrl?: string | null) {
+  return videoUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(`como fazer ${name}`)}`;
+}
+
+/**
+ * Variáveis de tema para a cor de marca do personal. O texto sobre a cor fica
+ * claro ou escuro, o que tiver mais contraste, e a sombra do botão acompanha.
+ */
+export function brandThemeVars(hex?: string | null): Record<string, string> | undefined {
+  const hsl = hex ? hexToHslString(hex) : null;
+  if (!hex || !hsl) return undefined;
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const [h, s, l] = hsl.split(' ');
+  return {
+    '--accent': hsl,
+    '--ring': hsl,
+    '--accent-foreground': luminance > 0.179 ? '20 20% 7%' : '0 0% 100%',
+    '--accent-shadow': `${h} ${s} ${Math.round(parseInt(l) * 0.55)}%`,
+  };
+}
+
+/** Semana atual (segunda a domingo, horário de Brasília) e os dias com treino. */
+export function currentWeek(completedAtList: string[], now: Date = new Date()) {
+  const today = dayInBrasilia(now);
+  const base = new Date(`${today}T12:00:00Z`);
+  const sinceMonday = (base.getUTCDay() + 6) % 7;
+  const trained = completedAtList.map((ts) => dayInBrasilia(ts));
+  const days = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((letter, i) => {
+    const date = new Date(base.getTime() + (i - sinceMonday) * 86_400_000).toISOString().slice(0, 10);
+    return { letter, date, done: trained.includes(date), isToday: date === today, isFuture: date > today };
+  });
+  return { days, workouts: trained.filter((d) => d >= days[0].date && d <= days[6].date).length };
 }

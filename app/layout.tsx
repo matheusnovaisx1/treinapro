@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Nunito } from 'next/font/google';
+import { Nunito, Rubik } from 'next/font/google';
 import { Providers } from '@/components/providers';
 import { PwaRegister } from '@/components/pwa-register';
 import { NavProgress } from '@/components/nav-progress';
 import './globals.css';
 
 // Nunito: fonte arredondada e acolhedora (aproxima o "cozy" do Duolingo),
-// usada tanto no corpo quanto nos títulos.
+// usada nos textos.
 const nunito = Nunito({ subsets: ['latin'], display: 'swap', variable: '--font-nunito' });
+
+// Rubik: títulos e números grandes. Cantos arredondados como os do mascote, com peso de placar.
+const rubik = Rubik({ subsets: ['latin'], display: 'swap', variable: '--font-rubik' });
 
 export const metadata: Metadata = {
   title: 'TreinaPro — Gestão para Personal Trainers',
@@ -23,12 +26,12 @@ export const viewport: Viewport = {
   // que arrastar de lado). Dá o comportamento app-like.
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#0f1729',
+  themeColor: '#110f0e',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={nunito.variable}>
+    <html lang="pt-BR" className={`${nunito.variable} ${rubik.variable}`}>
       <body>
         {/* Aplica o tema salvo antes da pintura, evitando "flash" do tema errado. */}
         <script

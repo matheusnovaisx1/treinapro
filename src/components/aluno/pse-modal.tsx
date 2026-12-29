@@ -8,7 +8,6 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 import { shareWorkoutImage } from '@/lib/share';
 import { formatDurationLabel } from '@/lib/workout-format';
 import { fireConfetti } from '@/lib/confetti';
@@ -27,6 +26,7 @@ const pseLabels: Record<number, string> = {
 export function PseModal({
   open,
   onOpenChange,
+  onSaved,
   workoutId,
   studentId,
   dayKey,
@@ -38,6 +38,7 @@ export function PseModal({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  onSaved?: () => void;
   workoutId: string;
   studentId: string;
   dayKey: string;
@@ -89,6 +90,7 @@ export function PseModal({
     }
 
     toast.success('Treino registrado! Bom trabalho 💪');
+    onSaved?.();
     setStep('done');
   }
 
@@ -121,7 +123,7 @@ export function PseModal({
                 <PartyPopper className="h-5 w-5" />
               </div>
               <DialogTitle className="text-center">Treino concluído!</DialogTitle>
-              <DialogDescription className="text-center">Como foi seu nível de esforço percebido (PSE)?</DialogDescription>
+              <DialogDescription className="text-center">De 0 a 10, quanto esse treino foi puxado?</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-2">
@@ -133,10 +135,11 @@ export function PseModal({
                 value={pse}
                 onChange={(e) => setPse(Number(e.target.value))}
                 className="w-full accent-accent"
+                aria-label="Quanto o treino foi puxado, de 0 a 10"
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>0</span>
-                <span className={cn('text-base font-bold text-foreground')}>{pse}</span>
+                <span className="font-display text-5xl font-extrabold tabular-nums text-accent">{pse}</span>
                 <span>10</span>
               </div>
               <p className="text-center text-sm text-muted-foreground">{pseLabels[Math.round(pse / 2) * 2] ?? ''}</p>
@@ -155,7 +158,7 @@ export function PseModal({
             <DialogFooter>
               <Button variant="accent" onClick={handleSubmit} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Enviar feedback
+                Salvar treino
               </Button>
             </DialogFooter>
           </>
@@ -167,11 +170,22 @@ export function PseModal({
               </div>
               <DialogTitle className="text-center">Mandou bem!</DialogTitle>
               <DialogDescription className="text-center">
-                {durationSeconds && durationSeconds > 0
-                  ? `Treino de ${formatDurationLabel(durationSeconds)} registrado. Que tal mostrar pra galera?`
-                  : 'Treino registrado. Que tal mostrar pra galera que você treinou hoje?'}
+                Treino registrado. Que tal mostrar pra galera?
               </DialogDescription>
             </DialogHeader>
+
+            <dl className="grid grid-cols-3 gap-2 text-center">
+              {[
+                ['Tempo', durationSeconds ? formatDurationLabel(durationSeconds) : '–'],
+                ['Exercícios', exerciseCount],
+                ['Esforço', `${pse}/10`],
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse rounded-2xl bg-muted px-1 py-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
 
             {records.length > 0 && (
               <div className="rounded-lg border border-gold/40 bg-gold/10 p-3">

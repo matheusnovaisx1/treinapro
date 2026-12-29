@@ -1,20 +1,22 @@
 import Link from 'next/link';
-import { Dumbbell, ClipboardList, Camera, ArrowRight, Trophy } from 'lucide-react';
+import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ProgressRing } from '@/components/aluno/progress-ring';
+import { LinkCard } from '@/components/link-card';
+import { AchievementShelf } from '@/components/aluno/achievement-shelf';
+import { WeekStrip } from '@/components/aluno/week-strip';
+import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
+import { RankHomeCard } from '@/components/rank/rank-home-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
-import { SoundToggle } from '@/components/sound-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
-import { calculateStreak } from '@/lib/utils';
+import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
+import { calculateStreak, currentWeek, dayInBrasilia, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
+import { season } from '@/lib/rank';
 import { medal } from '@/lib/challenges';
 
 export default async function AlunoDashboardPage() {
@@ -23,7 +25,10 @@ export default async function AlunoDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user!.id).single();
+  const { data: profile } = await supabase.from('profiles').select('full_name, personal_id').eq('id', user!.id).single();
+
+  // Quem treina sem personal escolhe e edita o próprio treino.
+  const isSolo = !profile?.personal_id;
 
   const { data: student } = await supabase.from('students').select('id').eq('profile_id', user!.id).single();
 
@@ -107,19 +112,12 @@ export default async function AlunoDashboardPage() {
 
   const streak = calculateStreak((recentLogs ?? []).map((l) => l.completed_at));
 
-  // Meta semanal: quantos dias a rotina ativa tem vs. quantos treinos foram
-  // concluídos nos últimos 7 dias.
-  const weeklyTarget = ((workout?.days as any[]) ?? []).length;
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const weeklyCompleted = (recentLogs ?? []).filter((l) => new Date(l.completed_at) >= sevenDaysAgo).length;
-  const weeklyPercent = weeklyTarget > 0 ? (weeklyCompleted / weeklyTarget) * 100 : 0;
-  const goalMet = weeklyTarget > 0 && weeklyCompleted >= weeklyTarget;
+  const trainedToday = !!recentLogs?.[0] && dayInBrasilia(recentLogs[0].completed_at) === dayInBrasilia(new Date());
 
-  // Id da semana (segunda-feira) para celebrar a meta só uma vez por semana.
-  const monday = new Date();
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const weekId = monday.toISOString().slice(0, 10);
+  // Meta da semana: um treino para cada dia da rotina ativa.
+  const weeklyTarget = ((workout?.days as any[]) ?? []).length;
+  const week = currentWeek((recentLogs ?? []).map((l) => l.completed_at));
+  const goalMet = weeklyTarget > 0 && week.workouts >= weeklyTarget;
 
   // Nº de exercícios distintos com carga registrada (dimensão de conquistas).
   const recordExerciseIds = new Set<string>();
@@ -135,187 +133,132 @@ export default async function AlunoDashboardPage() {
   const achievements = computeAchievements(streak, totalWorkouts ?? 0, recordsCount);
   const upNext = nextAchievement(streak, totalWorkouts ?? 0, recordsCount);
 
+  // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
+  const [{ data: rankRows }, { data: rankMe }] = await Promise.all([
+    supabase.rpc('rank_board', { p_season: season(), p_limit: 3 }),
+    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+  ]);
+  const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
+  // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
+  const rankFirst = !!rankMe && !workout;
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'aluno'} 💪</h1>
-          <p className="text-sm text-muted-foreground">Vamos treinar hoje?</p>
+    <div className="space-y-4">
+      {goalMet && <CelebrateOnce id={`goal-${week.days[0].date}`} />}
+
+      <header className="flex items-start justify-between gap-3 pb-1">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'aluno'}</h1>
+          <p className="text-muted-foreground">
+            {trainedToday ? 'Treino de hoje feito. Mandou bem!' : 'Bora treinar hoje?'}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {streak > 0 && (
-            <Badge variant="fire" className="gap-1 text-sm">
-              <span className="tp-flame">🔥</span> {streak} {streak === 1 ? 'dia' : 'dias'} seguidos
-            </Badge>
-          )}
-          <SoundToggle compact />
-          <ThemeToggle compact />
-        </div>
-      </div>
+        {streak > 0 && (
+          <p
+            className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card py-1.5 pl-2.5 pr-3.5 font-display text-lg font-extrabold"
+            aria-label={`Sequência de ${plural(streak, 'dia')}`}
+          >
+            <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak}
+          </p>
+        )}
+      </header>
 
-      <EnableNotifications />
-
-      {planProgress && <PhaseProgress progress={planProgress} />}
-
-      {activeChallenge && (
-        <Link href="/aluno/desafios" className="tp-tap block">
-          <Card className="transition-colors hover:border-accent">
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-2xl">
-                {myRank ? (medal(myRank.position) ?? '🏆') : '🏆'}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Desafio ativo</p>
-                <p className="truncate font-display font-semibold">{activeChallenge.name}</p>
-                {myRank && (
-                  <p className="text-sm text-muted-foreground">
-                    Você está em {myRank.position}º · {myRank.score} treino{myRank.score === 1 ? '' : 's'}
-                  </p>
-                )}
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        </Link>
-      )}
-
-      {goalMet && (
-        <>
-        <CelebrateOnce id={`goal-${weekId}`} />
-        <Card className="border-none bg-gradient-to-br from-gold to-[hsl(38_96%_46%)] shadow-[0_5px_0_0_hsl(var(--gold-shadow))]">
-          <CardContent className="flex items-center gap-3 p-5">
-            <Trophy className="h-8 w-8 shrink-0 text-gold-foreground" />
-            <div>
-              <p className="font-display font-bold text-gold-foreground">Meta da semana batida! 🎉</p>
-              <p className="text-sm text-gold-foreground/80">
-                {weeklyCompleted} de {weeklyTarget} treinos concluídos. Continue assim!
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        </>
-      )}
+      {rankFirst && rankCard}
 
       {workout && nextDay ? (
-        <Card className="relative overflow-hidden border-none bg-gradient-to-br from-primary to-[hsl(222_18%_12%)] text-primary-foreground shadow-[0_10px_30px_-12px_hsl(var(--accent)/0.5)]">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/20 blur-3xl"
-          />
-          <CardContent className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-            {weeklyTarget > 0 && (
-              <ProgressRing
-                percent={weeklyPercent}
-                label={`${weeklyCompleted}/${weeklyTarget}`}
-                color={goalMet ? 'hsl(var(--gold))' : 'hsl(var(--success))'}
-              />
-            )}
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Treino de hoje</span>
-                <Badge variant="accent">{nextDay.key}</Badge>
-              </div>
-              <div>
-                <h2 className="font-display text-2xl font-bold">{nextDay.label}</h2>
-                <p className="text-sm text-white/70">{(nextDay.exercises ?? []).length} exercício(s) · {workout.name}</p>
-              </div>
-              <Button size="lg" variant="accent" asChild>
-                <Link href={`/aluno/treinos/${workout.id}?day=${nextDay.key}`}>
-                  Ver treino de hoje <ArrowRight className="h-5 w-5" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <WorkoutHero
+          eyebrow={trainedToday ? 'Próximo treino' : 'Treino de hoje'}
+          dayKey={nextDay.key}
+          title={nextDay.label}
+          detail={`${plural((nextDay.exercises ?? []).length, 'exercício')}, ${workout.name}`}
+        >
+          <Button className={heroButton} asChild>
+            <Link href={`/aluno/treinos/${workout.id}?day=${encodeURIComponent(nextDay.key)}`}>
+              <StartWorkoutLabel studentId={student!.id} workoutId={workout.id} dayKey={nextDay.key}>
+                {trainedToday ? 'Ver próximo treino' : 'Ver treino de hoje'}
+              </StartWorkoutLabel>{' '}
+              <ArrowRight className="h-5 w-5" />
+            </Link>
+          </Button>
+          {isSolo && (
+            <Link href="/aluno/rotina" className="mt-4 block text-sm font-bold underline underline-offset-4">
+              Trocar ou editar meu treino
+            </Link>
+          )}
+        </WorkoutHero>
+      ) : isSolo ? (
+        <EmptyState
+          illustration={<DumbbellMascot />}
+          title="Escolha seu primeiro treino"
+          description="Comece com um treino pronto, em casa ou na academia, ou monte o seu."
+        >
+          <Button variant="accent" size="lg" asChild>
+            <Link href="/aluno/rotina">
+              Escolher meu treino <ArrowRight className="h-5 w-5" />
+            </Link>
+          </Button>
+        </EmptyState>
       ) : (
         <EmptyState
           illustration={<DumbbellMascot />}
           title="Seu treino está a caminho"
-          description="Seu personal ainda não criou uma rotina ativa. Assim que criar, ela aparece aqui."
+          description="Assim que seu personal montar o treino, ele aparece aqui."
+        >
+          <Button variant="outline" asChild>
+            <Link href="/aluno/chat">Falar com meu personal</Link>
+          </Button>
+        </EmptyState>
+      )}
+
+      {!rankFirst && rankCard}
+
+      {!!pendingAnamnese && (
+        <LinkCard
+          href="/aluno/anamnese"
+          icon={<ClipboardList className="h-5 w-5" />}
+          title="Conte sobre sua saúde"
+          text="Seu personal espera suas respostas para montar um treino seguro."
+        />
+      )}
+      {!!pendingAssessments && (
+        <LinkCard
+          href="/aluno/avaliacoes"
+          icon={<Camera className="h-5 w-5" />}
+          title="Envie sua avaliação"
+          text="Seu personal pediu suas fotos ou medidas."
         />
       )}
 
-      {(!!pendingAnamnese || !!pendingAssessments) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {!!pendingAnamnese && (
-            <Card>
-              <CardContent className="flex items-center justify-between gap-3 p-5">
-                <div className="flex items-center gap-3">
-                  <ClipboardList className="h-5 w-5 text-accent" />
-                  <div>
-                    <p className="font-medium">Anamnese pendente</p>
-                    <p className="text-xs text-muted-foreground">Seu personal está aguardando suas respostas.</p>
-                  </div>
-                </div>
-                <Button size="sm" variant="outline" asChild>
-                  <Link href="/aluno/anamnese">
-                    Preencher <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-          {!!pendingAssessments && (
-            <Card>
-              <CardContent className="flex items-center justify-between gap-3 p-5">
-                <div className="flex items-center gap-3">
-                  <Camera className="h-5 w-5 text-accent" />
-                  <div>
-                    <p className="font-medium">Avaliação solicitada</p>
-                    <p className="text-xs text-muted-foreground">Envie suas fotos ou medidas.</p>
-                  </div>
-                </div>
-                <Button size="sm" variant="outline" asChild>
-                  <Link href="/aluno/avaliacoes">
-                    Enviar <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+      <WeekStrip week={week} target={weeklyTarget} />
+
+      {activeChallenge && (
+        <LinkCard
+          href="/aluno/desafios"
+          tone="gold"
+          icon={<span className="text-xl">{(myRank && medal(myRank.position)) || '🏆'}</span>}
+          title={activeChallenge.name}
+          text={
+            myRank
+              ? `Você está em ${myRank.position}º, com ${plural(myRank.score, 'treino')}`
+              : 'Desafio em andamento'
+          }
+        />
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Trophy className="h-4 w-4 text-gold" /> Conquistas
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {achievements.length ? (
-            <div className="flex flex-wrap gap-2">
-              {achievements.map((a) => (
-                <Badge key={a.id} variant="gold">
-                  {a.emoji} {a.label}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Complete treinos para desbloquear suas primeiras conquistas.</p>
-          )}
-          {upNext && (
-            <p className="text-xs text-muted-foreground">
-              Próxima: {upNext.emoji} {upNext.label} — faltam {upNext.remaining}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      {planProgress && <PhaseProgress progress={planProgress} />}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Dumbbell className="h-4 w-4" /> Seu histórico
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button variant="ghost" asChild>
-            <Link href="/aluno/treinos">
-              Ver treinos concluídos e evolução <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
+      <AchievementShelf achievements={achievements} next={upNext} />
+
+      <EnableNotifications />
+
+      {!!totalWorkouts && (
+        <LinkCard
+          href="/aluno/treinos"
+          icon={<ChartNoAxesColumn className="h-5 w-5" />}
+          title="Minha evolução"
+          text={`${plural(totalWorkouts, 'treino concluído', 'treinos concluídos')} até agora`}
+        />
+      )}
     </div>
   );
 }

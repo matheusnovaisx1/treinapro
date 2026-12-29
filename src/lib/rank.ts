@@ -1,0 +1,117 @@
+// Regras e textos do rank regional. A pontuação que vale é a do banco
+// (rank_scores em supabase/migrations/016_rank_regional.sql); se mudar um número
+// aqui, mude lá também.
+import type { FriendStatus, MedalKind } from '@/lib/supabase/database.types';
+
+/** Taxa e prêmio ficam desligados até a questão legal ser resolvida. */
+export const PRIZE_ENABLED = false;
+
+export const RANK_RULES = {
+  dayPoints: 40,
+  minMinutes: 20,
+  maxMinutes: 60,
+  bestDaysPerWeek: 5,
+  minRegionParticipants: 5,
+  consistencyDays: 12,
+} as const;
+
+export type RegionRow = {
+  region_id: number;
+  name: string;
+  participants: number | null;
+  score: number | null;
+  place: number | null;
+};
+
+export type RankRow = {
+  n: number; // linha na lista; não repete em empate
+  total: number;
+  display_name: string;
+  points: number;
+  active_days: number;
+  minutes: number;
+  place: number;
+  is_me: boolean;
+  in_prize: boolean; // pagou a taxa do mês
+};
+
+export type Friend = { id: string; display_name: string; status: FriendStatus };
+
+/** Cookie que guarda o convite de amigo enquanto a pessoa cria a conta ou entra. */
+export const FRIEND_COOKIE = 'tp_amigo';
+
+export function isFriendCode(code: unknown): code is string {
+  return typeof code === 'string' && /^[0-9a-f]{12}$/.test(code);
+}
+
+/** Pontos de um dia a partir dos minutos treinados. */
+export function dayPoints(minutes: number): number {
+  if (minutes < RANK_RULES.minMinutes) return 0;
+  return RANK_RULES.dayPoints + Math.min(minutes, RANK_RULES.maxMinutes);
+}
+
+/** Primeiro dia do mês (YYYY-MM-01) no fuso de Brasília; offset -1 = mês passado. */
+export function season(offset = 0, now = new Date()): string {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + offset, 1)).toISOString().slice(0, 10);
+}
+
+export function seasonLabel(s: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s}T00:00:00Z`));
+}
+
+/** Faixa de calor de 1 a 5, da menor para a maior nota entre as regiões divulgadas. */
+export function heatLevel(score: number | null, scores: number[]): 1 | 2 | 3 | 4 | 5 | null {
+  if (score === null || !scores.length) return null;
+  const min = Math.min(...scores);
+  const max = Math.max(...scores);
+  if (max === min) return 5;
+  return Math.min(5, Math.floor(((score - min) / (max - min)) * 5) + 1) as 1 | 2 | 3 | 4 | 5;
+}
+
+/** 1318 vira "1.318". O pt-BR do Intl só separa a partir de 5 dígitos em alguns motores. */
+export function formatPoints(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+}
+
+/** Dias que faltam para o mês fechar, contando hoje, no fuso de Brasília. */
+export function daysLeftInSeason(now = new Date()): number {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
+}
+
+/**
+ * Quem está logo acima e quantos pontos faltam para passar. O banco sempre manda
+ * essa pessoa junto com a primeira parte da lista (rank_board).
+ */
+export function nextRival(rows: RankRow[]): { name: string; gap: number } | null {
+  const me = rows.find((r) => r.is_me);
+  if (!me) return null;
+  const above = rows.filter((r) => r.points > me.points).at(-1);
+  if (!above) return null;
+  return { name: above.display_name, gap: above.points - me.points + 1 };
+}
+
+/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board. */
+export function rankMessage(rows: RankRow[], isPast = false): string | null {
+  const me = rows.find((r) => r.is_me);
+  if (!me) return isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;
+  if (me.place === 1) return isPast ? 'Você fechou o mês na liderança!' : 'Você está na liderança. Segura essa coroa!';
+  const rival = isPast ? null : nextRival(rows);
+  if (!rival) return null;
+  return `${rival.gap === 1 ? 'Falta 1 ponto' : `Faltam ${formatPoints(rival.gap)} pontos`} para passar ${rival.name}.`;
+}
+
+export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: string; podium: boolean }> = {
+  geral: { emoji: '🏆', label: 'Destaque do DF', how: 'Os 3 primeiros do rank geral do mês', podium: true },
+  regiao: { emoji: '📍', label: 'Destaque da região', how: 'Os 3 primeiros de cada região', podium: true },
+  aerobico: { emoji: '🏃', label: 'Rei ou rainha do aeróbico', how: 'Mais minutos de aeróbico no mês (até 60 por dia)', podium: true },
+  musculacao: { emoji: '🏋️', label: 'Rei ou rainha da musculação', how: 'Mais minutos de musculação no mês, com relógio ou anel (até 60 por dia)', podium: true },
+  constancia: {
+    emoji: '🔥',
+    label: 'Constância do mês',
+    how: `Todo mundo que treinar ${RANK_RULES.consistencyDays} dias ou mais no mês`,
+    podium: false,
+  },
+  regiao_campea: { emoji: '🗺️', label: 'Região campeã', how: 'Todos que pontuaram na região vencedora', podium: false },
+};

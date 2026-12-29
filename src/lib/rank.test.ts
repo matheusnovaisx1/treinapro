@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest';
+import { DF_MAP } from './df-map';
+import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
+
+describe('dayPoints', () => {
+  it('exige 20 minutos e trava em 100 pontos', () => {
+    expect(dayPoints(19)).toBe(0);
+    expect(dayPoints(20)).toBe(60);
+    expect(dayPoints(60)).toBe(100);
+    expect(dayPoints(180)).toBe(100);
+  });
+});
+
+describe('season', () => {
+  it('usa o mês de Brasília, não o de UTC', () => {
+    expect(season(0, new Date('2026-12-01T02:00:00Z'))).toBe('2026-11-01');
+    expect(season(0, new Date('2026-12-01T03:00:00Z'))).toBe('2026-12-01');
+  });
+  it('volta um mês, inclusive na virada do ano', () => {
+    expect(season(-1, new Date('2027-01-01T12:00:00Z'))).toBe('2026-12-01');
+  });
+  it('escreve o mês por extenso', () => {
+    expect(seasonLabel('2026-12-01')).toBe('dezembro de 2026');
+  });
+});
+
+describe('heatLevel', () => {
+  it('distribui da menor à maior nota', () => {
+    const scores = [100, 150, 200];
+    expect(heatLevel(100, scores)).toBe(1);
+    expect(heatLevel(150, scores)).toBe(3);
+    expect(heatLevel(200, scores)).toBe(5);
+  });
+  it('não colore região sem nota e aceita uma região só', () => {
+    expect(heatLevel(null, [100])).toBeNull();
+    expect(heatLevel(100, [100])).toBe(5);
+  });
+});
+
+describe('daysLeftInSeason', () => {
+  it('conta hoje e usa o fuso de Brasília', () => {
+    expect(daysLeftInSeason(new Date('2026-12-29T15:00:00Z'))).toBe(3);
+    // 1h UTC do dia 1º ainda é 31 de dezembro em Brasília
+    expect(daysLeftInSeason(new Date('2027-01-01T01:00:00Z'))).toBe(1);
+  });
+});
+
+const row = (place: number, points: number, is_me = false): RankRow => ({
+  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+});
+
+describe('nextRival', () => {
+  it('dá quantos pontos faltam para passar quem está logo acima', () => {
+    expect(nextRival([row(1, 300), row(2, 200), row(3, 150, true)])).toEqual({ name: 'P2', gap: 51 });
+  });
+
+  it('acha quem passar mesmo longe do topo', () => {
+    expect(nextRival([row(1, 300), row(79, 12), row(80, 10, true)])).toEqual({ name: 'P79', gap: 3 });
+  });
+
+  it('não responde para quem lidera ou não participa', () => {
+    expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
+    expect(nextRival([row(1, 300)])).toBeNull();
+  });
+});
+
+describe('rankMessage', () => {
+  it('fala com quem lidera, persegue ou ainda não pontuou', () => {
+    expect(rankMessage([row(1, 300, true)])).toMatch('liderança');
+    expect(rankMessage([row(1, 300), row(2, 300, true)])).toBeNull();
+    expect(rankMessage([row(1, 300), row(2, 299, true)])).toBe('Faltam 2 pontos para passar P1.');
+    expect(rankMessage([row(1, 300)])).toMatch('Treine 20 minutos');
+    expect(rankMessage([row(1, 300), row(2, 299, true)], true)).toBeNull();
+  });
+});
+
+describe('isFriendCode', () => {
+  it('só aceita o formato gerado pelo banco', () => {
+    expect(isFriendCode('0a1b2c3d4e5f')).toBe(true);
+    for (const bad of ['', '0a1b2c3d4e5', '0A1B2C3D4E5F', '0a1b2c3d4e5f/', undefined, ['0a1b2c3d4e5f']]) {
+      expect(isFriendCode(bad)).toBe(false);
+    }
+  });
+});
+
+describe('DF_MAP', () => {
+  it('tem as 35 regiões', () => {
+    expect(Object.keys(DF_MAP).map(Number)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
+  });
+});
+
+describe('formatPoints', () => {
+  it('separa os milhares', () => {
+    expect([0, 950, 1318, 12000].map(formatPoints)).toEqual(['0', '950', '1.318', '12.000']);
+  });
+});
