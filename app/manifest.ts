@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // o layout redireciona para o painel dele.
     start_url: '/aluno/dashboard',
     display: 'standalone',
-    background_color: '#0e1626',
-    theme_color: '#0e1626',
+    background_color: '#110f0e',
+    theme_color: '#110f0e',
     orientation: 'portrait',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

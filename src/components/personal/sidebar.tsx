@@ -178,9 +178,9 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
 
       {/* Drawer mobile: overlay + painel deslizante */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="tp-dock fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="absolute inset-y-0 left-0 flex w-64 max-w-[80%] flex-col bg-primary text-primary-foreground shadow-xl">
+          <aside className="absolute inset-y-0 left-0 flex w-64 max-w-[80%] flex-col overflow-y-auto bg-primary pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-primary-foreground shadow-xl">
             {sidebarContent}
           </aside>
         </div>
