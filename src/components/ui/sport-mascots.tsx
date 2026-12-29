@@ -266,6 +266,16 @@ export const SPORTS = [
   { id: 'futebol', caption: 'Dominando a bola…', Drawing: Football },
 ];
 
+/** Um esporte só, em movimento. */
+export function MovingMascot({ sport, className }: { sport: string; className?: string }) {
+  const Drawing = SPORTS.find((s) => s.id === sport)!.Drawing;
+  return (
+    <svg viewBox="0 0 120 120" fill="none" aria-hidden className={className}>
+      <Drawing />
+    </svg>
+  );
+}
+
 export function SportMascot({ index }: { index: number }) {
   const { Drawing, caption, id } = SPORTS[index % SPORTS.length];
   return (
