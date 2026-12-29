@@ -209,7 +209,8 @@ export function StudentTabs({
                 <div>
                   <p className="font-medium">{w.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {w.start_date ? formatDate(w.start_date) : '—'} até {w.end_date ? formatDate(w.end_date) : 'sem data fim'} ·{' '}
+                    {w.start_date && `Desde ${formatDate(w.start_date)}, `}
+                    {w.end_date && `até ${formatDate(w.end_date)}, `}
                     {(w.days ?? []).length} dia(s)
                   </p>
                 </div>

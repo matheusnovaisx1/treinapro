@@ -54,6 +54,10 @@ export function StarterWorkoutPicker({
 
   return (
     <div className="space-y-4">
+      <p className="rounded-2xl bg-muted p-4 text-sm">
+        Estes treinos são sugestões gerais e ainda não foram revisados por um profissional de educação física. Se você
+        sente dor, tem alguma lesão ou problema de saúde, fale com um médico ou profissional antes de começar.
+      </p>
       {currentWorkout && (
         <Card>
           <CardContent className="flex items-center justify-between gap-3 p-4">
@@ -126,11 +130,6 @@ export function StarterWorkoutPicker({
           <Plus className="h-4 w-4" /> Montar meu próprio treino
         </Link>
       </Button>
-
-      <p className="text-center text-xs text-muted-foreground">
-        São sugestões gerais. Se você sente dor, tem alguma lesão ou problema de saúde, fale com um médico ou
-        profissional de educação física antes de começar.
-      </p>
     </div>
   );
 }

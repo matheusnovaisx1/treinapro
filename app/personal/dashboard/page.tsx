@@ -62,10 +62,12 @@ export default async function PersonalDashboardPage() {
 
   const students = ((studentRows ?? []) as any[]).map((s) => {
     const status = lastWorkoutStatus(logs.find((l) => l.student_id === s.id)?.completed_at ?? null);
-    return { id: s.id as string, name: (s.profile?.full_name ?? 'Aluno') as string, avatar: s.profile?.avatar_url as string | null, ...status };
+    // Quem acabou de entrar e ainda não treinou não conta como parado.
+    const quiet = status.days >= 7 && Date.now() - Date.parse(s.created_at) >= 7 * DAY;
+    return { id: s.id as string, name: (s.profile?.full_name ?? 'Aluno') as string, avatar: s.profile?.avatar_url as string | null, quiet, ...status };
   });
   const hasStudents = students.length > 0;
-  const quiet = students.filter((s) => s.days >= 7).length;
+  const quiet = students.filter((s) => s.quiet).length;
   // Quem está parado há mais tempo vem primeiro: é quem precisa de uma mensagem.
   const shown = [...students].sort((a, b) => (a.days === b.days ? 0 : b.days - a.days)).slice(0, 5);
   const newestStudentHref = hasStudents ? `/personal/alunos/${students[0].id}` : '/personal/alunos';

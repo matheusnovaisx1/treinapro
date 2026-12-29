@@ -63,8 +63,8 @@ export function InviteExistingAccount({
     },
     'ja-aluno': { title: `Você já treina com ${name}`, text: 'Está tudo certo, não precisa aceitar de novo.' },
     'outro-personal': {
-      title: 'Você já treina com outro personal',
-      text: `Para treinar com ${name}, peça antes ao personal atual para remover você da lista de alunos.`,
+      title: 'Sua conta já tem outro personal',
+      text: 'Ainda não dá para trocar de personal pelo aplicativo. Se quiser aceitar este convite, use outra conta.',
     },
     personal: {
       title: 'Este convite é para um aluno',
