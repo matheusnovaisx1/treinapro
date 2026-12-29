@@ -1,27 +1,26 @@
-import { Dumbbell, Flame, Trophy, type LucideIcon } from 'lucide-react';
+import { StillMascot, type MascotPose } from '@/components/ui/sport-mascots';
 import type { Achievement } from '@/lib/achievements';
 import { cn } from '@/lib/utils';
 
-const ICONS: Record<string, LucideIcon> = { streak: Flame, total: Dumbbell, record: Trophy };
+const POSE: Record<string, MascotPose> = { streak: 'corda', total: 'peso', record: 'campeao' };
 
 function Medal({ id, label, locked = false }: { id: string; label: string; locked?: boolean }) {
   const [kind, value] = id.split('-');
-  const Icon = ICONS[kind] ?? Trophy;
   return (
     <div className="flex w-[5.5rem] shrink-0 flex-col items-center gap-2 text-center">
       <span
         className={cn(
-          'relative flex h-16 w-16 items-center justify-center rounded-full border-4',
+          'relative flex h-20 w-20 items-center justify-center rounded-full border-4',
           locked
             ? 'border-dashed border-border text-muted-foreground'
-            : 'border-gold/50 bg-gold text-gold-foreground shadow-[0_4px_0_0_hsl(var(--gold-shadow))]'
+            : 'border-gold bg-gold/20 shadow-[0_4px_0_0_hsl(var(--gold-shadow))]'
         )}
       >
-        <Icon className="h-7 w-7" />
+        <StillMascot pose={POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
         <span
           className={cn(
             'absolute -bottom-2 rounded-full px-2 font-display text-xs font-extrabold leading-5',
-            locked ? 'bg-muted text-muted-foreground' : 'bg-gold-foreground text-gold'
+            locked ? 'bg-muted text-muted-foreground' : 'bg-gold text-gold-foreground'
           )}
         >
           {value}
