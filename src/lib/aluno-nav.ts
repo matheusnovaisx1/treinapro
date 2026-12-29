@@ -8,6 +8,7 @@ import {
   Swords,
   Trophy,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export const MAIN_NAV: AlunoNavItem[] = [
 
 // Ficam dentro de "Mais" no celular e no fim do menu lateral no computador.
 export const MORE_NAV: AlunoNavItem[] = [
+  { href: '/aluno/grupos', label: 'Grupos', icon: UsersRound },
   { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
   { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },

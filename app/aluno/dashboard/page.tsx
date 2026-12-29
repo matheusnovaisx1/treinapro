@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -18,7 +19,8 @@ import { computeStreak, trainedDays } from '@/lib/streak';
 import { currentWeek, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
-import { season } from '@/lib/rank';
+import { GROUP_COOKIE, GROUP_KINDS, groupMessage } from '@/lib/groups';
+import { daysLeftInWeek, isFriendCode, season } from '@/lib/rank';
 import { medal } from '@/lib/challenges';
 
 export default async function AlunoDashboardPage() {
@@ -144,12 +146,16 @@ export default async function AlunoDashboardPage() {
   const upNext = nextAchievement(streak.best, totalWorkouts ?? 0, recordsCount, streak.current);
 
   // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }] = await Promise.all([
+  const groupCode = (await cookies()).get(GROUP_COOKIE)?.value;
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }] = await Promise.all([
     supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
     supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
     supabase.rpc('rank_alerts'),
+    supabase.rpc('rank_groups_mine'),
+    isFriendCode(groupCode) ? supabase.rpc('rank_group_preview', { p_code: groupCode }) : { data: null },
   ]);
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
+  const groupInvite = groupInvites?.find((g) => !g.id);
   // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
   const rankFirst = !!rankMe && !workout;
 
@@ -173,6 +179,16 @@ export default async function AlunoDashboardPage() {
           </p>
         )}
       </header>
+
+      {groupInvite && (
+        <LinkCard
+          href="/aluno/grupos"
+          tone="gold"
+          icon={<span className="text-2xl">{GROUP_KINDS[groupInvite.kind].emoji}</span>}
+          title="Convite de grupo"
+          text={`${groupInvite.owner_name} chamou você para ${groupInvite.name}. Toque para responder.`}
+        />
+      )}
 
       <OvertakenCard alerts={rankAlerts ?? []} />
 
@@ -226,6 +242,16 @@ export default async function AlunoDashboardPage() {
       <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
 
       {!rankFirst && rankCard}
+
+      {groups?.slice(0, 2).map((g) => (
+        <LinkCard
+          key={g.id}
+          href={`/aluno/grupos/${g.id}`}
+          icon={<span className="text-2xl">{GROUP_KINDS[g.kind].emoji}</span>}
+          title={g.name}
+          text={`${g.team_days} de ${plural(g.team_goal, 'treino')} na semana. ${groupMessage(g, daysLeftInWeek())}`}
+        />
+      ))}
 
       {!!pendingAnamnese && (
         <LinkCard
