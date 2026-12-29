@@ -81,14 +81,19 @@ export function PseModal({
       duration_seconds: durationSeconds && durationSeconds > 0 ? durationSeconds : null,
       loads: loads && Object.keys(loads).length ? loads : {},
     });
-    setSaving(false);
 
     if (error) {
+      setSaving(false);
       toast.error('Não foi possível registrar seu treino', { description: error.message });
       return;
     }
 
-    toast.success('Treino registrado! Bom trabalho 💪');
+    const { data: rankMinutes } = await supabase.rpc('rank_finish', { p_kind: 'musculacao' });
+    setSaving(false);
+
+    toast.success('Treino registrado! Bom trabalho 💪', {
+      description: rankMinutes ? `${rankMinutes} min de musculação no rank.` : undefined,
+    });
     setStep('done');
   }
 

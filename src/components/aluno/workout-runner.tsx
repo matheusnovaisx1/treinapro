@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
+import { createClient } from '@/lib/supabase/client';
 import { cn, youtubeThumbnail } from '@/lib/utils';
 import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
 
@@ -90,6 +92,13 @@ export function WorkoutRunner({
     const t = Date.now();
     setStartAt(t);
     setNow(t);
+    // Rank: o banco marca o início. Volta null para quem não participa, e uma
+    // falha aqui não pode atrapalhar o treino.
+    createClient()
+      .rpc('rank_start', { p_kind: 'musculacao', p_workout_id: workoutId, p_day_key: dayKey })
+      .then(({ data }) => {
+        if (data) toast.success('Treino valendo pontos no rank 🏆');
+      });
   }
 
   function toggleDone(key: string) {
