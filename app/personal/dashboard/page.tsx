@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, ClipboardList } from 'lucide-react';
+import { ArrowRight, ChevronRight, ClipboardList, Medal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -160,6 +160,14 @@ export default async function PersonalDashboardPage() {
               ))}
             </ul>
           </section>
+
+          <LinkCard
+            href="/personal/rank"
+            icon={<Medal className="h-5 w-5" />}
+            title="Rank dos personais"
+            text="Seus alunos treinam e a sua turma sobe."
+            tone="gold"
+          />
 
           {!!pendingAnamneses && (
             <LinkCard

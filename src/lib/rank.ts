@@ -15,6 +15,12 @@ export const RANK_RULES = {
   consistencyDays: 12,
 } as const;
 
+/** Regras do rank dos personais, iguais às da migration 024. */
+export const PERSONAL_RULES = {
+  minStudents: 3, // alunos contando para a turma aparecer
+  minDays: 3, // dias de treino no mês para o aluno contar
+} as const;
+
 /** Limites do registro manual, iguais aos da tabela rank_manual_activities. */
 export const MANUAL_RULES = { minMinutes: 5, maxMinutes: 180 } as const;
 
@@ -38,6 +44,27 @@ export type RankRow = {
   in_prize: boolean; // pagou a taxa do mês
   manual: boolean; // tem treino digitado contando nos pontos
 };
+
+export type PersonalRow = {
+  place: number;
+  total: number;
+  display_name: string;
+  slug: string | null; // página pública, se o personal ligou
+  score: number; // média da turma, com ajuste para turma pequena
+  students: number; // alunos que contam
+  is_mine: boolean; // a turma do personal ou do aluno que está vendo
+  manual: boolean;
+};
+
+/** O que falta para a turma aparecer no rank dos personais. Nulo quando já aparece. */
+export function personalNextStep(p: { students: number; joined: number; counting: number }): string | null {
+  const { minStudents, minDays } = PERSONAL_RULES;
+  if (p.counting >= minStudents) return null;
+  const missing = (n: number) => (n === 1 ? 'Falta 1 aluno' : `Faltam ${n} alunos`);
+  if (p.students < minStudents) return `${missing(minStudents - p.students)} na sua turma. Convide pela tela inicial.`;
+  if (p.joined < minStudents) return `${missing(minStudents - p.joined)} entrar no rank. Mande o convite abaixo.`;
+  return `${missing(minStudents - p.counting)} completar ${minDays} dias de treino neste mês.`;
+}
 
 export type DuelRow = {
   duel: number;
