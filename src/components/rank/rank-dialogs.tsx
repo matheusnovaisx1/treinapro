@@ -1,0 +1,117 @@
+'use client';
+
+import { useState } from 'react';
+import { CircleHelp, Settings2, Share2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { ParticipationForm } from '@/components/rank/participation-form';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { MIN_WALK_MINUTES } from '@/lib/health';
+import { PRIZE_ENABLED, RANK_RULES } from '@/lib/rank';
+
+type Region = { id: number; name: string };
+
+export function JoinDialog({ regions, suggestedName }: { regions: Region[]; suggestedName: string }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="lg" className="w-full sm:w-auto">
+          Entrar no rank
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Entrar no rank</DialogTitle>
+          <DialogDescription>É de graça. Escolha sua região e como quer aparecer.</DialogDescription>
+        </DialogHeader>
+        <ParticipationForm regions={regions} current={null} suggestedName={suggestedName} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function EditDialog({ regions, current }: { regions: Region[]; current: { region_id: number; display_name: string } }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/10 hover:bg-black/20"
+        aria-label="Editar apelido, região ou sair do rank"
+      >
+        <Settings2 className="h-5 w-5" />
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Seus dados no rank</DialogTitle>
+          <DialogDescription>Mude o apelido ou a região, ou saia do rank.</DialogDescription>
+        </DialogHeader>
+        <ParticipationForm regions={regions} current={current} suggestedName="" onSaved={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function RulesDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" className="h-11 px-3">
+          <CircleHelp /> Como pontuar
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Como pontuar</DialogTitle>
+          <DialogDescription>Os treinos vêm do app Saúde do iPhone.</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[
+            [RANK_RULES.minMinutes, 'min no dia para pontuar'],
+            [RANK_RULES.dayPoints + RANK_RULES.maxMinutes, 'pontos no máximo por dia'],
+            [RANK_RULES.bestDaysPerWeek, 'melhores dias por semana'],
+          ].map(([n, text]) => (
+            <div key={text} className="rounded-md bg-muted px-2 py-3">
+              <p className="font-display text-2xl font-extrabold">{n}</p>
+              <p className="text-xs text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>
+            Cada dia com {RANK_RULES.minMinutes} minutos ou mais vale {RANK_RULES.dayPoints} pontos, mais 1 por minuto até{' '}
+            {RANK_RULES.maxMinutes}.
+          </li>
+          <li>Só os {RANK_RULES.bestDaysPerWeek} melhores dias da semana contam. Descansar não tira você da disputa.</li>
+          <li>
+            Sem relógio, valem caminhadas e corridas de {MIN_WALK_MINUTES} minutos ou mais, em ritmo rápido, com o celular
+            junto de você.
+          </li>
+          <li>Com relógio ou anel, valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
+          <li>Treino digitado à mão ou só com cronômetro não vale.</li>
+          {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function InviteButton({ regionName }: { regionName: string }) {
+  async function invite() {
+    const text = `Estou no rank do TreinaPro por ${regionName}. Vem treinar com a gente e ajudar nossa região a subir!`;
+    const url = window.location.origin;
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        toast.success('Convite copiado. Agora é só colar na conversa.');
+      }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') toast.error('Não foi possível compartilhar. Tente de novo.');
+    }
+  }
+  return (
+    <Button variant="secondary" className="h-11 w-full" onClick={invite}>
+      <Share2 /> Chamar a galera
+    </Button>
+  );
+}

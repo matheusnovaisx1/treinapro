@@ -6,6 +6,7 @@ import {
   MessageSquare,
   Repeat,
   Swords,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,7 +22,7 @@ export type AlunoNavItem = {
 export const MAIN_NAV: AlunoNavItem[] = [
   { href: '/aluno/dashboard', label: 'Início', icon: House },
   { href: '/aluno/treinos', label: 'Treinos', icon: Dumbbell },
-  // PR do rank: { href: '/aluno/rank', label: 'Rank', icon: Trophy },
+  { href: '/aluno/rank', label: 'Rank', icon: Trophy },
   { href: '/aluno/chat', label: 'Chat', icon: MessageSquare, only: 'comPersonal' },
 ];
 

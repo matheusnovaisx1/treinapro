@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame } from 'lucide-react';
+import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame, Map as MapIcon } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkCard } from '@/components/link-card';
@@ -196,6 +196,14 @@ export default async function AlunoDashboardPage() {
           </Button>
         </EmptyState>
       )}
+
+      <LinkCard
+        href="/aluno/rank"
+        tone="gold"
+        icon={<MapIcon className="h-5 w-5" />}
+        title="Rank do DF"
+        text="Treine pela sua região e ganhe medalhas"
+      />
 
       {!!pendingAnamnese && (
         <LinkCard
