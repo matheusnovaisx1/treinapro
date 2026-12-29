@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getPlanTier } from '@/lib/plans';
+import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
 
 export default async function ConfiguracoesPage() {
@@ -64,6 +65,8 @@ export default async function ConfiguracoesPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <OwnerNumbersLink />
 
       <DeleteAccountCard email={profile?.email ?? ''} />
     </div>

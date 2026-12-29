@@ -8,6 +8,8 @@
 // TypeScript não consegue casar `Database` com o client e todos os métodos
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
+import type { UsageReport } from '@/lib/usage';
+
 export type UserRole = 'personal' | 'aluno';
 export type PlanType = 'free' | 'pro' | 'premium';
 export type InviteStatus = 'pending' | 'accepted' | 'expired';
@@ -571,6 +573,10 @@ export type Database = {
       rank_personal_progress: { Args: { p_season: string }; Returns: { students: number; joined: number; counting: number }[] };
       rank_personal_mine: { Args: { p_season: string }; Returns: { display_name: string | null; my_days: number; counts: boolean }[] };
       rank_close_season: { Args: { p_season: string }; Returns: number };
+      // Números de uso (ver migration 025)
+      is_app_owner: { Args: Record<string, never>; Returns: boolean };
+      usage_track: { Args: { p_profile_id: string | null; p_page: 'inicio' | 'cadastro' | null }; Returns: undefined };
+      usage_report: { Args: { p_days: number | null }; Returns: UsageReport };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

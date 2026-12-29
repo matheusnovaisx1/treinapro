@@ -3,6 +3,7 @@ import { ArrowRight, Check, ClipboardList, Dumbbell, LineChart, MessageSquare } 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ExerciseThumb } from '@/components/exercise-thumb';
+import { UsagePing } from '@/components/usage-ping';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { WorkoutHero } from '@/components/aluno/workout-hero';
 import { PLAN_TIERS } from '@/lib/plans';
@@ -84,6 +85,7 @@ function PhonePreview() {
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-background">
+      <UsagePing page="inicio" />
       <header className="container flex h-20 items-center justify-between">
         <span className="font-display text-xl font-extrabold tracking-tight">
           Treina<span className="text-accent">Pro</span>
