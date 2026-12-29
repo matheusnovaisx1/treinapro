@@ -1,0 +1,38 @@
+import {
+  Camera,
+  ClipboardList,
+  Dumbbell,
+  House,
+  MessageSquare,
+  Repeat,
+  Swords,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type AlunoNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  // Quem vê o item. Sem valor, todos veem.
+  only?: 'comPersonal' | 'semPersonal';
+};
+
+// Barra de baixo do celular: no máximo 4 itens, porque "Mais" ocupa o quinto lugar.
+export const MAIN_NAV: AlunoNavItem[] = [
+  { href: '/aluno/dashboard', label: 'Início', icon: House },
+  { href: '/aluno/treinos', label: 'Treinos', icon: Dumbbell },
+  // PR do rank: { href: '/aluno/rank', label: 'Rank', icon: Trophy },
+  { href: '/aluno/chat', label: 'Chat', icon: MessageSquare, only: 'comPersonal' },
+];
+
+// Ficam dentro de "Mais" no celular e no fim do menu lateral no computador.
+export const MORE_NAV: AlunoNavItem[] = [
+  { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },
+  { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
+  { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },
+  { href: '/aluno/rotina', label: 'Trocar de treino', icon: Repeat, only: 'semPersonal' },
+];
+
+export function visibleTo(items: AlunoNavItem[], solo: boolean) {
+  return items.filter((i) => !i.only || i.only === (solo ? 'semPersonal' : 'comPersonal'));
+}

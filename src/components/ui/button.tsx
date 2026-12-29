@@ -20,14 +20,14 @@ const buttonVariants = cva(
         success:
           'bg-success text-success-foreground font-bold shadow-[0_4px_0_0_hsl(var(--success-shadow))] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(var(--success-shadow))]',
         destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
-        outline: 'border-2 border-input bg-background hover:bg-muted hover:border-border-strong',
+        outline: 'font-bold border-2 border-input bg-background hover:bg-muted hover:border-border-strong',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-muted hover:text-foreground',
         link: 'text-accent underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        default: 'h-11 px-5 py-2',
+        sm: 'h-9 rounded-md px-3.5 text-xs',
         lg: 'h-12 rounded-xl px-8 text-base',
         icon: 'h-10 w-10',
       },

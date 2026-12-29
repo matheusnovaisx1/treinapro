@@ -1,23 +1,19 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Dumbbell, ClipboardList, Camera, MessageSquare, Trophy, LogOut } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { MAIN_NAV, MORE_NAV, visibleTo } from '@/lib/aluno-nav';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SoundToggle } from '@/components/sound-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
 
-// `needsPersonal`: telas que só fazem sentido com um personal do outro lado.
-const allLinks = [
-  { href: '/aluno/dashboard', label: 'Início', icon: LayoutDashboard },
-  { href: '/aluno/treinos', label: 'Treinos', icon: Dumbbell },
-  { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, needsPersonal: true },
-  { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, needsPersonal: true },
-  { href: '/aluno/desafios', label: 'Desafios', icon: Trophy, needsPersonal: true },
-  { href: '/aluno/chat', label: 'Chat', icon: MessageSquare, needsPersonal: true },
-];
+const sideItem =
+  'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white';
+const sheetItem = 'flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-base font-semibold hover:bg-muted';
 
 export function AlunoSidebar({
   brandLogoUrl,
@@ -28,10 +24,14 @@ export function AlunoSidebar({
   brandName?: string | null;
   solo?: boolean;
 }) {
-  const links = allLinks.filter((l) => !solo || !l.needsPersonal);
+  const main = visibleTo(MAIN_NAV, solo);
+  const more = visibleTo(MORE_NAV, solo);
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isActive = (href: string) => pathname.startsWith(href);
+  const moreActive = more.some((l) => isActive(l.href));
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -41,71 +41,108 @@ export function AlunoSidebar({
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="hidden h-screen w-60 shrink-0 flex-col border-r bg-primary text-primary-foreground sm:flex">
+      {/* Computador */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-primary text-primary-foreground sm:flex">
         <div className="flex h-16 items-center gap-2 px-5">
           {brandLogoUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={brandLogoUrl} alt={brandName ?? 'Logo'} className="h-8 w-8 rounded-md object-cover" />
+            <img src={brandLogoUrl} alt="" className="h-8 w-8 rounded-md object-cover" />
           ) : (
             <DumbbellMascot size={34} />
           )}
           <span className="truncate font-display font-bold">{brandName || 'TreinaPro'}</span>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {links.map(({ href, label, icon: Icon }) => {
-            const active = pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white',
-                  active && 'bg-white/10 text-white'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            );
-          })}
+          {[...main, ...more].map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive(href) ? 'page' : undefined}
+              className={cn(sideItem, isActive(href) && 'bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground')}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </Link>
+          ))}
         </nav>
-        <div className="space-y-1 border-t border-white/10 p-4">
-          <SoundToggle />
-          <ThemeToggle />
-          <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white">
+        <div className="space-y-1 border-t border-white/10 p-3">
+          <SoundToggle className={sideItem} />
+          <ThemeToggle className={sideItem} />
+          <button onClick={handleLogout} className={sideItem}>
             <LogOut className="h-4 w-4" /> Sair
           </button>
         </div>
       </aside>
 
-      {/* Mobile bottom nav — alunos usam muito no celular */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden">
-        <div className="flex">
-          {links.map(({ href, label, icon: Icon }) => {
-            const active = pathname.startsWith(href);
-            return (
+      {/* Celular: "Mais" abre por cima da barra */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 sm:hidden">
+          <button aria-label="Fechar menu" className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} />
+          <div
+            role="dialog"
+            aria-label="Mais opções"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t bg-card p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] duration-200 animate-in slide-in-from-bottom-8"
+          >
+            {more.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
-                className="group flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 active:scale-95"
+                onClick={() => setMoreOpen(false)}
+                aria-current={isActive(href) ? 'page' : undefined}
+                className={cn(sheetItem, isActive(href) && 'text-accent')}
               >
-                <span
-                  className={cn(
-                    'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
-                    active ? 'bg-accent/15 text-accent' : 'text-muted-foreground group-hover:text-foreground'
-                  )}
-                >
-                  <Icon className={cn('h-[22px] w-[22px] transition-transform', active && 'scale-110')} />
-                </span>
-                <span className={cn('text-[10px] font-semibold', active ? 'text-accent' : 'text-muted-foreground')}>
-                  {label}
-                </span>
+                <Icon className="h-5 w-5" /> {label}
               </Link>
-            );
-          })}
+            ))}
+            <div className="my-2 border-t" />
+            <SoundToggle className={sheetItem} />
+            <ThemeToggle className={sheetItem} />
+            <button onClick={handleLogout} className={sheetItem}>
+              <LogOut className="h-4 w-4" /> Sair
+            </button>
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="Principal"
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
+      >
+        <div className="flex px-1">
+          {main.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMoreOpen(false)}
+              aria-current={isActive(href) ? 'page' : undefined}
+              className="flex flex-1 active:scale-95"
+            >
+              <NavTab icon={<Icon className="h-6 w-6" />} label={label} active={isActive(href) && !moreOpen} />
+            </Link>
+          ))}
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+            className="flex flex-1 active:scale-95"
+          >
+            <NavTab
+              icon={moreOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              label="Mais"
+              active={moreOpen || moreActive}
+            />
+          </button>
         </div>
       </nav>
     </>
+  );
+}
+
+function NavTab({ icon, label, active }: { icon: React.ReactNode; label: string; active: boolean }) {
+  return (
+    <span className={cn('flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2.5', active ? 'text-accent' : 'text-muted-foreground')}>
+      {icon}
+      <span className="text-[11px] font-bold">{label}</span>
+    </span>
   );
 }

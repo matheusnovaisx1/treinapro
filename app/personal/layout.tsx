@@ -23,10 +23,10 @@ export default async function PersonalLayout({ children }: { children: React.Rea
     .is('read_at', null);
 
   return (
-    <div className="flex min-h-screen flex-col bg-secondary/40 lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-background lg:flex-row">
       <PersonalSidebar plan={profile.plan} unreadCount={unreadCount ?? 0} />
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <main className="container max-w-6xl py-8">{children}</main>
+        <main className="container max-w-6xl py-6 sm:py-8">{children}</main>
       </div>
     </div>
   );
