@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { Share2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
@@ -17,6 +18,7 @@ import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
 import { RankList } from '@/components/rank/rank-list';
+import { ShareCardDialog } from '@/components/rank/share-card';
 import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
 import {
   daysLeftInSeason,
@@ -30,6 +32,7 @@ import {
   seasonLabel,
   type RegionRow,
 } from '@/lib/rank';
+import { positionCard } from '@/lib/rank-card';
 import { cn } from '@/lib/utils';
 
 export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string }> }) {
@@ -150,6 +153,27 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
           )}
 
           {message && <p className="mt-3 font-bold">{message}</p>}
+
+          {mine && (
+            <ShareCardDialog
+              code={friendCode}
+              card={positionCard({
+                name: me.display_name,
+                region: myRegion?.name ?? 'DF',
+                season: current,
+                mine,
+                regionPlace: mineLocal && myRegionRow ? mineLocal.place : null,
+                medals: medals ?? [],
+              })}
+            >
+              <button
+                type="button"
+                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-foreground font-bold text-accent"
+              >
+                <Share2 className="h-5 w-5" aria-hidden /> Compartilhar nos Stories
+              </button>
+            </ShareCardDialog>
+          )}
         </section>
       ) : (
         <section className="rounded-lg bg-accent p-5 text-accent-foreground">
@@ -319,7 +343,14 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             </div>
           ),
           // Dia digitado não vale medalha, então o progresso não aparece para quem registrou à mão.
-          medalhas: <MedalGrid earned={medals ?? []} activeDays={isPast || mine?.manual ? null : (mine?.active_days ?? 0)} />,
+          medalhas: (
+            <MedalGrid
+              earned={medals ?? []}
+              activeDays={isPast || mine?.manual ? null : (mine?.active_days ?? 0)}
+              name={me?.display_name ?? profile?.full_name?.split(' ')[0] ?? 'Eu'}
+              friendCode={friendCode}
+            />
+          ),
           premio: prize?.length ? (
             <Panel title="Na disputa do prêmio" subtitle="Só quem se inscreveu para concorrer neste mês.">
               <RankList key={current} rows={prize} source={{ p_season: current, p_prize_only: true }} emptyText="" />

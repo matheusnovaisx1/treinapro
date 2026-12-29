@@ -12,7 +12,8 @@
 .tp-sport:nth-child(3) { animation-delay: 4.8s; }
 @keyframes tp-sport-turn { 0% { visibility: visible; } 33.333%, 100% { visibility: hidden; } }
 
-.tp-move { transform-origin: 0 0; animation: 0.7s linear infinite; }
+/* Sem o atalho "animation": sem nome de animação, o Next 16 o troca por "none" e o boneco para. */
+.tp-move { transform-origin: 0 0; animation-duration: 0.7s; animation-timing-function: linear; animation-iteration-count: infinite; }
 .tp-half { animation-delay: calc(var(--tp-time, 0.7s) / -2); }
 
 /* Corrida */
