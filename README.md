@@ -109,6 +109,10 @@ npm run dev
 3. Em produção, cadastre o endpoint `https://SEU_DOMINIO/api/stripe/webhook` no
    Dashboard e assine os eventos: `checkout.session.completed`,
    `customer.subscription.updated`, `customer.subscription.deleted`.
+4. Em **Settings > Billing > Customer portal**, ative a troca de plano ("Customers can
+   switch plans"), inclua os preços Pro e Premium (precisam ser de produtos diferentes)
+   e escolha cobrar a diferença proporcional na hora. Sem isso, quem já assina não
+   consegue trocar de plano. Teste e produção têm configurações separadas.
 
 ## Deploy (Vercel)
 
@@ -172,8 +176,8 @@ Este é um projeto grande — está sendo entregue em partes.
   quanto em `/personal/alunos/[studentId]/chat`
 
 **Parte 6 — Stripe:**
-- `POST /api/stripe/checkout`: cria sessão de assinatura Premium (cria customer se
-  necessário)
+- `POST /api/stripe/checkout`: cria sessão de assinatura Pro ou Premium (cria customer se
+  necessário); para quem já assina, abre a troca de plano no portal do Stripe
 - `POST /api/stripe/webhook`: sincroniza `profiles.plan` com `checkout.session.completed`,
   `customer.subscription.updated` e `customer.subscription.deleted`
 - `POST /api/stripe/portal`: portal do cliente para gerenciar/cancelar assinatura

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrencyBRL, cn } from '@/lib/utils';
+import { startCheckout } from '@/lib/stripe/start-checkout';
 import { PLAN_TIERS, type PlanId } from '@/lib/plans';
 
 export function PlanManager({ plan }: { plan: PlanId }) {
@@ -17,19 +18,14 @@ export function PlanManager({ plan }: { plan: PlanId }) {
 
   useEffect(() => {
     if (searchParams.get('success')) toast.success('Assinatura ativada! 🎉');
+    if (searchParams.get('changed')) toast.success('Plano alterado!');
     if (searchParams.get('canceled')) toast.info('Assinatura não concluída.');
   }, [searchParams]);
 
   async function handleUpgrade(tier: PlanId) {
     setLoadingTier(tier);
-    const res = await fetch('/api/stripe/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tier }),
-    });
-    const body = await res.json();
+    await startCheckout(tier);
     setLoadingTier(null);
-    if (body.url) window.location.href = body.url;
   }
 
   async function handleManage() {
@@ -66,7 +62,7 @@ export function PlanManager({ plan }: { plan: PlanId }) {
                 {!isCurrent && tier.id !== 'free' && (
                   <Button variant="accent" size="sm" className="mt-4 w-full" onClick={() => handleUpgrade(tier.id)} disabled={loadingTier !== null}>
                     {loadingTier === tier.id && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Assinar
+                    {plan === 'free' ? 'Assinar' : `Trocar para ${tier.name}`}
                   </Button>
                 )}
               </CardContent>

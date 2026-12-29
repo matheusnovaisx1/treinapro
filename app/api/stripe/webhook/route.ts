@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/client';
+import {
+  cancelDuplicateSubscription,
+  getSubscriptionTier,
+  isEntitled,
+  listLivePlanSubscriptions,
+} from '@/lib/stripe/subscriptions';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -25,46 +31,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Webhook signature verification failed: ${err.message}` }, { status: 400 });
   }
 
-  const admin = createAdminClient();
-
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session;
-      const userId = session.metadata?.supabase_user_id;
-      const tier = session.metadata?.plan_tier === 'pro' ? 'pro' : 'premium';
-      if (userId) {
-        await admin
-          .from('profiles')
-          .update({
-            plan: tier,
-            stripe_subscription_id: (session.subscription as string) ?? null,
-            stripe_customer_id: (session.customer as string) ?? undefined,
-          })
-          .eq('id', userId);
+      // Ignora checkouts que não são de plano (ex.: pagamentos avulsos).
+      if (session.mode !== 'subscription' || !session.metadata?.plan_tier || !session.customer) break;
+
+      const [current, ...duplicates] = await syncPlan(session.customer, session.metadata.supabase_user_id);
+      // Rede de segurança: se mesmo assim houver mais de uma, fica só a mais nova.
+      if (current && isEntitled(current)) {
+        for (const duplicate of duplicates) await cancelDuplicateSubscription(duplicate);
       }
       break;
     }
 
-    case 'customer.subscription.updated': {
-      const subscription = event.data.object as Stripe.Subscription;
-      const userId = subscription.metadata?.supabase_user_id;
-      const tier = subscription.metadata?.plan_tier === 'pro' ? 'pro' : 'premium';
-      const isActive = ['active', 'trialing'].includes(subscription.status);
-      if (userId) {
-        await admin
-          .from('profiles')
-          .update({ plan: isActive ? tier : 'free', stripe_subscription_id: subscription.id })
-          .eq('id', userId);
-      }
-      break;
-    }
-
+    case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
       const subscription = event.data.object as Stripe.Subscription;
-      const userId = subscription.metadata?.supabase_user_id;
-      if (userId) {
-        await admin.from('profiles').update({ plan: 'free', stripe_subscription_id: null }).eq('id', userId);
-      }
+      if (getSubscriptionTier(subscription) === null) break;
+      await syncPlan(subscription.customer, subscription.metadata?.supabase_user_id);
       break;
     }
 
@@ -73,4 +58,25 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ received: true });
+}
+
+/**
+ * Grava no perfil o plano que o cliente tem agora no Stripe. Consulta o estado atual em
+ * vez de confiar no evento, que pode chegar fora de ordem ou ser de uma assinatura antiga
+ * (o cancelamento do Pro não pode derrubar um Premium ativo).
+ * Se algo falhar, lança erro: a resposta 500 faz o Stripe reenviar o evento.
+ */
+async function syncPlan(customer: string | { id: string }, userId?: string) {
+  const customerId = typeof customer === 'string' ? customer : customer.id;
+  const subscriptions = await listLivePlanSubscriptions(customerId);
+  const current = subscriptions[0];
+  const plan = current && isEntitled(current) ? getSubscriptionTier(current)! : 'free';
+
+  const update = createAdminClient()
+    .from('profiles')
+    .update({ plan, stripe_subscription_id: current?.id ?? null, stripe_customer_id: customerId });
+  const { error } = await (userId ? update.eq('id', userId) : update.eq('stripe_customer_id', customerId));
+  if (error) throw new Error(`Falha ao sincronizar o plano: ${error.message}`);
+
+  return subscriptions;
 }

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrencyBRL } from '@/lib/utils';
+import { startCheckout } from '@/lib/stripe/start-checkout';
 import { PLAN_TIERS, type PlanId } from '@/lib/plans';
 
 export function UpgradeModal({
@@ -24,15 +25,8 @@ export function UpgradeModal({
 
   async function handleUpgrade(tier: PlanId) {
     setLoadingTier(tier);
-    const res = await fetch('/api/stripe/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tier }),
-    });
-    const body = await res.json();
+    await startCheckout(tier);
     setLoadingTier(null);
-
-    if (body.url) window.location.href = body.url;
   }
 
   return (
