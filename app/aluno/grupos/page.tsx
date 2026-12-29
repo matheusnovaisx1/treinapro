@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { CreateGroupButton } from '@/components/groups/group-form';
 import { GroupInviteCard } from '@/components/groups/group-invite-card';
 import { GroupList } from '@/components/groups/group-list';
+import { RememberFriendCode } from '@/components/rank/remember-friend-code';
 import { JoinDialog } from '@/components/rank/rank-dialogs';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -51,6 +52,8 @@ export default async function GroupsPage(props: { searchParams: Promise<{ convit
         <p className="text-muted-foreground">Uma meta por semana e um rank só da sua turma.</p>
       </div>
 
+      {/* Quem já estava logado não passou pela página do convite: guarda aqui, para ele não sumir se a pessoa sair. */}
+      {convite && preview && !preview.id && <RememberFriendCode code={code!} cookie={GROUP_COOKIE} />}
       {preview && !preview.id && (
         <GroupInviteCard invite={{ ...preview, code: code! }} joined={!!me} regions={regions ?? []} suggestedName={suggestedName} />
       )}
