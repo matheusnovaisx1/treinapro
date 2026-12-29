@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, Loader2, Save } from 'lucide-react';
+import { nextDayKey } from '@/lib/workouts';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,8 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WorkoutDayEditor, type WorkoutDay } from '@/components/personal/workout-day-editor';
 import type { ExerciseRow } from '@/components/personal/exercise-grid';
-
-const DAY_LETTERS = 'ABCDEFGH';
 
 export function TemplateBuilder({
   personalId,
@@ -34,7 +33,7 @@ export function TemplateBuilder({
   const [saving, setSaving] = useState(false);
 
   function addDay() {
-    const nextLetter = DAY_LETTERS[days.length] ?? String(days.length + 1);
+    const nextLetter = nextDayKey(days);
     setDays((d) => [...d, { key: nextLetter, label: `Treino ${nextLetter}`, exercises: [] }]);
   }
   function updateDay(index: number, day: WorkoutDay) {

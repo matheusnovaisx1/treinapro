@@ -1,3 +1,5 @@
+import { dayInBrasilia } from '@/lib/utils';
+
 // Helpers de desafios entre alunos. Modelo em supabase/migrations/009_desafios.sql.
 
 export type ChallengeStatus = 'scheduled' | 'active' | 'ended';
@@ -41,5 +43,5 @@ export function daysLeft(endDate: string, today = new Date()): number | null {
 }
 
 function ymd(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return dayInBrasilia(d);
 }

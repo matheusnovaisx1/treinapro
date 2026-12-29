@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { getPlanTier } from '@/lib/plans';
 import { getInviteViewer } from '@/lib/invite-viewer';
 
 // GET /api/invites/[token]
@@ -14,7 +15,7 @@ export async function GET(request: Request, props: { params: Promise<{ token: st
 
   const { data: invite } = await admin
     .from('invites')
-    .select('status, expires_at, email, personal_id, personal:profiles!invites_personal_id_fkey(full_name)')
+    .select('status, expires_at, email, personal_id, personal:profiles!invites_personal_id_fkey(full_name, plan)')
     .eq('token', params.token)
     .single();
 
@@ -22,11 +23,16 @@ export async function GET(request: Request, props: { params: Promise<{ token: st
     return NextResponse.json({ valid: false });
   }
 
+  // Confere a vaga antes do cadastro: depois, a conta já teria sido criada sem personal.
+  const { studentLimit } = getPlanTier((invite.personal as any)?.plan ?? 'free');
+  const { count } = await admin.from('students').select('id', { count: 'exact', head: true }).eq('personal_id', invite.personal_id);
+
   const { viewer } = await getInviteViewer(createClient(), invite.personal_id);
 
   return NextResponse.json({
     valid: true,
     viewer,
+    full: studentLimit !== null && (count ?? 0) >= studentLimit,
     personalName: (invite.personal as any)?.full_name ?? null,
     email: invite.email ?? null,
   });

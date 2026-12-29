@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Dumbbell, HeartPulse, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,21 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
   const [day, setDay] = useState(days[0].value);
   const [minutes, setMinutes] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Vem do fim de um treino feito no app, com os minutos prontos para conferir.
+  const params = useSearchParams();
+  const suggested = params.get('registrar');
+  useEffect(() => {
+    const value = Math.round(Number(suggested));
+    if (!suggested || !(value >= MANUAL_RULES.minMinutes)) return;
+    setKind('musculacao');
+    setMinutes(String(Math.min(value, MANUAL_RULES.maxMinutes)));
+    setOpen(true);
+    // Sai do endereço para não abrir de novo ao recarregar.
+    const next = new URLSearchParams(window.location.search);
+    next.delete('registrar');
+    window.history.replaceState(null, '', next.size ? `?${next}` : window.location.pathname);
+  }, [suggested]);
 
   const total = entries.filter((e) => e.day === day).reduce((sum, e) => sum + e.minutes, Number(minutes) || 0);
 

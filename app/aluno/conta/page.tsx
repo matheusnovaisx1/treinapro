@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
+import { EditNameForm } from '@/components/edit-name-form';
 import { RevokeHealthConsent } from '@/components/aluno/revoke-health-consent';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { hasConsent } from '@/lib/consents';
@@ -24,8 +25,7 @@ export default async function AlunoContaPage() {
 
       <Card>
         <CardContent className="p-5 text-sm">
-          <p className="font-medium">{profile?.full_name}</p>
-          <p className="truncate text-muted-foreground">{profile?.email}</p>
+          <EditNameForm userId={user!.id} name={profile?.full_name ?? ''} email={profile?.email ?? user!.email ?? ''} />
         </CardContent>
       </Card>
 

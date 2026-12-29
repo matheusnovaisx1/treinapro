@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { HeartPulse, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronDown, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { collectActivities, MIN_CADENCE, MIN_WALK_MINUTES, type HealthSummary } from '@/lib/health';
 import { formatPoints, RANK_RULES } from '@/lib/rank';
@@ -118,17 +118,18 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   if (state === 'loading') return null;
   if (state === 'unsupported') {
     return (
-      <div>
-        <p className="flex items-center gap-2 font-bold">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
           <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
-          {consented ? 'App Saúde ligado no seu iPhone' : 'Contagem automática só no app do iPhone'}
-        </p>
-        <p className="text-sm text-muted-foreground">
+          <span className="min-w-0 flex-1">{consented ? 'App Saúde ligado no seu iPhone' : 'Como contar sem digitar'}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="pt-2 text-sm text-muted-foreground">
           {consented
             ? 'Abra o app no iPhone para enviar os treinos novos. Os pontos aparecem aqui também.'
             : 'O navegador não consegue ler o app Saúde. No app do iPhone, que ainda está em teste, entre com esta mesma conta e ligue o Saúde. Os pontos aparecem aqui também.'}
         </p>
-      </div>
+      </details>
     );
   }
   return (

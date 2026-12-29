@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatCurrencyBRL, initials, getYoutubeId, youtubeThumbnail, cn, daysSince, hexToHslString, validateImageFile, brandThemeVars, currentWeek, normalizeText } from './utils';
+import { formatCurrencyBRL, initials, getYoutubeId, youtubeThumbnail, cn, daysSince, hexToHslString, validateImageFile, brandThemeVars, currentWeek, normalizeText, formatDate } from './utils';
 
 describe('formatCurrencyBRL', () => {
   it('formats a number as BRL currency', () => {
@@ -162,5 +162,14 @@ describe('brandThemeVars', () => {
 describe('normalizeText', () => {
   it('ignora acentos e maiúsculas', () => {
     expect(normalizeText(' Tríceps ')).toBe('triceps');
+  });
+});
+
+describe('formatDate', () => {
+  it('não troca o dia de uma data sem hora', () => {
+    expect(formatDate('2026-12-29')).toBe('29/12/2026');
+  });
+  it('mostra o dia de Brasília para um treino feito à noite', () => {
+    expect(formatDate('2026-12-30T01:30:00Z')).toBe('29/12/2026');
   });
 });

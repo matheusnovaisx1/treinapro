@@ -3,6 +3,7 @@ import { Crown, ArrowRight, Palette } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EditNameForm } from '@/components/edit-name-form';
 import { getPlanTier } from '@/lib/plans';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
@@ -26,15 +27,8 @@ export default async function ConfiguracoesPage() {
         <CardHeader>
           <CardTitle className="text-base">Perfil</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-1 text-sm">
-          <p>
-            <span className="text-muted-foreground">Nome: </span>
-            {profile?.full_name}
-          </p>
-          <p>
-            <span className="text-muted-foreground">E-mail: </span>
-            {profile?.email}
-          </p>
+        <CardContent className="text-sm">
+          <EditNameForm userId={user!.id} name={profile?.full_name ?? ''} email={profile?.email ?? ''} />
         </CardContent>
       </Card>
 

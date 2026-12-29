@@ -38,6 +38,7 @@ export function WorkoutRunner({
   lastLoads = {},
   bestLoads = {},
   activeDays = [],
+  canLogInRank = false,
 }: {
   workoutId: string;
   studentId: string;
@@ -47,6 +48,7 @@ export function WorkoutRunner({
   lastLoads?: Record<string, LoadEntry>;
   bestLoads?: Record<string, number>;
   activeDays?: string[];
+  canLogInRank?: boolean;
 }) {
   const [pseOpen, setPseOpen] = useState(false);
   const [startAt, setStartAt] = useState<number | null>(null);
@@ -338,6 +340,7 @@ export function WorkoutRunner({
         )}
         records={records}
         activeDays={activeDays}
+        canLogInRank={canLogInRank}
       />
     </div>
   );

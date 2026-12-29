@@ -131,6 +131,7 @@ export function SortableExerciseItem({
             size="icon"
             variant="ghost"
             onClick={() => onToggleGroup(item.uid)}
+            aria-label={grouped ? 'Desagrupar do exercício anterior' : 'Agrupar com o anterior'}
             title={grouped ? 'Desagrupar do exercício anterior' : 'Agrupar com o anterior (bi/tri-set)'}
           >
             {grouped ? (
@@ -145,6 +146,7 @@ export function SortableExerciseItem({
           size="icon"
           variant="ghost"
           onClick={() => onSubstitute(item.uid)}
+          aria-label="Substituir por outro exercício"
           title="Substituir por outro exercício"
         >
           <Repeat className="h-4 w-4 text-muted-foreground" />
