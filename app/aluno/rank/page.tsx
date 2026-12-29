@@ -24,7 +24,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
-      supabase.from('rank_participants').select('region_id, display_name').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('rank_participants').select('region_id, display_name, health_consent_at').eq('profile_id', user!.id).maybeSingle(),
       supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_leaderboard', { p_season: current }),
@@ -79,7 +79,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
             </div>
             {!isPast && (
               <div className="border-t pt-4">
-                <HealthConnect userId={user!.id} />
+                <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />
               </div>
             )}
           </CardContent>

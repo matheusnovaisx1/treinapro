@@ -797,7 +797,8 @@ create table rank_participants (
   profile_id uuid primary key references profiles(id) on delete cascade,
   region_id smallint not null references rank_regions(id),
   display_name text not null check (char_length(display_name) between 2 and 24),
-  consent_at timestamptz not null default now()
+  consent_at timestamptz not null default now(),
+  health_consent_at timestamptz -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
 );
 
 create table rank_activities (
@@ -892,6 +893,14 @@ returns void as $$
 $$ language sql security definer set search_path = public;
 
 -- ---------- ENVIO DO APP DE SAÚDE ----------
+-- Aceite (ou retirada) do uso dos dados do app de saúde.
+create or replace function rank_health_consent(p_accept boolean)
+returns void as $$
+  update rank_participants
+  set health_consent_at = case when p_accept then coalesce(health_consent_at, now()) end
+  where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
 -- p_items: [{ "kind", "start", "end" }]. Devolve quantas atividades novas entraram.
 -- Reenviar é seguro: repetidas são ignoradas, e a pontuação une horários sobrepostos.
 create or replace function rank_sync(p_items jsonb)
@@ -901,7 +910,7 @@ declare
   v_count integer;
 begin
   select * into v_me from rank_participants where profile_id = auth.uid() for update;
-  if v_me.profile_id is null then return 0; end if;
+  if v_me.profile_id is null or v_me.health_consent_at is null then return 0; end if;
   if jsonb_array_length(p_items) > 500 then
     raise exception 'TOO_MANY_ITEMS: envie até 500 atividades por vez';
   end if;
@@ -1090,13 +1099,13 @@ $$ language sql security definer stable set search_path = public;
 
 -- Postgres e Supabase liberam EXECUTE para todos por padrão: fecha tudo e abre só o necessário.
 revoke all on function
-  rank_join(smallint, text), rank_leave(), rank_sync(jsonb),
+  rank_join(smallint, text), rank_leave(), rank_health_consent(boolean), rank_sync(jsonb),
   rank_minutes(tstzmultirange), rank_scores(date), rank_region_scores(date), rank_region_board(date), rank_leaderboard(date, smallint, boolean),
   rank_close_season(date), rank_prize_standings(date)
 from public, anon, authenticated;
 
 grant execute on function
-  rank_join(smallint, text), rank_leave(), rank_sync(jsonb),
+  rank_join(smallint, text), rank_leave(), rank_health_consent(boolean), rank_sync(jsonb),
   rank_region_board(date), rank_leaderboard(date, smallint, boolean)
 to authenticated;
 

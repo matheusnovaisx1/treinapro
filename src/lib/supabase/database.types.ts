@@ -336,6 +336,7 @@ export type Database = {
           region_id: number;
           display_name: string;
           consent_at: string;
+          health_consent_at: string | null;
         };
         Insert: never;
         Update: never;
@@ -420,6 +421,7 @@ export type Database = {
       };
       rank_join: { Args: { p_region_id: number; p_display_name: string }; Returns: undefined };
       rank_leave: { Args: Record<string, never>; Returns: undefined };
+      rank_health_consent: { Args: { p_accept: boolean }; Returns: undefined };
       rank_sync: { Args: { p_items: unknown }; Returns: number };
       rank_region_board: {
         Args: { p_season: string };

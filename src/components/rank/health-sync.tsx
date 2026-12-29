@@ -7,6 +7,7 @@ import { HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { collectActivities } from '@/lib/health';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 // Lembra, neste aparelho, que esta conta ligou o app Saúde. É por conta para que
 // outra pessoa que entre no mesmo celular não envie os treinos do dono.
@@ -57,16 +58,17 @@ export function HealthAutoSync({ userId }: { userId: string }) {
 }
 
 /** Botão para ligar o app Saúde e mandar os treinos na hora. */
-export function HealthConnect({ userId }: { userId: string }) {
+export function HealthConnect({ userId, consented }: { userId: string; consented: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<'loading' | 'unsupported' | 'off' | 'on'>('loading');
   const [busy, setBusy] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
 
   useEffect(() => {
     loadHealth()
-      .then((native) => setState(!native ? 'unsupported' : localStorage.getItem(storageKey(userId)) ? 'on' : 'off'))
+      .then((native) => setState(!native ? 'unsupported' : consented && localStorage.getItem(storageKey(userId)) ? 'on' : 'off'))
       .catch(() => setState('unsupported'));
-  }, [userId]);
+  }, [userId, consented]);
 
   const connect = useCallback(async () => {
     setBusy(true);
@@ -74,6 +76,9 @@ export function HealthConnect({ userId }: { userId: string }) {
       const native = await loadHealth();
       if (!native) return;
       if (state === 'off') {
+        const { error } = await createClient().rpc('rank_health_consent', { p_accept: true });
+        if (error) throw error;
+        setAskOpen(false);
         await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts'] });
         localStorage.setItem(storageKey(userId), '1');
         setState('on');
@@ -88,6 +93,20 @@ export function HealthConnect({ userId }: { userId: string }) {
       setBusy(false);
     }
   }, [router, state, userId]);
+
+  async function disconnect() {
+    setBusy(true);
+    const { error } = await createClient().rpc('rank_health_consent', { p_accept: false });
+    setBusy(false);
+    if (error) {
+      toast.error('Não foi possível desligar. Tente de novo.');
+      return;
+    }
+    localStorage.removeItem(storageKey(userId));
+    setState('off');
+    toast.success('App Saúde desligado. Nenhum treino novo será enviado.');
+    router.refresh();
+  }
 
   if (state === 'loading') return null;
   if (state === 'unsupported') {
@@ -106,11 +125,37 @@ export function HealthConnect({ userId }: { userId: string }) {
         <p className="text-sm text-muted-foreground">
           {state === 'on' ? 'Seus treinos entram sozinhos quando você abre o app.' : 'Ligue para somar pontos automaticamente.'}
         </p>
+        {state === 'on' && (
+          <button type="button" onClick={disconnect} disabled={busy} className="mt-1 text-sm text-muted-foreground underline">
+            Desligar
+          </button>
+        )}
       </div>
-      <Button variant={state === 'on' ? 'outline' : 'accent'} onClick={connect} disabled={busy}>
+      <Button variant={state === 'on' ? 'outline' : 'accent'} onClick={state === 'on' ? connect : () => setAskOpen(true)} disabled={busy}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         {state === 'on' ? 'Atualizar' : 'Ligar'}
       </Button>
+
+      <Dialog open={askOpen} onOpenChange={setAskOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Usar seus dados de saúde?</DialogTitle>
+            <DialogDescription>
+              O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o
+              tipo, o início e o fim de cada treino são enviados. Passos e batimentos não saem do celular. Você pode
+              desligar quando quiser.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setAskOpen(false)}>
+              Agora não
+            </Button>
+            <Button variant="accent" onClick={connect} disabled={busy}>
+              Concordo e quero ligar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
