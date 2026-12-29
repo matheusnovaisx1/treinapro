@@ -28,12 +28,12 @@ export function RankList({ rows, emptyText }: { rows: RankRow[]; emptyText: stri
               {medal(r.place) ?? <span className="text-muted-foreground">{r.place}º</span>}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                {r.display_name}
-                {r.is_me && <span className="ml-1 text-xs text-accent">(você)</span>}
-              {r.in_prize && (
-                <span className="ml-1.5 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold">🎁 Concorre ao prêmio</span>
-              )}
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                <span className="truncate">{r.display_name}</span>
+                {r.is_me && <span className="shrink-0 text-xs text-accent">(você)</span>}
+                {r.in_prize && (
+                  <span className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold">🎁 Prêmio</span>
+                )}
               </span>
               <span className="text-xs text-muted-foreground">
                 {r.active_days} dia{r.active_days === 1 ? '' : 's'} · {r.minutes} min
