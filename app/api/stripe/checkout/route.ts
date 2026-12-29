@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe/client';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getPlanTier, type PlanId } from '@/lib/plans';
 
 // POST /api/stripe/checkout  { tier: 'pro' | 'premium' }
@@ -43,7 +43,8 @@ export async function POST(request: Request) {
       metadata: { supabase_user_id: user.id },
     });
     customerId = customer.id;
-    await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id);
+    // O usuário não tem permissão de escrita nesta coluna (ver migration 015).
+    await createAdminClient().from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id);
   }
 
   const session = await stripe.checkout.sessions.create({
