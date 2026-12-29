@@ -44,7 +44,7 @@ export function ParticipationForm({
       );
       return;
     }
-    toast.success(current ? 'Dados do rank atualizados.' : 'Você está no rank! Agora ligue o app Saúde para somar pontos.');
+    toast.success(current ? 'Dados do rank atualizados.' : 'Você está no rank! Agora é só treinar para somar pontos.');
     onSaved?.();
     router.refresh();
   }

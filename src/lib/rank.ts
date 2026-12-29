@@ -15,6 +15,9 @@ export const RANK_RULES = {
   consistencyDays: 12,
 } as const;
 
+/** Limites do registro manual, iguais aos da tabela rank_manual_activities. */
+export const MANUAL_RULES = { minMinutes: 5, maxMinutes: 180 } as const;
+
 export type RegionRow = {
   region_id: number;
   name: string;
@@ -33,6 +36,7 @@ export type RankRow = {
   place: number;
   is_me: boolean;
   in_prize: boolean; // pagou a taxa do mês
+  manual: boolean; // tem treino digitado contando nos pontos
 };
 
 export type DuelRow = {
@@ -66,6 +70,18 @@ export const FRIEND_COOKIE = 'tp_amigo';
 
 export function isFriendCode(code: unknown): code is string {
   return typeof code === 'string' && /^[0-9a-f]{12}$/.test(code);
+}
+
+export type DayOption = { value: string; label: string };
+
+/** Hoje e os 6 dias anteriores no fuso de Brasília, para escolher quando foi o treino. */
+export function lastDays(now = new Date()): DayOption[] {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.UTC(y, m - 1, d - i));
+    return { value: date.toISOString().slice(0, 10), label: i === 0 ? 'Hoje' : i === 1 ? 'Ontem' : weekday.format(date) };
+  });
 }
 
 /** Pontos de um dia a partir dos minutos treinados. */
@@ -106,7 +122,7 @@ export function daysLeftInSeason(now = new Date()): number {
 
 /**
  * Quem está logo acima e quantos pontos faltam para passar. O banco sempre manda
- * essa pessoa junto com a primeira parte da lista (rank_board).
+ * essa pessoa junto com a primeira parte da lista (rank_board_rows).
  */
 export function nextRival(rows: RankRow[]): { name: string; gap: number } | null {
   const me = rows.find((r) => r.is_me);
@@ -116,7 +132,7 @@ export function nextRival(rows: RankRow[]): { name: string; gap: number } | null
   return { name: above.display_name, gap: above.points - me.points + 1 };
 }
 
-/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board. */
+/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board_rows. */
 export function rankMessage(rows: RankRow[], isPast = false): string | null {
   const me = rows.find((r) => r.is_me);
   if (!me) return isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;

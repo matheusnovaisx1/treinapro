@@ -121,7 +121,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
       <div>
         <p className="flex items-center gap-2 font-bold">
           <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
-          {consented ? 'App Saúde ligado no seu iPhone' : 'Os pontos são contados pelo app do iPhone'}
+          {consented ? 'App Saúde ligado no seu iPhone' : 'Contagem automática só no app do iPhone'}
         </p>
         <p className="text-sm text-muted-foreground">
           {consented
