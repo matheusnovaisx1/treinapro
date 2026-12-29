@@ -24,8 +24,8 @@ export default function TermosPage() {
         </p>
         <h2 className="mt-6 font-display text-lg font-semibold text-foreground">3. Planos e cobrança</h2>
         <p>
-          O plano gratuito permite o cadastro de 1 aluno. O plano Premium, cobrado
-          mensalmente via Stripe, permite alunos ilimitados e recursos adicionais. O
+          O plano gratuito permite o cadastro de até 3 alunos. Os planos Pro e Premium, cobrados
+          mensalmente via Stripe, permitem alunos ilimitados; o Premium inclui recursos adicionais. O
           cancelamento pode ser feito a qualquer momento pelo portal de cobrança.
         </p>
         <h2 className="mt-6 font-display text-lg font-semibold text-foreground">4. Responsabilidades</h2>

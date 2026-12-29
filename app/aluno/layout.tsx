@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { HealthAutoSync } from '@/components/rank/health-sync';
 import { AlunoSidebar } from '@/components/aluno/sidebar';
+import { hasPremiumFeatures } from '@/lib/plans';
 import { brandThemeVars } from '@/lib/utils';
 
 export default async function AlunoLayout({ children }: { children: React.ReactNode }) {
@@ -17,13 +18,16 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
   if (profile.role !== 'aluno') redirect('/personal/dashboard');
 
   const { data: personal } = profile.personal_id
-    ? await supabase.from('profiles').select('brand_color, brand_logo_url, full_name').eq('id', profile.personal_id).single()
+    ? await supabase.from('profiles').select('plan, brand_color, brand_logo_url, full_name').eq('id', profile.personal_id).single()
     : { data: null };
 
+  // A marca salva continua no banco; ela só aparece enquanto o personal for Premium.
+  const brand = hasPremiumFeatures(personal?.plan) ? personal : null;
+
   return (
-    <div className="flex min-h-screen bg-background" style={brandThemeVars(personal?.brand_color) as React.CSSProperties | undefined}>
+    <div className="flex min-h-screen bg-background" style={brandThemeVars(brand?.brand_color) as React.CSSProperties | undefined}>
       <HealthAutoSync userId={user.id} />
-      <AlunoSidebar solo={!profile.personal_id} brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} />
+      <AlunoSidebar solo={!profile.personal_id} brandLogoUrl={brand?.brand_logo_url} brandName={personal?.full_name} />
       <div className="flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-0">
         <main className="container max-w-3xl py-6 sm:py-8">{children}</main>
       </div>

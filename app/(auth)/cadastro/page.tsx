@@ -154,7 +154,7 @@ function SignupForm() {
           <DumbbellMascot size={72} />
           <CardTitle className="mt-2">{role === 'personal' ? 'Criar conta de personal' : 'Criar conta para treinar'}</CardTitle>
           <CardDescription>
-            {role === 'personal' ? 'Grátis para o primeiro aluno, sem cartão de crédito' : 'Grátis, sem cartão de crédito'}
+            {role === 'personal' ? 'Grátis para até 3 alunos, sem cartão de crédito' : 'Grátis, sem cartão de crédito'}
           </CardDescription>
         </CardHeader>
         <CardContent>

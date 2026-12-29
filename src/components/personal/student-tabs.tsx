@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Dumbbell, Plus, Copy, CalendarRange, ArrowRight, Pencil } from 'lucide-react';
+import { Dumbbell, Plus, Copy, CalendarRange, ArrowRight, Pencil, Crown } from 'lucide-react';
 import { StudentNotes } from '@/components/personal/student-notes';
 import { EvolutionChart, type EvolutionPoint } from '@/components/personal/evolution-chart';
 import { LoadProgressChart } from '@/components/load-progress-chart';
@@ -30,6 +30,7 @@ export function StudentTabs({
   workoutLogs,
   templates,
   evolutionData,
+  canExportReport,
 }: {
   studentId: string;
   studentName: string;
@@ -41,6 +42,7 @@ export function StudentTabs({
   workoutLogs: any[];
   templates: any[];
   evolutionData: EvolutionPoint[];
+  canExportReport: boolean;
 }) {
   // Mapa exercise_id -> nome (a partir dos treinos), para exibir as cargas.
   const exerciseNameById = new Map<string, string>();
@@ -250,7 +252,15 @@ export function StudentTabs({
               </span>
             )}
           </div>
-          <ExportReportButton studentName={studentName} workoutLogs={workoutLogs} anamneses={anamneses} records={records} />
+          {canExportReport ? (
+            <ExportReportButton studentName={studentName} workoutLogs={workoutLogs} anamneses={anamneses} records={records} />
+          ) : (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/personal/configuracoes/plano">
+                <Crown className="h-4 w-4 text-accent" /> Relatório PDF no Premium
+              </Link>
+            </Button>
+          )}
         </div>
         {!workoutLogs.length && <EmptyState emoji="💬" title="Nenhum feedback ainda" description="Quando o aluno concluir treinos, os feedbacks aparecem aqui." />}
         {workoutLogs.map((log) => {

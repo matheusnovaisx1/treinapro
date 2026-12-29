@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   // O trigger enforce_student_plan_limit dispara aqui e barra o insert
-  // se o personal estiver no plano gratuito com 1 aluno já cadastrado.
+  // se o personal estiver no plano gratuito com 3 alunos já cadastrados.
   const { data: student, error: studentError } = await admin
     .from('students')
     .insert({ personal_id: invite.personal_id, profile_id: userId })

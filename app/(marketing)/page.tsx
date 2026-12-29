@@ -162,7 +162,7 @@ export default function LandingPage() {
       <section id="precos" className="border-t py-16 sm:py-24">
         <div className="container">
           <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Planos para personal</h2>
-          <p className="mt-3 text-lg text-muted-foreground">Comece com 1 aluno de graça, sem cartão. Quem treina não paga.</p>
+          <p className="mt-3 text-lg text-muted-foreground">Comece com até 3 alunos de graça, sem cartão. Quem treina não paga.</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {PLAN_TIERS.map((plan) => (
               <Card key={plan.id} className={plan.id === 'pro' ? 'border-2 border-accent' : undefined}>

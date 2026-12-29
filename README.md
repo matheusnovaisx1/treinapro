@@ -98,8 +98,8 @@ npm run dev
 ## Configurar Stripe
 
 1. Crie dois produtos no Stripe com preço recorrente mensal:
-   - **"TreinaPro Pro"** (ex: R$ 29,90) → copie o `price_id` para `STRIPE_PRO_PRICE_ID`
-   - **"TreinaPro Premium"** (ex: R$ 59,90) → copie o `price_id` para `STRIPE_PREMIUM_PRICE_ID`
+   - **"TreinaPro Pro"** (R$ 39,90) → copie o `price_id` para `STRIPE_PRO_PRICE_ID`
+   - **"TreinaPro Premium"** (R$ 59,90) → copie o `price_id` para `STRIPE_PREMIUM_PRICE_ID`
    Os valores exibidos no app vêm de `src/lib/plans.ts` — se mudar o preço no Stripe,
    atualize esse arquivo também para os dois ficarem coerentes.
 2. Em desenvolvimento, use a Stripe CLI para redirecionar webhooks:
@@ -236,9 +236,9 @@ para **TreinaPro**, com uma identidade visual própria:
 
 ### Três planos em vez de dois
 
-- **Grátis** — 1 aluno
-- **Pro** — até 3 alunos (R$ 29,90/mês)
-- **Premium** — alunos ilimitados (R$ 59,90/mês)
+- **Grátis** — até 3 alunos
+- **Pro** — alunos ilimitados (R$ 39,90/mês)
+- **Premium** — alunos ilimitados, marca própria, página pública e relatório em PDF (R$ 59,90/mês)
 
 Fonte única de verdade: `src/lib/plans.ts` (nomes, preços, limites, features). O
 trigger `enforce_student_plan_limit` no banco foi atualizado para os 3 níveis — se
