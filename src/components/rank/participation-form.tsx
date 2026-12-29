@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { REGION_KEY } from '@/lib/df-regions';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,17 @@ export function ParticipationForm({
   const [accepted, setAccepted] = useState(!!current);
   const [saving, setSaving] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+
+  // Sugere a região que a pessoa escolheu na página inicial, antes de ter conta.
+  useEffect(() => {
+    if (current) return;
+    try {
+      const saved = localStorage.getItem(REGION_KEY);
+      if (saved && regions.some((r) => String(r.id) === saved)) setRegionId(saved);
+    } catch {
+      // Sem armazenamento, a pessoa escolhe na lista.
+    }
+  }, [current, regions]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
