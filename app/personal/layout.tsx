@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { TermsGate } from '@/components/legal/terms-gate';
+import { needsTermsAcceptance } from '@/lib/consents';
 import { PersonalSidebar } from '@/components/personal/sidebar';
 
 export default async function PersonalLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +16,8 @@ export default async function PersonalLayout({ children }: { children: React.Rea
 
   if (!profile) redirect('/login');
   if (profile.role !== 'personal') redirect('/aluno/dashboard');
+
+  if (await needsTermsAcceptance(supabase, user.id)) return <TermsGate />;
 
   // Total de mensagens não lidas recebidas pelo personal (badge do menu Chat).
   const { count: unreadCount } = await supabase

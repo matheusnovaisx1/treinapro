@@ -60,7 +60,8 @@ export default function CancelamentoPage() {
             também são apagados. Avise seus alunos e baixe os relatórios de que precisar antes.
           </li>
           <li>
-            <strong>Aluno:</strong> peça a exclusão pelo e-mail <Empresa campo="emailPrivacidade" />.
+            <strong>Aluno:</strong> use <strong>Conta → Excluir minha conta</strong>. Seus treinos, anamneses, avaliações,
+            fotos e mensagens são apagados, e seu personal, se houver, deixa de vê-los.
           </li>
         </ul>
         <p>

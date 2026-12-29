@@ -5,6 +5,15 @@
 
 export const LEGAL_REVIEWED = false;
 
+// Versões registradas em user_consents. Mudar uma delas pede um novo aceite a todos.
+// O aceite dos termos só é cobrado quando LEGAL_REVIEWED é true, para ninguém aceitar um rascunho.
+export const CONSENT_VERSIONS: Record<ConsentKind, string> = {
+  termos: '2026-12-29',
+  dados_saude: '2026-12-29',
+};
+
+export type ConsentKind = 'termos' | 'dados_saude';
+
 export const LEGAL_UPDATED_AT = '29 de dezembro de 2026';
 
 export const COMPANY: Record<CompanyField, string | null> = {

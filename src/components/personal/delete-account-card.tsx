@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 // Danger zone: excluir a própria conta. Confirmação forte (digitar o e-mail).
-export function DeleteAccountCard({ email }: { email: string }) {
+export function DeleteAccountCard({ email, role = 'personal' }: { email: string; role?: 'personal' | 'aluno' }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState('');
@@ -24,8 +24,7 @@ export function DeleteAccountCard({ email }: { email: string }) {
     const res = await fetch('/api/account/delete', { method: 'POST' });
     if (!res.ok) {
       setDeleting(false);
-      const body = await res.json().catch(() => ({}));
-      toast.error('Não foi possível excluir a conta', { description: body.detail ?? 'Tente novamente.' });
+      toast.error('Não foi possível excluir a conta', { description: 'Tente novamente em alguns minutos. Se continuar, fale com o suporte.' });
       return;
     }
     toast.success('Conta excluída. Até logo!');
@@ -42,8 +41,10 @@ export function DeleteAccountCard({ email }: { email: string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Isso apaga permanentemente sua conta e todos os dados vinculados (alunos, treinos,
-          avaliações, mensagens). A assinatura ativa é cancelada. <strong>Não dá para desfazer.</strong>
+          {role === 'aluno'
+            ? 'Isso apaga permanentemente sua conta, seus treinos, anamneses, avaliações, fotos e mensagens. Se você tem um personal, ele deixa de ver esses dados. '
+            : 'Isso apaga permanentemente sua conta e todos os dados vinculados (vínculos com alunos, treinos, avaliações, fotos e mensagens). A assinatura ativa é cancelada na hora. '}
+          <strong>Não dá para desfazer.</strong>
         </p>
 
         {!open ? (

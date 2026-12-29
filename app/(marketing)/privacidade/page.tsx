@@ -53,6 +53,9 @@ export default function PrivacidadePage() {
             cartão são informados diretamente à Stripe e não passam pelos nossos servidores.
           </li>
           <li>
+            <strong>Consentimentos:</strong> o que você aceitou ou retirou, com versão do texto e data.
+          </li>
+          <li>
             <strong>Notificações:</strong> se você ativar os lembretes, o endereço e as chaves de inscrição do
             navegador.
           </li>
@@ -73,9 +76,9 @@ export default function PrivacidadePage() {
             <strong>Criar a conta, prestar o serviço e cobrar a assinatura:</strong> execução do contrato.
           </li>
           <li>
-            <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico e destacado do aluno.{' '}
-            <Confirmar>o app ainda não pede esse consentimento; ele precisa existir antes da anamnese e do envio de
-            fotos</Confirmar>
+            <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico e destacado do aluno,
+            pedido no aplicativo antes da anamnese e do envio de avaliações. O aluno pode retirá-lo em{' '}
+            <strong>Conta</strong>.
           </li>
           <li>
             <strong>Lembretes e avisos de desafio:</strong> consentimento, dado ao ativar as notificações. Você pode
@@ -159,7 +162,7 @@ export default function PrivacidadePage() {
           <li>
             <strong>Após a exclusão da conta:</strong> apagamos os dados vinculados, inclusive fotos e arquivos, em até
             30 dias. Cópias de segurança são eliminadas no ciclo normal de substituição.{' '}
-            <Confirmar>prazo de 30 dias; hoje as fotos e os logotipos precisam ser apagados manualmente</Confirmar>
+            <Confirmar>prazo de 30 dias e ciclo das cópias de segurança no Supabase</Confirmar>
           </li>
           <li>
             <strong>Registros de acesso:</strong> por 6 meses, conforme o Marco Civil da Internet.{' '}
@@ -171,7 +174,7 @@ export default function PrivacidadePage() {
         </ul>
         <p>
           Quando o personal exclui a conta, os treinos, anamneses, avaliações e mensagens dos alunos vinculados a ele
-          também são apagados. A conta de acesso do aluno continua existindo até que ele peça a exclusão.
+          também são apagados. A conta de acesso do aluno continua existindo até que ele a exclua.
         </p>
       </LegalSection>
 
@@ -186,8 +189,9 @@ export default function PrivacidadePage() {
             <strong>Personal trainer:</strong> pode excluir a conta em <strong>Configurações → Excluir minha conta</strong>.
           </li>
           <li>
-            <strong>Aluno:</strong> pode pedir a exclusão ou uma cópia dos dados ao personal ou diretamente a nós, pelo
-            contato da seção 11.
+            <strong>Aluno:</strong> pode excluir a conta e retirar a autorização para dados de saúde em{' '}
+            <strong>Conta</strong>. Para receber uma cópia dos dados, fale com o personal ou conosco, pelo contato da
+            seção 11.
           </li>
         </ul>
         <p>Podemos pedir uma confirmação de identidade antes de atender, para proteger seus dados.</p>

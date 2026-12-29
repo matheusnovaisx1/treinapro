@@ -730,6 +730,30 @@ create policy "push_subscriptions_own"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+-- ---------- CONSENTIMENTOS (ver migration 018) ----------
+create table user_consents (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  kind text not null check (kind in ('termos', 'dados_saude')),
+  version text not null,
+  accepted_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+
+-- No máximo um consentimento vigente por usuário, tipo e versão.
+create unique index uniq_user_consents_active
+  on user_consents(user_id, kind, version) where revoked_at is null;
+
+alter table user_consents enable row level security;
+
+create policy "user_consents_select_own"
+  on user_consents for select
+  using (user_id = auth.uid());
+
+-- Só o servidor grava (service role, em /api/consents): assim o usuário não altera datas nem versões.
+revoke all on user_consents from anon, authenticated;
+grant select on user_consents to authenticated;
+
 create or replace function create_challenge(
   p_name text, p_description text, p_start date, p_end date
 ) returns uuid as $$
