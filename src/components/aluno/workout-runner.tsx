@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
+import { Play, CheckCircle2, Circle, Timer, Dumbbell } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
-import { cn, youtubeThumbnail } from '@/lib/utils';
+import { cn, exerciseHelpUrl, plural, youtubeThumbnail } from '@/lib/utils';
+import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
 import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
 
 export type LoadEntry = { weight?: string; reps?: string };
@@ -50,6 +51,30 @@ export function WorkoutRunner({
   const [loads, setLoads] = useState<Record<string, LoadEntry>>({});
   const [records, setRecords] = useState<{ name: string; weight: number }[]>([]);
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+
+  // Retoma o treino que estava em andamento neste aparelho.
+  const storageKey = sessionKey(studentId, workoutId, dayKey);
+  useEffect(() => {
+    const saved = loadSession(storageKey);
+    if (!saved) return;
+    setStartAt(saved.startAt);
+    setNow(Date.now());
+    setDone(new Set(saved.done));
+    setLoads(saved.loads);
+    setRestEndsAt(saved.restEndsAt);
+  }, [storageKey]);
+
+  // Enquanto não for registrado, cada mudança fica guardada.
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (startAt === null || saved) return;
+    saveSession(storageKey, { startAt, done: Array.from(done), loads, restEndsAt });
+  }, [storageKey, startAt, done, loads, restEndsAt, saved]);
+
+  function handleSaved() {
+    setSaved(true);
+    clearSession(storageKey);
+  }
 
   function setLoad(exerciseId: string, patch: LoadEntry) {
     setLoads((prev) => ({ ...prev, [exerciseId]: { ...prev[exerciseId], ...patch } }));
@@ -118,7 +143,7 @@ export function WorkoutRunner({
   }
 
   const total = exercises.length;
-  const doneCount = done.size;
+  const doneCount = exercises.filter((ex, i) => done.has(keyFor(ex, i))).length;
 
   return (
     <div className="space-y-4 pb-4">
@@ -129,7 +154,7 @@ export function WorkoutRunner({
         {!started ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              {total} exercício{total === 1 ? '' : 's'} · toque em iniciar para começar
+              {plural(total, 'exercício')} · toque em iniciar para começar
             </p>
             <Button size="lg" variant="accent" className="mt-4 w-full" onClick={start}>
               <Play className="h-5 w-5" /> Iniciar treino
@@ -195,7 +220,7 @@ export function WorkoutRunner({
                     {thumb ? (
                       <img src={thumb} alt={ex.name} className="h-full w-full object-cover" />
                     ) : (
-                      <Play className="h-5 w-5 text-muted-foreground" />
+                      <Dumbbell className="h-5 w-5 text-muted-foreground" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -204,6 +229,15 @@ export function WorkoutRunner({
                       {formatScheme(ex)} · pausa {ex.rest_seconds}s
                     </p>
                     {ex.notes && <p className="text-xs text-muted-foreground">{ex.notes}</p>}
+                    <a
+                      href={exerciseHelpUrl(ex.name, ex.video_url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-accent hover:underline"
+                    >
+                      <Play className="h-3 w-3" /> Como fazer
+                    </a>
                     {started && (
                       <div className="mt-2 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <Input
@@ -239,13 +273,6 @@ export function WorkoutRunner({
                       </div>
                     )}
                   </div>
-                  {ex.video_url && (
-                    <a href={ex.video_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                      <Button size="sm" variant="ghost">
-                        <Play className="h-4 w-4" />
-                      </Button>
-                    </a>
-                  )}
                 </CardContent>
               </Card>
             );
@@ -299,6 +326,7 @@ export function WorkoutRunner({
       <PseModal
         open={pseOpen}
         onOpenChange={setPseOpen}
+        onSaved={handleSaved}
         workoutId={workoutId}
         studentId={studentId}
         dayKey={dayKey}

@@ -27,7 +27,7 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 import { getPlanTier, type PlanId } from '@/lib/plans';
 
 const links = [
-  { href: '/personal/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/personal/dashboard', label: 'Início', icon: LayoutDashboard },
   { href: '/personal/alunos', label: 'Alunos', icon: Users },
   { href: '/personal/chat', label: 'Chat', icon: MessageSquare },
   { href: '/personal/exercicios', label: 'Exercícios', icon: Dumbbell },

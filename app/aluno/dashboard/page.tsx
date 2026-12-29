@@ -12,7 +12,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
 import { SoundToggle } from '@/components/sound-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
-import { calculateStreak } from '@/lib/utils';
+import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
+import { calculateStreak, dayInBrasilia, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
 import { medal } from '@/lib/challenges';
@@ -23,7 +24,10 @@ export default async function AlunoDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user!.id).single();
+  const { data: profile } = await supabase.from('profiles').select('full_name, personal_id').eq('id', user!.id).single();
+
+  // Quem treina sem personal escolhe e edita o próprio treino.
+  const isSolo = !profile?.personal_id;
 
   const { data: student } = await supabase.from('students').select('id').eq('profile_id', user!.id).single();
 
@@ -107,6 +111,8 @@ export default async function AlunoDashboardPage() {
 
   const streak = calculateStreak((recentLogs ?? []).map((l) => l.completed_at));
 
+  const trainedToday = !!recentLogs?.[0] && dayInBrasilia(recentLogs[0].completed_at) === dayInBrasilia(new Date());
+
   // Meta semanal: quantos dias a rotina ativa tem vs. quantos treinos foram
   // concluídos nos últimos 7 dias.
   const weeklyTarget = ((workout?.days as any[]) ?? []).length;
@@ -137,15 +143,15 @@ export default async function AlunoDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'aluno'} 💪</h1>
-          <p className="text-sm text-muted-foreground">Vamos treinar hoje?</p>
+          <p className="text-sm text-muted-foreground">{trainedToday ? 'Treino de hoje feito. Mandou bem!' : 'Vamos treinar hoje?'}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {streak > 0 && (
-            <Badge variant="fire" className="gap-1 text-sm">
-              <span className="tp-flame">🔥</span> {streak} {streak === 1 ? 'dia' : 'dias'} seguidos
+            <Badge variant="fire" className="gap-1 whitespace-nowrap text-sm" aria-label={`Sequência de ${plural(streak, 'dia')}`}>
+              <span className="tp-flame">🔥</span> {plural(streak, 'dia')}
             </Badge>
           )}
           <SoundToggle compact />
@@ -212,21 +218,41 @@ export default async function AlunoDashboardPage() {
             )}
             <div className="flex-1 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Treino de hoje</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-white/70">{trainedToday ? 'Próximo treino' : 'Treino de hoje'}</span>
                 <Badge variant="accent">{nextDay.key}</Badge>
               </div>
               <div>
                 <h2 className="font-display text-2xl font-bold">{nextDay.label}</h2>
-                <p className="text-sm text-white/70">{(nextDay.exercises ?? []).length} exercício(s) · {workout.name}</p>
+                <p className="text-sm text-white/70">{plural((nextDay.exercises ?? []).length, 'exercício')} · {workout.name}</p>
               </div>
               <Button size="lg" variant="accent" asChild>
                 <Link href={`/aluno/treinos/${workout.id}?day=${nextDay.key}`}>
-                  Ver treino de hoje <ArrowRight className="h-5 w-5" />
+                  <StartWorkoutLabel studentId={student!.id} workoutId={workout.id} dayKey={nextDay.key}>
+                    {trainedToday ? 'Ver próximo treino' : 'Ver treino de hoje'}
+                  </StartWorkoutLabel>{' '}
+                  <ArrowRight className="h-5 w-5" />
                 </Link>
               </Button>
+              {isSolo && (
+                <Link href="/aluno/rotina" className="block text-sm font-medium text-white/70 underline-offset-4 hover:underline">
+                  Trocar ou editar meu treino
+                </Link>
+              )}
             </div>
           </CardContent>
         </Card>
+      ) : isSolo ? (
+        <EmptyState
+          illustration={<DumbbellMascot />}
+          title="Escolha seu primeiro treino"
+          description="Comece com um treino pronto, em casa ou na academia, ou monte o seu."
+        >
+          <Button variant="accent" size="lg" asChild>
+            <Link href="/aluno/rotina">
+              Escolher meu treino <ArrowRight className="h-5 w-5" />
+            </Link>
+          </Button>
+        </EmptyState>
       ) : (
         <EmptyState
           illustration={<DumbbellMascot />}

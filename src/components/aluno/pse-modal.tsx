@@ -27,6 +27,7 @@ const pseLabels: Record<number, string> = {
 export function PseModal({
   open,
   onOpenChange,
+  onSaved,
   workoutId,
   studentId,
   dayKey,
@@ -38,6 +39,7 @@ export function PseModal({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  onSaved?: () => void;
   workoutId: string;
   studentId: string;
   dayKey: string;
@@ -89,6 +91,7 @@ export function PseModal({
     }
 
     toast.success('Treino registrado! Bom trabalho 💪');
+    onSaved?.();
     setStep('done');
   }
 
@@ -121,7 +124,7 @@ export function PseModal({
                 <PartyPopper className="h-5 w-5" />
               </div>
               <DialogTitle className="text-center">Treino concluído!</DialogTitle>
-              <DialogDescription className="text-center">Como foi seu nível de esforço percebido (PSE)?</DialogDescription>
+              <DialogDescription className="text-center">De 0 a 10, quanto esse treino foi puxado?</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-2">
@@ -133,6 +136,7 @@ export function PseModal({
                 value={pse}
                 onChange={(e) => setPse(Number(e.target.value))}
                 className="w-full accent-accent"
+                aria-label="Quanto o treino foi puxado, de 0 a 10"
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>0</span>
@@ -155,7 +159,7 @@ export function PseModal({
             <DialogFooter>
               <Button variant="accent" onClick={handleSubmit} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Enviar feedback
+                Salvar treino
               </Button>
             </DialogFooter>
           </>

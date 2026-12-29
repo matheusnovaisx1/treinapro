@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Search } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { normalizeText } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { ExerciseFormDialog } from '@/components/personal/exercise-form-dialog';
@@ -20,7 +21,7 @@ export function ExerciseLibrary({ exercises, currentUserId }: { exercises: Exerc
 
   const filtered = useMemo(() => {
     return exercises.filter((ex) => {
-      const matchesQuery = !query || ex.name.toLowerCase().includes(query.toLowerCase());
+      const matchesQuery = !query || normalizeText(ex.name).includes(normalizeText(query));
       const matchesCategory = category === 'Todas' || ex.category === category;
       return matchesQuery && matchesCategory;
     });
@@ -60,7 +61,7 @@ export function ExerciseLibrary({ exercises, currentUserId }: { exercises: Exerc
         <ExerciseFormDialog />
       </div>
 
-      <ExerciseGrid exercises={filtered} mode="manage" currentUserId={currentUserId} onDelete={handleDelete} />
+      <ExerciseGrid exercises={filtered} currentUserId={currentUserId} onDelete={handleDelete} />
     </div>
   );
 }

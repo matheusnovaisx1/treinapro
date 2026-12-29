@@ -34,7 +34,7 @@ export default function LandingPage() {
       {/* Header */}
       <header className="border-b">
         <div className="container flex h-16 items-center justify-between">
-          <span className="font-display text-lg font-bold text-primary">TreinaPro</span>
+          <span className="font-display text-lg font-bold text-accent">TreinaPro</span>
           <nav className="flex items-center gap-3">
             <Button variant="ghost" asChild>
               <Link href="/login">Entrar</Link>
@@ -65,16 +65,16 @@ export default function LandingPage() {
             </h1>
             <p className="mt-5 max-w-lg text-white/80">
               Anamnese, avaliação física, treino e evolução em um só lugar. Comece com 1 aluno de
-              graça — sem cartão de crédito.
+              graça, sem cartão de crédito.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" variant="accent" asChild>
-                <Link href="/cadastro">
-                  Criar conta grátis <ArrowRight className="h-4 w-4" />
+                <Link href="/cadastro?tipo=personal">
+                  Sou personal, criar conta grátis <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10" asChild>
-                <Link href="#precos">Ver planos</Link>
+                <Link href="/cadastro?tipo=aluno">Quero treinar</Link>
               </Button>
             </div>
           </div>
@@ -130,7 +130,7 @@ export default function LandingPage() {
           {features.map(({ icon: Icon, title, description }) => (
             <Card key={title}>
               <CardContent className="p-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 font-display font-semibold">{title}</h3>
@@ -172,7 +172,7 @@ export default function LandingPage() {
                     ))}
                   </ul>
                   <Button variant={plan.id === 'free' ? 'outline' : 'accent'} className="mt-6 w-full" asChild>
-                    <Link href="/cadastro">{plan.id === 'free' ? 'Começar grátis' : `Assinar ${plan.name}`}</Link>
+                    <Link href="/cadastro?tipo=personal">{plan.id === 'free' ? 'Começar grátis' : `Assinar ${plan.name}`}</Link>
                   </Button>
                 </CardContent>
               </Card>

@@ -9,16 +9,26 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { SoundToggle } from '@/components/sound-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
 
-const links = [
+// `needsPersonal`: telas que só fazem sentido com um personal do outro lado.
+const allLinks = [
   { href: '/aluno/dashboard', label: 'Início', icon: LayoutDashboard },
   { href: '/aluno/treinos', label: 'Treinos', icon: Dumbbell },
-  { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList },
-  { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera },
-  { href: '/aluno/desafios', label: 'Desafios', icon: Trophy },
-  { href: '/aluno/chat', label: 'Chat', icon: MessageSquare },
+  { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, needsPersonal: true },
+  { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, needsPersonal: true },
+  { href: '/aluno/desafios', label: 'Desafios', icon: Trophy, needsPersonal: true },
+  { href: '/aluno/chat', label: 'Chat', icon: MessageSquare, needsPersonal: true },
 ];
 
-export function AlunoSidebar({ brandLogoUrl, brandName }: { brandLogoUrl?: string | null; brandName?: string | null }) {
+export function AlunoSidebar({
+  brandLogoUrl,
+  brandName,
+  solo = false,
+}: {
+  brandLogoUrl?: string | null;
+  brandName?: string | null;
+  solo?: boolean;
+}) {
+  const links = allLinks.filter((l) => !solo || !l.needsPersonal);
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();

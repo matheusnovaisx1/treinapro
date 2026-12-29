@@ -135,3 +135,23 @@ export function hexToHslString(hex: string): string | null {
 
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
+
+/** "1 exercício", "3 exercícios". */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/** Para buscas: "triceps" encontra "Tríceps". */
+export function normalizeText(text: string) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Dia (AAAA-MM-DD) no fuso de Brasília, o mesmo usado nos lembretes. */
+export function dayInBrasilia(date: string | Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(date));
+}
+
+/** Vídeo cadastrado ou, na falta dele, uma busca de como fazer o exercício. */
+export function exerciseHelpUrl(name: string, videoUrl?: string | null) {
+  return videoUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(`como fazer ${name}`)}`;
+}

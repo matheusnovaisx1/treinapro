@@ -74,14 +74,14 @@ export function StudentTabs({
     .sort((a, b) => b.weight - a.weight);
 
   return (
-    <Tabs defaultValue="dados">
+    <Tabs defaultValue="treinos">
       <TabsList>
+        <TabsTrigger value="treinos">Treinos</TabsTrigger>
+        <TabsTrigger value="feedbacks">Feedbacks</TabsTrigger>
         <TabsTrigger value="dados">Dados</TabsTrigger>
         <TabsTrigger value="anamnese">Anamnese</TabsTrigger>
         <TabsTrigger value="avaliacoes">Avaliações</TabsTrigger>
-        <TabsTrigger value="treinos">Treinos</TabsTrigger>
         <TabsTrigger value="periodizacao">Periodização</TabsTrigger>
-        <TabsTrigger value="feedbacks">Feedbacks</TabsTrigger>
       </TabsList>
 
       {/* PERIODIZAÇÃO */}
@@ -203,7 +203,7 @@ export function StudentTabs({
           <Card key={w.id}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent">
                   <Dumbbell className="h-5 w-5" />
                 </div>
                 <div>

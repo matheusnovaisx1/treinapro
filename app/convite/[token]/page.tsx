@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/auth-errors';
 import { acceptInviteSchema, type AcceptInviteInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,7 +60,7 @@ export default function ConviteTokenPage() {
     });
 
     if (error || !data.user) {
-      toast.error('Não foi possível criar a conta', { description: error?.message });
+      toast.error('Não foi possível criar a conta', { description: authErrorMessage(error?.message) });
       setLoading(false);
       return;
     }
