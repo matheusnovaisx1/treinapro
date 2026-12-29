@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame, Map as MapIcon } from 'lucide-react';
+import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkCard } from '@/components/link-card';
@@ -7,6 +7,7 @@ import { AchievementShelf } from '@/components/aluno/achievement-shelf';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
+import { RankHomeCard } from '@/components/rank/rank-home-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
@@ -15,6 +16,7 @@ import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
 import { calculateStreak, currentWeek, dayInBrasilia, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
+import { season } from '@/lib/rank';
 import { medal } from '@/lib/challenges';
 
 export default async function AlunoDashboardPage() {
@@ -131,6 +133,15 @@ export default async function AlunoDashboardPage() {
   const achievements = computeAchievements(streak, totalWorkouts ?? 0, recordsCount);
   const upNext = nextAchievement(streak, totalWorkouts ?? 0, recordsCount);
 
+  // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
+  const [{ data: rankRows }, { data: rankMe }] = await Promise.all([
+    supabase.rpc('rank_board', { p_season: season(), p_limit: 3 }),
+    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+  ]);
+  const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
+  // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
+  const rankFirst = !!rankMe && !workout;
+
   return (
     <div className="space-y-4">
       {goalMet && <CelebrateOnce id={`goal-${week.days[0].date}`} />}
@@ -151,6 +162,8 @@ export default async function AlunoDashboardPage() {
           </p>
         )}
       </header>
+
+      {rankFirst && rankCard}
 
       {workout && nextDay ? (
         <WorkoutHero
@@ -197,13 +210,7 @@ export default async function AlunoDashboardPage() {
         </EmptyState>
       )}
 
-      <LinkCard
-        href="/aluno/rank"
-        tone="gold"
-        icon={<MapIcon className="h-5 w-5" />}
-        title="Rank do DF"
-        text="Treine pela sua região e ganhe medalhas"
-      />
+      {!rankFirst && rankCard}
 
       {!!pendingAnamnese && (
         <LinkCard
