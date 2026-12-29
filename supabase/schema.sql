@@ -407,11 +407,28 @@ create policy "profiles_select_own_or_related"
 
 create policy "profiles_update_own"
   on profiles for update
-  using (id = auth.uid());
+  using (id = auth.uid())
+  with check (id = auth.uid());
 
 create policy "profiles_insert_own"
   on profiles for insert
-  with check (id = auth.uid());
+  with check (
+    id = auth.uid()
+    and plan = 'free'
+    and personal_id is null
+    and stripe_customer_id is null
+    and stripe_subscription_id is null
+  );
+
+-- A RLS limita a LINHA; estes grants limitam as COLUNAS (ver migration 015).
+-- plan, role, personal_id e stripe_* só mudam pelo servidor, com a service role.
+-- Coluna nova nasce bloqueada: se o usuário puder editá-la, inclua no grant de update.
+revoke insert, update, delete, truncate on profiles from anon, authenticated;
+grant insert (id, role, full_name, email, avatar_url, plan) on profiles to authenticated;
+grant update (
+  full_name, avatar_url, phone, bio,
+  brand_color, brand_logo_url, public_slug, is_public_page_enabled
+) on profiles to authenticated;
 
 -- View pública e segura para a página /p/[slug]: expõe só as colunas necessárias
 -- (nunca stripe_customer_id, e-mail, etc.), e só quando o personal ativou a opção.
@@ -422,6 +439,8 @@ create view public_personal_profiles as
   from profiles
   where is_public_page_enabled = true and public_slug is not null;
 
+-- Somente leitura: a view ignora a RLS e o Supabase concede escrita por padrão.
+revoke all on public_personal_profiles from anon, authenticated;
 grant select on public_personal_profiles to anon, authenticated;
 
 -- ---------- INVITES ----------
@@ -445,6 +464,11 @@ create policy "students_all_personal_owns"
 create policy "students_select_own_record"
   on students for select
   using (profile_id = auth.uid());
+
+-- O vínculo só é criado pelo servidor, no aceite do convite (ver migration 017).
+-- Pelo app, o personal edita apenas as anotações.
+revoke insert, update, truncate on students from anon, authenticated;
+grant update (notes) on students to authenticated;
 
 -- ---------- ANAMNESE TEMPLATES ----------
 create policy "templates_select_own_or_global"

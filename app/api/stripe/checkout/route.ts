@@ -90,6 +90,7 @@ export async function POST(request: Request) {
     });
     customerId = customer.id;
 
+    // Client admin: o usuário não pode gravar nesta coluna (ver migration 015).
     // Sem o cliente salvo, a próxima chamada criaria outro e não veria esta assinatura.
     const { error } = await createAdminClient()
       .from('profiles')
