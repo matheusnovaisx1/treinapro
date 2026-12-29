@@ -50,9 +50,10 @@ export function SortableExerciseItem({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex flex-col gap-3 rounded-md border bg-background p-3 sm:flex-row sm:items-center"
+      className="flex flex-col gap-3 rounded-md border bg-background p-3 sm:flex-row sm:flex-wrap sm:items-end"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      {/* No tablet e no computador: nome e botões na primeira linha, campos na segunda. */}
+      <div className="flex min-w-0 items-center gap-3 sm:flex-1 sm:basis-[calc(100%-10rem)] sm:self-center">
         <button
           type="button"
           aria-label="Arrastar para reordenar"
@@ -63,10 +64,10 @@ export function SortableExerciseItem({
           <GripVertical className="h-4 w-4" />
         </button>
 
-        <div className="flex-1 min-w-[140px] font-medium">{item.name}</div>
+        <div className="min-w-0 flex-1 break-words font-medium">{item.name}</div>
       </div>
 
-      <div className="grid grid-cols-4 gap-2 sm:w-auto sm:flex sm:items-end">
+      <div className="grid grid-cols-4 gap-2 sm:order-1 sm:flex sm:items-end">
         <label className="flex flex-col gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Séries</span>
           <Input
@@ -94,7 +95,6 @@ export function SortableExerciseItem({
         <div className="flex flex-col gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Tipo</span>
           <Button
-            size="sm"
             variant={isIso ? 'accent' : 'outline'}
             className="w-full px-0 sm:w-14"
             onClick={() => onChange(item.uid, { unit: isIso ? 'reps' : 'seg' })}
@@ -118,8 +118,9 @@ export function SortableExerciseItem({
       </div>
 
       <Input
-        className="sm:w-48"
+        className="sm:order-1 sm:w-auto sm:min-w-[12rem] sm:flex-1"
         placeholder="Observações"
+        aria-label="Observações"
         value={item.notes}
         onChange={(e) => onChange(item.uid, { notes: e.target.value })}
       />

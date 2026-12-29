@@ -46,7 +46,7 @@ export default async function StudentProfilePage({ params }: { params: { student
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="h-14 w-14 shrink-0">
             <AvatarImage src={profile?.avatar_url ?? undefined} />
@@ -62,7 +62,7 @@ export default async function StudentProfilePage({ params }: { params: { student
             <p className="truncate text-sm text-muted-foreground">{profile?.email}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {profile?.phone && (
             <Button variant="outline" asChild>
               <a href={whatsappLink(profile.phone, `Oi ${profile.full_name?.split(' ')[0] ?? ''}! `)} target="_blank" rel="noreferrer">
