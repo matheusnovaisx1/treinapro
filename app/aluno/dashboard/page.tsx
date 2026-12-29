@@ -252,15 +252,14 @@ export default async function AlunoDashboardPage() {
         />
       )}
 
-      {extras.map((w) => (
+      {!!extras.length && (
         <LinkCard
-          key={w.id}
           href="/aluno/treinos"
           icon={<Dumbbell className="h-5 w-5" />}
-          title={w.name}
-          text="Treino extra, para fazer quando quiser."
+          title={extras.length === 1 ? extras[0].name : `${extras.length} treinos extras`}
+          text={extras.length === 1 ? 'Treino extra, para fazer quando quiser.' : extras.map((w) => w.name).join(', ')}
         />
-      ))}
+      )}
 
       <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
 
