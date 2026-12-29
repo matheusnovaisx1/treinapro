@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Gift, Map as MapIcon, MapPin, Medal, Trophy } from 'lucide-react';
+import { Gift, Map as MapIcon, MapPin, Medal, Trophy, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
 const TABS = [
   { value: 'geral', label: 'Geral', icon: Trophy },
+  { value: 'amigos', label: 'Amigos', icon: Users },
   { value: 'regiao', label: 'Região', icon: MapPin },
   { value: 'mapa', label: 'Mapa', icon: MapIcon },
   { value: 'medalhas', label: 'Medalhas', icon: Medal },
@@ -17,7 +18,13 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['value'];
 
 /** Abas do rank. A aba fica no endereço (?aba=) para sobreviver à troca de mês e ao recarregar. */
-export function RankTabs({ panels }: { panels: Partial<Record<TabKey, React.ReactNode>> }) {
+export function RankTabs({
+  panels,
+  friendRequests,
+}: {
+  panels: Partial<Record<TabKey, React.ReactNode>>;
+  friendRequests: number;
+}) {
   const params = useSearchParams();
   const tabs = TABS.filter((t) => panels[t.value]);
   const current = tabs.find((t) => t.value === params.get('aba'))?.value ?? 'geral';
@@ -31,15 +38,21 @@ export function RankTabs({ panels }: { panels: Partial<Record<TabKey, React.Reac
   return (
     <Tabs value={current} onValueChange={select}>
       {/* As classes sm: desfazem o tamanho automático que ui/tabs usa em telas largas. */}
-      <TabsList className="h-auto rounded-lg p-1.5 sm:flex sm:w-full">
+      <TabsList className="h-auto overflow-x-auto rounded-lg p-1.5 sm:flex sm:w-full">
         {tabs.map(({ value, label, icon: Icon }) => (
           <TabsTrigger
             key={value}
             value={value}
-            className="h-auto min-w-0 flex-1 flex-col gap-1 rounded-md px-0.5 py-2 text-[11px] font-bold data-[state=active]:bg-accent data-[state=active]:text-accent-foreground sm:grow sm:flex-row sm:gap-2 sm:text-sm"
+            className="relative h-auto min-w-12 flex-1 flex-col gap-1 rounded-md px-0.5 py-2 text-[11px] font-bold data-[state=active]:bg-accent data-[state=active]:text-accent-foreground sm:grow md:flex-row md:gap-2 md:text-sm"
           >
             <Icon className="h-5 w-5" aria-hidden />
             {label}
+            {value === 'amigos' && friendRequests > 0 && (
+              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
+                {friendRequests}
+                <span className="sr-only"> {friendRequests === 1 ? 'pedido de amizade' : 'pedidos de amizade'}</span>
+              </span>
+            )}
           </TabsTrigger>
         ))}
       </TabsList>

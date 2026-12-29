@@ -111,9 +111,17 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   if (state === 'loading') return null;
   if (state === 'unsupported') {
     return (
-      <p className="text-sm text-muted-foreground">
-        Os pontos vêm do app Saúde do iPhone. Para ligar, abra a versão mais recente do aplicativo TreinaPro no iPhone.
-      </p>
+      <div>
+        <p className="flex items-center gap-2 font-bold">
+          <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
+          {consented ? 'App Saúde ligado no seu iPhone' : 'Os pontos são contados pelo app do iPhone'}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {consented
+            ? 'Abra o app no iPhone para enviar os treinos novos. Os pontos aparecem aqui também.'
+            : 'O navegador não consegue ler o app Saúde. No app do iPhone, que ainda está em teste, entre com esta mesma conta e ligue o Saúde. Os pontos aparecem aqui também.'}
+        </p>
+      </div>
     );
   }
   return (
