@@ -57,6 +57,10 @@ describe('nextAchievement', () => {
 
   it('picks streak over total when streak is closer', () => {
     const result = nextAchievement(2, 0);
-    expect(result?.label).toBe('3 dias seguidos');
+    expect(result?.label).toBe('3 dias em sequência');
+  });
+
+  it('counts what is left from the current streak, not from the best one', () => {
+    expect(nextAchievement(5, 1000, 100, 1)).toMatchObject({ id: 'streak-7', remaining: 6 });
   });
 });

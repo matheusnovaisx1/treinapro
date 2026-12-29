@@ -14,7 +14,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
-import { calculateStreak, currentWeek, dayInBrasilia, plural } from '@/lib/utils';
+import { computeStreak, trainedDays } from '@/lib/streak';
+import { currentWeek, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
 import { season } from '@/lib/rank';
@@ -111,9 +112,17 @@ export default async function AlunoDashboardPage() {
     ? await supabase.from('workout_logs').select('id', { count: 'exact', head: true }).eq('student_id', student.id)
     : { count: 0 };
 
-  const streak = calculateStreak((recentLogs ?? []).map((l) => l.completed_at));
-
-  const trainedToday = !!recentLogs?.[0] && dayInBrasilia(recentLogs[0].completed_at) === dayInBrasilia(new Date());
+  // Sequência: treinos concluídos no app e dias que valeram ponto no rank.
+  const [{ data: logDates }, { data: measured }, { data: manual }] = await Promise.all([
+    student
+      ? supabase.from('workout_logs').select('completed_at').eq('student_id', student.id).order('completed_at', { ascending: false }).limit(1000)
+      : { data: null },
+    supabase.from('rank_activities').select('started_at, ended_at').eq('profile_id', user!.id).order('started_at', { ascending: false }).limit(1000),
+    supabase.from('rank_manual_activities').select('day, minutes').eq('profile_id', user!.id).order('day', { ascending: false }).limit(1000),
+  ]);
+  const activeDays = trainedDays(logDates, measured, manual);
+  const streak = computeStreak(activeDays);
+  const { trainedToday } = streak;
 
   // Meta da semana: um treino para cada dia da rotina ativa.
   const weeklyTarget = ((workout?.days as any[]) ?? []).length;
@@ -131,8 +140,8 @@ export default async function AlunoDashboardPage() {
   }
   const recordsCount = recordExerciseIds.size;
 
-  const achievements = computeAchievements(streak, totalWorkouts ?? 0, recordsCount);
-  const upNext = nextAchievement(streak, totalWorkouts ?? 0, recordsCount);
+  const achievements = computeAchievements(streak.best, totalWorkouts ?? 0, recordsCount);
+  const upNext = nextAchievement(streak.best, totalWorkouts ?? 0, recordsCount, streak.current);
 
   // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
   const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }] = await Promise.all([
@@ -152,15 +161,15 @@ export default async function AlunoDashboardPage() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'aluno'}</h1>
           <p className="text-muted-foreground">
-            {trainedToday ? 'Treino de hoje feito. Mandou bem!' : 'Bora treinar hoje?'}
+            {trainedToday ? 'Treino de hoje feito. Mandou bem!' : streak.shouldRest ? 'Hoje pode ser dia de descanso.' : 'Bora treinar hoje?'}
           </p>
         </div>
-        {streak > 0 && (
+        {streak.current > 0 && (
           <p
             className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card py-1.5 pl-2.5 pr-3.5 font-display text-lg font-extrabold"
-            aria-label={`Sequência de ${plural(streak, 'dia')}`}
+            aria-label={`Sequência de ${plural(streak.current, 'dia')}`}
           >
-            <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak}
+            <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak.current}
           </p>
         )}
       </header>
@@ -214,6 +223,8 @@ export default async function AlunoDashboardPage() {
         </EmptyState>
       )}
 
+      <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
+
       {!rankFirst && rankCard}
 
       {!!pendingAnamnese && (
@@ -232,8 +243,6 @@ export default async function AlunoDashboardPage() {
           text="Seu personal pediu suas fotos ou medidas."
         />
       )}
-
-      <WeekStrip week={week} target={weeklyTarget} />
 
       {activeChallenge && (
         <LinkCard

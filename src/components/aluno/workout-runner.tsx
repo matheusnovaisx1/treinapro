@@ -36,6 +36,7 @@ export function WorkoutRunner({
   exercises,
   lastLoads = {},
   bestLoads = {},
+  activeDays = [],
 }: {
   workoutId: string;
   studentId: string;
@@ -44,6 +45,7 @@ export function WorkoutRunner({
   exercises: Exercise[];
   lastLoads?: Record<string, LoadEntry>;
   bestLoads?: Record<string, number>;
+  activeDays?: string[];
 }) {
   const [pseOpen, setPseOpen] = useState(false);
   const [startAt, setStartAt] = useState<number | null>(null);
@@ -342,6 +344,7 @@ export function WorkoutRunner({
           Object.entries(loads).filter(([, v]) => v && (v.weight || v.reps))
         )}
         records={records}
+        activeDays={activeDays}
       />
     </div>
   );
