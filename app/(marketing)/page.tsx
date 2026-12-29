@@ -17,7 +17,7 @@ const personalFeatures = [
   {
     icon: Dumbbell,
     title: 'Montador de treinos',
-    description: 'Monte rotinas por dia da semana com uma biblioteca de mais de 1.800 exercícios e vídeos.',
+    description: 'Monte rotinas por dia da semana com os exercícios da biblioteca ou crie os seus.',
   },
   {
     icon: LineChart,
