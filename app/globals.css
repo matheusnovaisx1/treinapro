@@ -127,6 +127,49 @@
   }
 }
 
+/* App da Tela de Início do iPhone (classe posta em app/layout.tsx). No iOS 26 e 27, o que
+   é position: fixed pode parar no meio da tela depois que o teclado fecha. Por isso a
+   página fica do tamanho da tela, só .tp-scroll rola e as barras são absolute. */
+html.tp-app body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 45;
+  height: env(safe-area-inset-top, 0px);
+  background: hsl(var(--primary));
+}
+html.tp-app body:not(:has(.tp-shell)) {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.tp-app body:not(:has(.tp-shell)) .min-h-screen {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px));
+}
+html.tp-app:has(.tp-shell),
+html.tp-app:has(.tp-shell) body {
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+}
+html.tp-app .tp-shell {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.tp-app .tp-shell > aside {
+  height: 100%;
+}
+html.tp-app .tp-scroll {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+html.tp-app .tp-dock {
+  position: absolute;
+}
+html.tp-app .tp-sticky {
+  top: 0.5rem;
+}
+
 /* Títulos de tela: a mesma escala no app inteiro. */
 main h1.font-display.text-2xl {
   font-size: 1.75rem;

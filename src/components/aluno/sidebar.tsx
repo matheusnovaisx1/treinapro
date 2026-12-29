@@ -76,7 +76,7 @@ export function AlunoSidebar({
 
       {/* Celular: "Mais" abre por cima da barra */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 sm:hidden">
+        <div className="tp-dock fixed inset-0 z-40 sm:hidden">
           <button aria-label="Fechar menu" className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} />
           <div
             role="dialog"
@@ -106,7 +106,7 @@ export function AlunoSidebar({
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
+        className="tp-dock fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
       >
         <div className="flex px-1">
           {main.map(({ href, label, icon: Icon }) => (
