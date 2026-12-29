@@ -13,6 +13,7 @@ import {
   ManageFriendsDialog,
   NoFriendsYet,
 } from '@/components/rank/friends';
+import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
 import { RankList } from '@/components/rank/rank-list';
@@ -22,6 +23,7 @@ import {
   formatPoints,
   FRIEND_COOKIE,
   isFriendCode,
+  lastDays,
   RANK_RULES,
   rankMessage,
   season,
@@ -40,21 +42,30 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const isPast = searchParams.mes === 'anterior';
   const current = season(isPast ? -1 : 0);
 
+  const days = lastDays();
+
   const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
       supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts').eq('profile_id', user!.id).maybeSingle(),
       supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
-      supabase.rpc('rank_board', { p_season: current }),
+      supabase.rpc('rank_board_rows', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
-      supabase.rpc('rank_board', { p_season: current, p_prize_only: true }),
+      supabase.rpc('rank_board_rows', { p_season: current, p_prize_only: true }),
       // Mostra quem está inscrito hoje, então só vale para o mês atual.
       isPast ? { data: null } : supabase.rpc('rank_warm_regions'),
       supabase.rpc('rank_friends'),
       inviteCode ? supabase.rpc('rank_friend_preview', { p_code: inviteCode }) : { data: null },
+      supabase.rpc('rank_manual_open'),
+      supabase
+        .from('rank_manual_activities')
+        .select('id, kind, day, minutes')
+        .gte('day', days[days.length - 1].value)
+        .order('day', { ascending: false })
+        .order('created_at', { ascending: false }),
     ]);
 
   if (error || !regions?.length) {
@@ -69,8 +80,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
   const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }] = me
     ? await Promise.all([
-        supabase.rpc('rank_board', { p_season: current, p_region_id: me.region_id }),
-        supabase.rpc('rank_friends_board', { p_season: current }),
+        supabase.rpc('rank_board_rows', { p_season: current, p_region_id: me.region_id }),
+        supabase.rpc('rank_friends_rows', { p_season: current }),
         supabase.rpc('rank_friend_code', {}),
         // O duelo é da semana, então só aparece junto do mês atual.
         isPast ? { data: null } : supabase.rpc('rank_duel_board', {}),
@@ -100,7 +111,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-3xl font-extrabold">Rank do DF</h1>
-        <RulesDialog />
+        <RulesDialog manualOpen={!!manualOpen} />
       </div>
 
       {me && invite && <FriendInviteCard code={inviteCode!} name={invite.display_name} received={invite.status === 'recebido'} />}
@@ -162,6 +173,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
           </div>
         </section>
       )}
+
+      {me && !isPast && manualOpen && <ManualEntryCard days={days} entries={manualEntries ?? []} />}
 
       {me && !isPast && (
         <Card>
@@ -305,7 +318,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
               )}
             </div>
           ),
-          medalhas: <MedalGrid earned={medals ?? []} activeDays={isPast ? null : (mine?.active_days ?? 0)} />,
+          // Dia digitado não vale medalha, então o progresso não aparece para quem registrou à mão.
+          medalhas: <MedalGrid earned={medals ?? []} activeDays={isPast || mine?.manual ? null : (mine?.active_days ?? 0)} />,
           premio: prize?.length ? (
             <Panel title="Na disputa do prêmio" subtitle="Só quem se inscreveu para concorrer neste mês.">
               <RankList key={current} rows={prize} source={{ p_season: current, p_prize_only: true }} emptyText="" />

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, lastDays, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -46,7 +46,15 @@ describe('daysLeftInSeason', () => {
 });
 
 const row = (place: number, points: number, is_me = false): RankRow => ({
-  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false, manual: false,
+});
+
+describe('lastDays', () => {
+  it('começa em hoje no fuso de Brasília e volta 7 dias', () => {
+    const days = lastDays(new Date('2027-01-02T01:00:00Z'));
+    expect(days.map((d) => d.value)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30', '2026-12-29', '2026-12-28', '2026-12-27', '2026-12-26']);
+    expect(days.slice(0, 3).map((d) => d.label)).toEqual(['Hoje', 'Ontem', 'quarta-feira, 30/12']);
+  });
 });
 
 describe('nextRival', () => {

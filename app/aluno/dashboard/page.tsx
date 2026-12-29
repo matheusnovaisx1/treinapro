@@ -136,7 +136,7 @@ export default async function AlunoDashboardPage() {
 
   // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
   const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }] = await Promise.all([
-    supabase.rpc('rank_board', { p_season: season(), p_limit: 3 }),
+    supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
     supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
     supabase.rpc('rank_alerts'),
   ]);

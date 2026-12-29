@@ -1,3 +1,4 @@
+import { ManualTag } from '@/components/rank/manual-tag';
 import { cn } from '@/lib/utils';
 import { formatPoints, type RankRow } from '@/lib/rank';
 
@@ -35,6 +36,11 @@ export function Podium({ rows }: { rows: RankRow[] }) {
             <span className="mt-2 w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
             {r.in_prize && <span className="sr-only">Concorre ao prêmio</span>}
             <span className="mb-2 text-xs tabular-nums text-muted-foreground">{formatPoints(r.points)} pts</span>
+            {r.manual && (
+              <span className="mb-2 flex">
+                <ManualTag />
+              </span>
+            )}
             <span
               className={cn(
                 'flex w-full items-start justify-center rounded-t-xl pt-2 font-display text-xl font-extrabold',

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ManualTag } from '@/components/rank/manual-tag';
 import { Podium } from '@/components/rank/podium';
 import { Button } from '@/components/ui/button';
 import { DumbbellMascot } from '@/components/ui/mascot';
@@ -46,7 +47,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
     const next = shown === PREVIEW ? PAGE : shown + PAGE;
     if (next > PAGE && source) {
       setLoading(true);
-      const { data, error } = await createClient().rpc('rank_board', { ...source, p_offset: shown, p_limit: PAGE });
+      const { data, error } = await createClient().rpc('rank_board_rows', { ...source, p_offset: shown, p_limit: PAGE });
       setLoading(false);
       if (error) {
         toast.error('Não foi possível carregar mais posições. Tente de novo.');
@@ -81,6 +82,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
                 <span className="flex items-center gap-1.5 text-sm font-bold">
                   <span className="truncate">{r.display_name}</span>
                   {r.is_me && <span className="shrink-0 text-xs font-semibold text-muted-foreground">você</span>}
+                  {r.manual && <ManualTag />}
                   {r.in_prize && (
                     <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-gold-foreground">
                       🎁 Prêmio

@@ -375,6 +375,20 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      rank_manual_activities: {
+        Row: {
+          id: string;
+          profile_id: string;
+          region_id: number;
+          kind: 'musculacao' | 'aerobico';
+          day: string;
+          minutes: number;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       rank_medals: {
         Row: {
           id: string;
@@ -465,8 +479,8 @@ export type Database = {
           in_prize: boolean;
         }[];
       };
-      // Lista completa, amigos e regiões aquecendo (ver migration 019)
-      rank_board: {
+      // Lista completa, amigos e regiões aquecendo (ver migrations 019 e 022)
+      rank_board_rows: {
         Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean; p_offset?: number; p_limit?: number };
         Returns: {
           n: number;
@@ -478,6 +492,7 @@ export type Database = {
           place: number;
           is_me: boolean;
           in_prize: boolean;
+          manual: boolean;
         }[];
       };
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
@@ -487,7 +502,7 @@ export type Database = {
       rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
       rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
       rank_friends: { Args: Record<string, never>; Returns: { id: string; display_name: string; status: FriendStatus }[] };
-      rank_friends_board: {
+      rank_friends_rows: {
         Args: { p_season: string };
         Returns: {
           n: number;
@@ -499,6 +514,7 @@ export type Database = {
           place: number;
           is_me: boolean;
           in_prize: boolean;
+          manual: boolean;
         }[];
       };
       // Duelo semanal e aviso de amigo (ver migration 020)
@@ -520,6 +536,10 @@ export type Database = {
       rank_alerts_seen: { Args: Record<string, never>; Returns: undefined };
       rank_set_friend_alerts: { Args: { p_on: boolean }; Returns: undefined };
       rank_claim_alert_pushes: { Args: { p_actor: string }; Returns: { recipient_id: string; actor_name: string }[] };
+      // Registro manual durante os testes (ver migration 022)
+      rank_manual_open: { Args: Record<string, never>; Returns: boolean };
+      rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };
+      rank_manual_remove: { Args: { p_id: string }; Returns: undefined };
       rank_close_season: { Args: { p_season: string }; Returns: number };
     };
     Enums: Record<string, never>;
