@@ -307,6 +307,12 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['workout_templates']['Row']>;
         Relationships: [];
       };
+      push_prefs: {
+        Row: { profile_id: string; reminders: boolean; last_sent_on: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: {
           id: string;
@@ -550,6 +556,10 @@ export type Database = {
       rank_alerts_seen: { Args: Record<string, never>; Returns: undefined };
       rank_set_friend_alerts: { Args: { p_on: boolean }; Returns: undefined };
       rank_claim_alert_pushes: { Args: { p_actor: string }; Returns: { recipient_id: string; actor_name: string }[] };
+      // Lembretes no celular (ver migration 026)
+      push_set_reminders: { Args: { p_on: boolean }; Returns: undefined };
+      push_reminder_targets: { Args: Record<string, never>; Returns: { profile_id: string; days: string[] }[] };
+      push_claim_day: { Args: { p_ids: string[] }; Returns: { profile_id: string }[] };
       // Registro manual durante os testes (ver migration 022)
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };

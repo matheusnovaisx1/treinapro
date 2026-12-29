@@ -1,19 +1,19 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getWebPush, type PushPayload } from '@/lib/push';
+import { pickReminder } from '@/lib/reminders';
+import { computeStreak } from '@/lib/streak';
+import { dayInBrasilia } from '@/lib/utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Data de "hoje" no fuso de São Paulo (BRT, UTC-3, sem horário de verão).
-function todaySaoPaulo(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-}
+const PAGE = 1000;
 
 // GET /api/cron/lembrete-treino
-// Cron diário. Envia (prioridade nesta ordem):
-//   1. Aviso de desafio para quem está a 1-2 treinos do 1º lugar.
-//   2. Lembrete de treino para quem ainda não treinou hoje.
+// Cron diário (9h em Brasília). Quem recebe e o que recebe está em pickReminder.
+// Cada pessoa recebe no máximo um aviso por dia, somando os de amigo (push_claim_day),
+// e quem desligou os lembretes em Minha conta não recebe nada daqui.
 // Protegido pelo CRON_SECRET. Retorna diagnóstico.
 export async function GET(request: Request) {
   // Fail-closed: sem CRON_SECRET configurado, o endpoint fica indisponível
@@ -30,8 +30,7 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
-  const today = todaySaoPaulo();
-  const startOfTodayUtc = `${today}T03:00:00Z`; // meia-noite BRT em UTC
+  const today = dayInBrasilia(new Date());
 
   // Inscrições de push.
   const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
@@ -45,18 +44,6 @@ export async function GET(request: Request) {
     .in('profile_id', userIds)
     .eq('status', 'active');
   const profileToStudent = new Map((students ?? []).map((s) => [s.profile_id, s.id]));
-  const studentIds = (students ?? []).map((s) => s.id);
-
-  // Quem já treinou hoje (BRT) → não recebe o lembrete padrão.
-  const trained = new Set<string>();
-  if (studentIds.length) {
-    const { data: logs } = await admin
-      .from('workout_logs')
-      .select('student_id')
-      .in('student_id', studentIds)
-      .gte('completed_at', startOfTodayUtc);
-    (logs ?? []).forEach((l) => trained.add(l.student_id));
-  }
 
   // Aviso de desafio: para cada desafio ativo, quem está a 1-2 treinos do líder.
   // Map student_id → { name, gap } (menor gap, se estiver em vários desafios).
@@ -96,48 +83,58 @@ export async function GET(request: Request) {
     }
   }
 
-  // Decide a mensagem por inscrição.
+  // Decide a mensagem por pessoa.
+  const messages = new Map<string, PushPayload>();
+  if (isTest) {
+    for (const id of profileToStudent.keys()) {
+      messages.set(id, {
+        title: '🔔 Teste TreinaPro',
+        body: 'Se você recebeu isso, suas notificações estão funcionando!',
+        url: '/aluno/dashboard',
+      });
+    }
+  } else {
+    // O Supabase devolve até 1000 linhas por vez.
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await admin.rpc('push_reminder_targets').order('profile_id').range(from, from + PAGE - 1);
+      if (error) {
+        console.error('Falha ao buscar quem recebe lembrete:', error);
+        return NextResponse.json({ error: 'TARGETS_FAILED' }, { status: 500 });
+      }
+      for (const { profile_id, days } of data) {
+        const payload = pickReminder(computeStreak(days, today), nudge.get(profileToStudent.get(profile_id) ?? ''), today);
+        if (payload) messages.set(profile_id, payload);
+      }
+      if (data.length < PAGE) break;
+    }
+
+    // Reserva o aviso do dia: se o cron rodar duas vezes, ninguém recebe repetido.
+    const claimed = new Set<string>();
+    const wanted = [...messages.keys()];
+    for (let i = 0; i < wanted.length; i += PAGE) {
+      const { data, error } = await admin.rpc('push_claim_day', { p_ids: wanted.slice(i, i + PAGE) });
+      if (error) console.error('Falha ao reservar o aviso do dia:', error);
+      data?.forEach((c) => claimed.add(c.profile_id));
+    }
+    for (const id of wanted) if (!claimed.has(id)) messages.delete(id);
+  }
+
   const webpush = getWebPush();
-  let sentChallenge = 0;
-  let sentReminder = 0;
+  let sent = 0;
   const stale: string[] = [];
   const failures: { status?: number; message?: string }[] = [];
 
   await Promise.all(
     subs.map(async (s) => {
-      const studentId = profileToStudent.get(s.user_id);
-      if (!studentId) return; // não é aluno ativo
-
-      let payload: PushPayload | null = null;
-      const n = nudge.get(studentId);
-      if (isTest) {
-        payload = {
-          title: '🔔 Teste TreinaPro',
-          body: 'Se você recebeu isso, suas notificações estão funcionando!',
-          url: '/aluno/dashboard',
-        };
-      } else if (n) {
-        payload = {
-          title: '🏆 Você está quase no topo!',
-          body: `Falta ${n.gap} treino${n.gap > 1 ? 's' : ''} pra assumir o 1º lugar em "${n.name}".`,
-          url: '/aluno/desafios',
-        };
-      } else if (!trained.has(studentId)) {
-        payload = {
-          title: 'Bora treinar? 💪',
-          body: 'Seu treino de hoje te espera no TreinaPro.',
-          url: '/aluno/dashboard',
-        };
-      }
-      if (!payload) return; // treinou hoje e não está perto no desafio
+      const payload = messages.get(s.user_id);
+      if (!payload) return;
 
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify(payload)
         );
-        if (n) sentChallenge++;
-        else sentReminder++;
+        sent++;
       } catch (err: any) {
         if (err?.statusCode === 404 || err?.statusCode === 410) stale.push(s.endpoint);
         else failures.push({ status: err?.statusCode, message: String(err?.body ?? err?.message ?? err).slice(0, 160) });
@@ -151,9 +148,8 @@ export async function GET(request: Request) {
     ok: true,
     totalSubs: subs.length,
     alunos: profileToStudent.size,
-    sent: sentChallenge + sentReminder,
-    sentChallenge,
-    sentReminder,
+    people: messages.size,
+    sent,
     removed: stale.length,
     failed: failures.length,
     sampleError: failures[0] ?? null,

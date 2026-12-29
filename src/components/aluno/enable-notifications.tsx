@@ -19,7 +19,7 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
 
 type State = 'loading' | 'unsupported' | 'default' | 'granted' | 'denied';
 
-export function EnableNotifications() {
+export function EnableNotifications({ explainUnsupported = false }: { explainUnsupported?: boolean }) {
   const [state, setState] = useState<State>('loading');
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +65,15 @@ export function EnableNotifications() {
     }
   }
 
+  if (state === 'unsupported' && explainUnsupported) {
+    return (
+      <p className="px-1 text-sm text-muted-foreground">
+        Aqui os avisos não chegam com o app fechado. No iPhone, abra o site do TreinaPro no Safari, adicione à Tela de Início
+        e ative os lembretes por lá.
+      </p>
+    );
+  }
+
   // Não mostra o card quando não dá pra usar ou já está ativo.
   if (state === 'loading' || state === 'unsupported' || state === 'granted') return null;
 
@@ -79,7 +88,7 @@ export function EnableNotifications() {
           <p className="text-sm text-muted-foreground">
             {state === 'denied'
               ? 'Notificações bloqueadas. Libere nas configurações do navegador para receber lembretes.'
-              : 'Receba o lembrete do treino do dia, avisos dos desafios e de quando um amigo passar você no rank.'}
+              : 'Saiba quando sua sequência está para acabar ou um amigo passou você no rank. No máximo um aviso por dia.'}
           </p>
         </div>
         {state !== 'denied' && (
