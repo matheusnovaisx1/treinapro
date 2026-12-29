@@ -3,7 +3,8 @@ import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
 import { WorkoutBuilder } from '@/components/personal/workout-builder';
 
-export default async function EditarTreinoPage({ params }: { params: { studentId: string; workoutId: string } }) {
+export default async function EditarTreinoPage(props: { params: Promise<{ studentId: string; workoutId: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },

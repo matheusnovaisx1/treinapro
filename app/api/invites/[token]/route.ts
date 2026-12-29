@@ -8,7 +8,8 @@ import { getInviteViewer } from '@/lib/invite-viewer';
 // necessário para a tela de cadastro do aluno: se é válido, o nome do
 // personal, o e-mail pré-preenchido (se houver) e em que tipo de conta a pessoa
 // está agora.
-export async function GET(request: Request, { params }: { params: { token: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const admin = createAdminClient();
 
   const { data: invite } = await admin

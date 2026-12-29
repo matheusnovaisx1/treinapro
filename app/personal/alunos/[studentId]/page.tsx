@@ -11,7 +11,8 @@ import { hasPremiumFeatures } from '@/lib/plans';
 import { whatsappLink } from '@/lib/whatsapp';
 import type { EvolutionPoint } from '@/components/personal/evolution-chart';
 
-export default async function StudentProfilePage({ params }: { params: { studentId: string } }) {
+export default async function StudentProfilePage(props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },

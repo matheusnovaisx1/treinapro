@@ -8,7 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { initials } from '@/lib/utils';
 import { whatsappLink } from '@/lib/whatsapp';
 
-export default async function PublicPersonalPage({ params }: { params: { slug: string } }) {
+export default async function PublicPersonalPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
 
   // Consulta a view pública `public_personal_profiles`, que já expõe apenas

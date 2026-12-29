@@ -19,7 +19,8 @@ export const metadata: Metadata = {
 };
 
 // Porta de entrada do link de amigo. Não diz de quem é o link a quem não entrou.
-export default async function FriendLinkPage({ params }: { params: { code: string } }) {
+export default async function FriendLinkPage(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   if (!isFriendCode(params.code)) notFound();
 
   const {
