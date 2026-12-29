@@ -9,6 +9,7 @@
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
 import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
+import type { UsageReport } from '@/lib/usage';
 
 export type UserRole = 'personal' | 'aluno';
 export type PlanType = 'free' | 'pro' | 'premium';
@@ -576,6 +577,10 @@ export type Database = {
         Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
       };
       rank_close_season: { Args: { p_season: string }; Returns: number };
+      // Números de uso (ver migration 025)
+      is_app_owner: { Args: Record<string, never>; Returns: boolean };
+      usage_track: { Args: { p_profile_id: string | null; p_page: 'inicio' | 'cadastro' | null }; Returns: undefined };
+      usage_report: { Args: { p_days: number | null }; Returns: UsageReport };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
