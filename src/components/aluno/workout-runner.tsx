@@ -165,7 +165,7 @@ export function WorkoutRunner({
         <>
           <h1 className="font-display text-2xl font-bold">{dayLabel}</h1>
           {/* Placar do treino: acompanha a rolagem. */}
-          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
+          <div className="tp-sticky sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
             <div className="flex items-center justify-between gap-3 font-display font-extrabold">
               <span className="flex items-center gap-2 text-2xl tabular-nums">
                 <Timer className="h-5 w-5" />
@@ -306,7 +306,7 @@ export function WorkoutRunner({
 
       {/* Barra de descanso: fica acima da navegação inferior no mobile. */}
       {restEndsAt && restRemaining > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
+        <div className="tp-dock fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
           <div className="flex items-center gap-3 rounded-xl border bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             <Timer className="h-5 w-5 text-accent" />
             <span className="font-display text-2xl font-bold tabular-nums">{formatClock(restRemaining)}</span>

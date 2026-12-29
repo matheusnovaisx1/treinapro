@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: 'TreinaPro — Gestão para Personal Trainers',
   description: 'Treinos, anamneses, avaliações e evolução dos seus alunos em um só lugar.',
   applicationName: 'TreinaPro',
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'TreinaPro' },
+  appleWebApp: { capable: true, statusBarStyle: 'black', title: 'TreinaPro' },
 };
 
 export const viewport: Viewport = {
@@ -37,6 +37,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('tp_theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light');}}catch(e){}})();`,
+          }}
+        />
+        {/* App da Tela de Início do iPhone: liga o layout de html.tp-app (globals.css) e libera
+            as medidas do relógio e da barra inferior. Navegador e app nativo não mudam. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add('tp-app');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
           }}
         />
         <NavProgress />
