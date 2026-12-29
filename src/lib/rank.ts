@@ -30,6 +30,7 @@ export type RankRow = {
   minutes: number;
   place: number;
   is_me: boolean;
+  in_prize: boolean; // pagou a taxa do mês
 };
 
 /** Pontos de um dia a partir dos minutos treinados. */
@@ -104,7 +105,7 @@ export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: stri
   geral: { emoji: '🏆', label: 'Destaque do DF', how: 'Os 3 primeiros do rank geral do mês', podium: true },
   regiao: { emoji: '📍', label: 'Destaque da região', how: 'Os 3 primeiros de cada região', podium: true },
   aerobico: { emoji: '🏃', label: 'Rei ou rainha do aeróbico', how: 'Mais minutos de aeróbico no mês (até 60 por dia)', podium: true },
-  musculacao: { emoji: '🏋️', label: 'Rei ou rainha da musculação', how: 'Mais minutos de musculação no mês (até 60 por dia)', podium: true },
+  musculacao: { emoji: '🏋️', label: 'Rei ou rainha da musculação', how: 'Mais minutos de musculação no mês, com relógio ou anel (até 60 por dia)', podium: true },
   constancia: {
     emoji: '🔥',
     label: 'Constância do mês',

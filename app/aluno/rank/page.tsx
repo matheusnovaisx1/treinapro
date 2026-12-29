@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AerobicTimer } from '@/components/rank/aerobic-timer';
+import { HealthConnect } from '@/components/rank/health-sync';
 import { RegionHeatMap } from '@/components/rank/heat-map';
 import { ParticipationForm } from '@/components/rank/participation-form';
 import { RankList } from '@/components/rank/rank-list';
 import { medal } from '@/lib/challenges';
+import { MIN_WALK_MINUTES } from '@/lib/health';
 import { MEDALS, PRIZE_ENABLED, RANK_RULES, season, seasonLabel, type RankRow, type RegionRow } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const isPast = searchParams.mes === 'anterior';
   const current = season(isPast ? -1 : 0);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: open }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
       supabase.from('rank_participants').select('region_id, display_name').eq('profile_id', user!.id).maybeSingle(),
@@ -28,13 +29,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_leaderboard', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
-      supabase
-        .from('rank_sessions')
-        .select('started_at')
-        .eq('profile_id', user!.id)
-        .eq('kind', 'aerobico')
-        .is('ended_at', null)
-        .maybeSingle(),
+      supabase.rpc('rank_leaderboard', { p_season: current, p_prize_only: true }),
     ]);
 
   if (error || !regions?.length) {
@@ -56,7 +51,6 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const myRegion = regions.find((r) => r.id === me?.region_id);
   const topRegions = ranked.filter((r, i) => i < 5 || r.region_id === me?.region_id);
   const mine = (df ?? []).find((r) => r.is_me);
-  const elapsed = open ? Math.max(0, Math.floor((Date.now() - new Date(open.started_at).getTime()) / 1000)) : null;
 
   return (
     <div className="space-y-6">
@@ -80,19 +74,12 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
                 </p>
               </div>
               <p className="text-right text-sm text-muted-foreground">
-                {mine ? `${mine.place}º lugar no DF` : isPast ? 'Sem pontos neste mês' : 'Treine 20 min para pontuar'}
+                {mine ? `${mine.place}º lugar no DF` : isPast ? 'Sem pontos neste mês' : 'Some 20 min no dia para pontuar'}
               </p>
             </div>
             {!isPast && (
-              <div className="space-y-3 border-t pt-4">
-                <AerobicTimer initialElapsed={elapsed} />
-                <p className="text-sm text-muted-foreground">
-                  Musculação conta sozinha quando você inicia e conclui a ficha em{' '}
-                  <Link href="/aluno/dashboard" className="font-medium text-accent hover:underline">
-                    Treino de hoje
-                  </Link>
-                  .
-                </p>
+              <div className="border-t pt-4">
+                <HealthConnect userId={user!.id} />
               </div>
             )}
           </CardContent>
@@ -155,6 +142,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
             <TabsList>
               <TabsTrigger value="df">Distrito Federal</TabsTrigger>
               {myRegion && <TabsTrigger value="regiao">{myRegion.name}</TabsTrigger>}
+              {!!prize?.length && <TabsTrigger value="premio">Prêmio</TabsTrigger>}
             </TabsList>
             <TabsContent value="df" className="pt-3">
               <RankList rows={(df ?? []) as RankRow[]} emptyText="Ninguém pontuou neste mês. Que tal ser a primeira pessoa?" />
@@ -167,6 +155,12 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
                     A lista da região abre quando {RANK_RULES.minRegionParticipants} pessoas pontuarem. Chame a galera!
                   </p>
                 )}
+              </TabsContent>
+            )}
+            {!!prize?.length && (
+              <TabsContent value="premio" className="space-y-3 pt-3">
+                <p className="text-sm text-muted-foreground">Só quem se inscreveu para concorrer ao prêmio deste mês.</p>
+                <RankList rows={prize as RankRow[]} emptyText="" />
               </TabsContent>
             )}
           </Tabs>
@@ -195,7 +189,7 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
             </ul>
           )}
           <div>
-            <p className="mb-2 text-sm text-muted-foreground">Em disputa todo mês, entregues no dia 1º:</p>
+            <p className="mb-2 text-sm text-muted-foreground">Em disputa todo mês, entregues no dia 3 do mês seguinte:</p>
             <ul className="space-y-2.5">
               {Object.values(MEDALS).map((m) => (
                 <li key={m.label} className="flex items-center gap-3 text-sm">
@@ -222,7 +216,12 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
             </li>
             <li>Contam até {RANK_RULES.maxMinutes} minutos por dia, então o máximo é 100 pontos.</li>
             <li>Valem os {RANK_RULES.bestDaysPerWeek} melhores dias da semana. Descansar não tira você da disputa.</li>
-            <li>Relógio, anel e carga levantada não dão pontos extras. Todo mundo compete igual.</li>
+            <li>
+              Sem relógio: o iPhone percebe sozinho caminhadas e corridas de {MIN_WALK_MINUTES} minutos ou mais, em ritmo
+              rápido, com o celular junto de você.
+            </li>
+            <li>Com relógio ou anel: valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
+            <li>Treino digitado à mão ou só com cronômetro não vale.</li>
             {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
           </ul>
         </CardContent>

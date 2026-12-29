@@ -22,6 +22,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>O TreinaPro lê seus passos, treinos e se houve medição de batimentos para somar seus pontos no rank.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>O TreinaPro não grava dados no app Saúde.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

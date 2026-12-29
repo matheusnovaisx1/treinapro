@@ -31,6 +31,9 @@ export function RankList({ rows, emptyText }: { rows: RankRow[]; emptyText: stri
               <span className="block truncate text-sm font-medium">
                 {r.display_name}
                 {r.is_me && <span className="ml-1 text-xs text-accent">(você)</span>}
+              {r.in_prize && (
+                <span className="ml-1.5 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold">🎁 Concorre ao prêmio</span>
+              )}
               </span>
               <span className="text-xs text-muted-foreground">
                 {r.active_days} dia{r.active_days === 1 ? '' : 's'} · {r.minutes} min

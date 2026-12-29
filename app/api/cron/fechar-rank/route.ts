@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 // GET /api/cron/fechar-rank
-// Todo dia 1º às 4h de Brasília: grava as medalhas do mês que terminou.
+// Todo dia 3 às 4h de Brasília: grava as medalhas do mês que terminou. Os dois dias
+// de folga deixam entrar os treinos de quem só abriu o app depois da virada.
 // Rodar de novo não duplica medalhas. Protegido pelo CRON_SECRET.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;

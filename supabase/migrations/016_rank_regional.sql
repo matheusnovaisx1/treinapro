@@ -6,11 +6,15 @@
 --   * dia com pelo menos 20 min de treino = 40 pontos + 1 ponto por minuto,
 --     contando até 60 min -> no máximo 100 pontos por dia;
 --   * em cada semana (seg-dom) contam os 5 melhores dias -> descansar não custa posição.
--- O tempo é medido pelo relógio do BANCO entre iniciar e concluir. O aluno não
--- consegue gravar duração nem data: não há policy de escrita, só as RPCs abaixo.
 --
--- Por que não usar workout_logs: lá o próprio aluno grava completed_at e
--- duration_seconds, então bastaria editar a requisição para ganhar o rank.
+-- De onde vêm os minutos: só do app de saúde do celular (rank_sync). Não há
+-- cronômetro nem digitação. Ver src/lib/health.ts para o que é aceito:
+--   * caminhada ou corrida que o próprio celular percebe, sem relógio;
+--   * treino de relógio, anel ou cinta, com batimentos medidos durante o treino.
+--
+-- LIMITE CONHECIDO: quem envia é o app no celular da pessoa, então alguém com
+-- conhecimento técnico ainda pode forjar o envio. Antes de haver prêmio, exigir
+-- App Attest (iOS) / Play Integrity (Android) e conferir os primeiros colocados.
 -- =========================================================
 
 create table rank_regions (
@@ -37,21 +41,19 @@ create table rank_participants (
   consent_at timestamptz not null default now()
 );
 
-create table rank_sessions (
+create table rank_activities (
   id uuid primary key default uuid_generate_v4(),
   profile_id uuid not null references rank_participants(profile_id) on delete cascade,
-  region_id smallint not null references rank_regions(id), -- região no momento do treino
+  region_id smallint not null references rank_regions(id), -- região no momento do envio
   kind text not null check (kind in ('musculacao', 'aerobico')),
-  workout_id uuid references workouts(id) on delete set null,
-  day_key text,
-  started_at timestamptz not null default now(),
-  ended_at timestamptz
+  started_at timestamptz not null,
+  ended_at timestamptz not null check (ended_at > started_at),
+  -- A mesma atividade só vale uma vez, inclusive entre contas: impede usar um
+  -- celular ou relógio para pontuar em vários cadastros.
+  unique (started_at, ended_at, kind)
 );
 
-create index idx_rank_sessions_started_at on rank_sessions(started_at) where ended_at is not null;
-create index idx_rank_sessions_profile_id on rank_sessions(profile_id);
--- Um treino por vez: impede somar minutos em paralelo.
-create unique index uniq_rank_open_session on rank_sessions(profile_id) where ended_at is null;
+create index idx_rank_activities_profile_id on rank_activities(profile_id, started_at);
 
 create table rank_medals (
   id uuid primary key default uuid_generate_v4(),
@@ -79,21 +81,21 @@ create table rank_prize_entries (
 
 alter table rank_regions enable row level security;
 alter table rank_participants enable row level security;
-alter table rank_sessions enable row level security;
+alter table rank_activities enable row level security;
 alter table rank_medals enable row level security;
 alter table rank_closed_seasons enable row level security;
 alter table rank_prize_entries enable row level security;
 
 create policy "rank_regions_select" on rank_regions for select to authenticated using (true);
 create policy "rank_participants_select_own" on rank_participants for select using (profile_id = auth.uid());
-create policy "rank_sessions_select_own" on rank_sessions for select using (profile_id = auth.uid());
+create policy "rank_activities_select_own" on rank_activities for select using (profile_id = auth.uid());
 create policy "rank_medals_select_own" on rank_medals for select using (profile_id = auth.uid());
 -- rank_closed_seasons e rank_prize_entries: sem policy, só service role.
 
 -- O Supabase concede tudo a anon/authenticated por padrão; aqui fica só leitura.
-revoke all on rank_regions, rank_participants, rank_sessions, rank_medals,
+revoke all on rank_regions, rank_participants, rank_activities, rank_medals,
   rank_closed_seasons, rank_prize_entries from anon, authenticated;
-grant select on rank_regions, rank_participants, rank_sessions, rank_medals to authenticated;
+grant select on rank_regions, rank_participants, rank_activities, rank_medals to authenticated;
 
 -- ---------- PARTICIPAÇÃO ----------
 create or replace function rank_join(p_region_id smallint, p_display_name text)
@@ -110,7 +112,7 @@ begin
 
   -- Trocar de região no meio do mês deixaria a pessoa escolher onde é mais fácil ganhar.
   if v_current is distinct from p_region_id and exists (
-    select 1 from rank_sessions
+    select 1 from rank_activities
     where profile_id = auth.uid()
       and started_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
   ) then
@@ -124,86 +126,79 @@ begin
 end;
 $$ language plpgsql security definer set search_path = public;
 
--- Sair apaga treinos do rank e medalhas (a exclusão cascateia).
+-- Sair apaga atividades do rank e medalhas (a exclusão cascateia).
 create or replace function rank_leave()
 returns void as $$
   delete from rank_participants where profile_id = auth.uid();
 $$ language sql security definer set search_path = public;
 
--- ---------- CRONÔMETRO ----------
--- Devolve o início medido pelo banco, ou null se a pessoa não participa do rank.
--- Retoma o mesmo treino se a página foi recarregada. Um aeróbico em andamento é
--- concluído (a pessoa emendou a musculação); uma ficha não concluída é descartada,
--- assim como qualquer treino aberto há mais de 3 h, porque foi esquecido.
-create or replace function rank_start(p_kind text, p_workout_id uuid default null, p_day_key text default null)
-returns timestamptz as $$
+-- ---------- ENVIO DO APP DE SAÚDE ----------
+-- p_items: [{ "kind", "start", "end" }]. Devolve quantas atividades novas entraram.
+-- Reenviar é seguro: repetidas são ignoradas, e a pontuação une horários sobrepostos.
+create or replace function rank_sync(p_items jsonb)
+returns integer as $$
 declare
-  v_region smallint;
-  v_started timestamptz;
+  v_me rank_participants;
+  v_count integer;
 begin
-  select region_id into v_region from rank_participants where profile_id = auth.uid() for update;
-  if v_region is null then return null; end if;
-
-  if p_workout_id is not null and not exists (
-    select 1 from workouts w where w.id = p_workout_id and is_owner_of_student(w.student_id)
-  ) then
-    raise exception 'NOT_AUTHORIZED: este treino não é seu';
+  select * into v_me from rank_participants where profile_id = auth.uid() for update;
+  if v_me.profile_id is null then return 0; end if;
+  if jsonb_array_length(p_items) > 500 then
+    raise exception 'TOO_MANY_ITEMS: envie até 500 atividades por vez';
   end if;
 
-  select started_at into v_started from rank_sessions
-  where profile_id = auth.uid() and ended_at is null and kind = p_kind
-    and workout_id is not distinct from p_workout_id and day_key is not distinct from p_day_key
-    and started_at > now() - interval '3 hours';
-  if v_started is not null then return v_started; end if;
+  insert into rank_activities (profile_id, region_id, kind, started_at, ended_at)
+  select v_me.profile_id, v_me.region_id, i.kind, i.start, i."end"
+  from jsonb_to_recordset(p_items) as i(kind text, start timestamptz, "end" timestamptz)
+  where i.kind in ('musculacao', 'aerobico')
+    and i."end" > i.start
+    and i."end" <= i.start + interval '6 hours'
+    and i."end" <= now()
+    and i.start >= now() - interval '8 days'
+    and i.start >= v_me.consent_at -- nada de antes de entrar no rank
+    and not exists (
+      select 1 from rank_closed_seasons c
+      where c.season = date_trunc('month', i.start at time zone 'America/Sao_Paulo')::date
+    )
+    -- caminhada ainda crescendo tem fim diferente a cada envio; o início denuncia a cópia
+    and not exists (
+      select 1 from rank_activities o
+      where o.started_at = i.start and o.kind = i.kind and o.profile_id <> v_me.profile_id
+    )
+  on conflict do nothing;
 
-  update rank_sessions set ended_at = now()
-  where profile_id = auth.uid() and ended_at is null and kind = 'aerobico' and p_kind <> 'aerobico'
-    and started_at > now() - interval '3 hours';
-  delete from rank_sessions where profile_id = auth.uid() and ended_at is null;
-  insert into rank_sessions (profile_id, region_id, kind, workout_id, day_key)
-  values (auth.uid(), v_region, p_kind, p_workout_id, p_day_key)
-  returning started_at into v_started;
-  return v_started;
+  get diagnostics v_count = row_count;
+  return v_count;
 end;
 $$ language plpgsql security definer set search_path = public;
-
--- Devolve os minutos registrados, ou null se não havia treino válido em aberto.
-create or replace function rank_finish(p_kind text)
-returns integer as $$
-declare v_minutes integer;
-begin
-  delete from rank_sessions
-  where profile_id = auth.uid() and ended_at is null and started_at <= now() - interval '3 hours';
-
-  update rank_sessions set ended_at = now()
-  where profile_id = auth.uid() and ended_at is null and kind = p_kind
-  returning floor(extract(epoch from ended_at - started_at) / 60)::integer into v_minutes;
-  return v_minutes;
-end;
-$$ language plpgsql security definer set search_path = public;
-
-create or replace function rank_cancel()
-returns void as $$
-  delete from rank_sessions where profile_id = auth.uid() and ended_at is null;
-$$ language sql security definer set search_path = public;
 
 -- ---------- PONTUAÇÃO (interna) ----------
+create or replace function rank_minutes(p_periods tstzmultirange)
+returns integer as $$
+  select coalesce(floor(sum(extract(epoch from upper(r) - lower(r))) / 60), 0)::integer
+  from unnest(p_periods) r;
+$$ language sql immutable set search_path = public;
+
 create or replace function rank_scores(p_season date)
 returns table (
   profile_id uuid, region_id smallint, points integer, active_days integer,
   minutes integer, aerobic_minutes integer, strength_minutes integer
 ) as $$
-  with daily as (
-    select
-      s.profile_id, s.region_id,
-      (s.started_at at time zone 'America/Sao_Paulo')::date as day,
-      floor(sum(extract(epoch from s.ended_at - s.started_at)) / 60)::integer as total,
-      floor(coalesce(sum(extract(epoch from s.ended_at - s.started_at)) filter (where s.kind = 'aerobico'), 0) / 60)::integer as aerobic,
-      floor(coalesce(sum(extract(epoch from s.ended_at - s.started_at)) filter (where s.kind = 'musculacao'), 0) / 60)::integer as strength
-    from rank_sessions s
-    where s.ended_at is not null
-      and s.started_at >= date_trunc('month', p_season::timestamp) at time zone 'America/Sao_Paulo'
-      and s.started_at < (date_trunc('month', p_season::timestamp) + interval '1 month') at time zone 'America/Sao_Paulo'
+  -- range_agg une horários sobrepostos: relógio e celular registrando a mesma
+  -- corrida contam uma vez só.
+  with activity as (
+    select a.profile_id, a.region_id, a.kind,
+      (a.started_at at time zone 'America/Sao_Paulo')::date as day,
+      tstzrange(a.started_at, a.ended_at) as period
+    from rank_activities a
+    where a.started_at >= date_trunc('month', p_season::timestamp) at time zone 'America/Sao_Paulo'
+      and a.started_at < (date_trunc('month', p_season::timestamp) + interval '1 month') at time zone 'America/Sao_Paulo'
+  ), daily as (
+    select profile_id, region_id, day,
+      rank_minutes(range_agg(period)) as total,
+      rank_minutes(range_agg(period) filter (where kind = 'aerobico')) as aerobic,
+      rank_minutes(range_agg(period) filter (where kind = 'musculacao')) as strength
+    from activity
     group by 1, 2, 3
   ), scored as (
     select d.*, 40 + least(d.total, 60) as day_points,
@@ -253,18 +248,27 @@ $$ language sql security definer stable set search_path = public;
 
 -- Rank de pessoas: DF inteiro (p_region_id null) ou uma região. Devolve os 50
 -- primeiros e a própria pessoa. Nunca devolve id, nome real ou e-mail.
+-- in_prize marca quem pagou a taxa do mês; p_prize_only refaz as posições só entre eles.
 -- Em região com menos de 5 participantes, a pessoa só vê a própria linha.
-create or replace function rank_leaderboard(p_season date, p_region_id smallint default null)
+create or replace function rank_leaderboard(
+  p_season date, p_region_id smallint default null, p_prize_only boolean default false
+)
 returns table (
-  display_name text, points integer, active_days integer, minutes integer, place integer, is_me boolean
+  display_name text, points integer, active_days integer, minutes integer, place integer, is_me boolean, in_prize boolean
 ) as $$
-  with board as (
-    select s.*, (rank() over (order by s.points desc, s.active_days desc, s.minutes desc))::integer as pos,
-      count(*) over () as total
+  with entries as (
+    select s.*, e.profile_id is not null as in_prize
     from rank_scores(p_season) s
+    left join rank_prize_entries e
+      on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
     where p_region_id is null or s.region_id = p_region_id
+  ), board as (
+    select x.*, (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
+      (select count(*) from entries) as total
+    from entries x
+    where not p_prize_only or x.in_prize
   )
-  select p.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid()
+  select p.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize
   from board b
   join rank_participants p on p.profile_id = b.profile_id
   where auth.uid() is not null
@@ -327,14 +331,14 @@ $$ language sql security definer stable set search_path = public;
 
 -- Postgres e Supabase liberam EXECUTE para todos por padrão: fecha tudo e abre só o necessário.
 revoke all on function
-  rank_join(smallint, text), rank_leave(), rank_start(text, uuid, text), rank_finish(text), rank_cancel(),
-  rank_scores(date), rank_region_scores(date), rank_region_board(date), rank_leaderboard(date, smallint),
+  rank_join(smallint, text), rank_leave(), rank_sync(jsonb),
+  rank_minutes(tstzmultirange), rank_scores(date), rank_region_scores(date), rank_region_board(date), rank_leaderboard(date, smallint, boolean),
   rank_close_season(date), rank_prize_standings(date)
 from public, anon, authenticated;
 
 grant execute on function
-  rank_join(smallint, text), rank_leave(), rank_start(text, uuid, text), rank_finish(text), rank_cancel(),
-  rank_region_board(date), rank_leaderboard(date, smallint)
+  rank_join(smallint, text), rank_leave(), rank_sync(jsonb),
+  rank_region_board(date), rank_leaderboard(date, smallint, boolean)
 to authenticated;
 
 grant execute on function rank_close_season(date), rank_prize_standings(date) to service_role;

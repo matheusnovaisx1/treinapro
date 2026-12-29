@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/fechar-rank",
-      "schedule": "0 7 1 * *"
+      "schedule": "0 7 3 * *"
     }
   ]
 }

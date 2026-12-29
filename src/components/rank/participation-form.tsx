@@ -42,7 +42,7 @@ export function ParticipationForm({
       );
       return;
     }
-    toast.success(current ? 'Dados do rank atualizados.' : 'Você está no rank! Seu próximo treino já vale pontos.');
+    toast.success(current ? 'Dados do rank atualizados.' : 'Você está no rank! Agora ligue o app Saúde para somar pontos.');
     router.refresh();
   }
 
@@ -105,8 +105,9 @@ export function ParticipationForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
           />
           <span>
-            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino para outros usuários. O app não usa
-            GPS, e posso sair quando quiser.
+            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino para outros usuários. Se eu ligar o
+            app Saúde, o TreinaPro recebe o tipo, o início e o fim dos meus treinos. O app não usa GPS, e posso sair
+            quando quiser.
           </span>
         </label>
       )}

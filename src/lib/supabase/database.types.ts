@@ -341,16 +341,14 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
-      rank_sessions: {
+      rank_activities: {
         Row: {
           id: string;
           profile_id: string;
           region_id: number;
           kind: 'musculacao' | 'aerobico';
-          workout_id: string | null;
-          day_key: string | null;
           started_at: string;
-          ended_at: string | null;
+          ended_at: string;
         };
         Insert: never;
         Update: never;
@@ -422,9 +420,7 @@ export type Database = {
       };
       rank_join: { Args: { p_region_id: number; p_display_name: string }; Returns: undefined };
       rank_leave: { Args: Record<string, never>; Returns: undefined };
-      rank_start: { Args: { p_kind: string; p_workout_id?: string; p_day_key?: string }; Returns: string | null };
-      rank_finish: { Args: { p_kind: string }; Returns: number | null };
-      rank_cancel: { Args: Record<string, never>; Returns: undefined };
+      rank_sync: { Args: { p_items: unknown }; Returns: number };
       rank_region_board: {
         Args: { p_season: string };
         Returns: {
@@ -436,7 +432,7 @@ export type Database = {
         }[];
       };
       rank_leaderboard: {
-        Args: { p_season: string; p_region_id?: number };
+        Args: { p_season: string; p_region_id?: number; p_prize_only?: boolean };
         Returns: {
           display_name: string;
           points: number;
@@ -444,6 +440,7 @@ export type Database = {
           minutes: number;
           place: number;
           is_me: boolean;
+          in_prize: boolean;
         }[];
       };
       rank_close_season: { Args: { p_season: string }; Returns: number };
