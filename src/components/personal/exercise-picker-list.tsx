@@ -34,7 +34,7 @@ export function ExercisePickerList({
               selected && 'border-accent bg-accent/10',
             )}
           >
-            <ExerciseThumb category={ex.category} videoUrl={ex.video_url} className="h-12 w-12" />
+            <ExerciseThumb name={ex.name} category={ex.category} videoUrl={ex.video_url} className="h-12 w-12" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium leading-tight">{ex.name}</span>
               <span className="block truncate text-xs text-muted-foreground">
