@@ -29,6 +29,8 @@ async function syncNow(): Promise<number> {
   if (!items.length) return 0;
   const { data, error } = await createClient().rpc('rank_sync', { p_items: items.slice(-500) });
   if (error) throw error;
+  // Avisa os amigos que esta pessoa acabou de passar. Se falhar, o aviso ainda aparece no app deles.
+  if (data) fetch('/api/rank/avisos', { method: 'POST', keepalive: true }).catch(() => {});
   return data ?? 0;
 }
 

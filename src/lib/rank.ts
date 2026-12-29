@@ -35,6 +35,30 @@ export type RankRow = {
   in_prize: boolean; // pagou a taxa do mês
 };
 
+export type DuelRow = {
+  duel: number;
+  side_1: number[]; // ids de região
+  side_2: number[];
+  score_1: number | null; // nulo até 5 pessoas pontuarem em cada lado
+  score_2: number | null;
+  winner: 0 | 1 | 2 | null; // 0 = empate
+  closed: boolean;
+  my_side: 1 | 2 | null;
+};
+
+/** Nome de um lado do duelo: a região, ou o time quando várias jogam juntas. */
+export function duelSide(duel: DuelRow, side: 1 | 2, names: Map<number, string>): string {
+  const ids = side === 1 ? duel.side_1 : duel.side_2;
+  if (ids.length === 1) return names.get(ids[0]) ?? 'Região';
+  return side === 1 ? 'Time Fogo' : 'Time Raio';
+}
+
+/** Dias que faltam para a semana (seg a dom) acabar, contando hoje, no fuso de Brasília. */
+export function daysLeftInWeek(now = new Date()): number {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  return 7 - ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7);
+}
+
 export type Friend = { id: string; display_name: string; status: FriendStatus };
 
 /** Cookie que guarda o convite de amigo enquanto a pessoa cria a conta ou entra. */

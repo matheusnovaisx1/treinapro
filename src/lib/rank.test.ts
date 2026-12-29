@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -61,6 +61,20 @@ describe('nextRival', () => {
   it('não responde para quem lidera ou não participa', () => {
     expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
     expect(nextRival([row(1, 300)])).toBeNull();
+  });
+});
+
+describe('duelo da semana', () => {
+  it('conta os dias até domingo no fuso de Brasília', () => {
+    expect(daysLeftInWeek(new Date('2026-12-28T12:00:00Z'))).toBe(7); // segunda
+    expect(daysLeftInWeek(new Date('2027-01-03T12:00:00Z'))).toBe(1); // domingo
+    expect(daysLeftInWeek(new Date('2027-01-04T02:00:00Z'))).toBe(1); // ainda domingo em Brasília
+  });
+
+  it('usa o nome da região ou o do time', () => {
+    const duel = { duel: 0, side_1: [9], side_2: [1, 2], score_1: null, score_2: null, winner: null, closed: false, my_side: null };
+    const names = new Map([[9, 'Ceilândia']]);
+    expect([duelSide(duel, 1, names), duelSide(duel, 2, names)]).toEqual(['Ceilândia', 'Time Raio']);
   });
 });
 
