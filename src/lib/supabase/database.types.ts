@@ -338,6 +338,8 @@ export type Database = {
           display_name: string;
           consent_at: string;
           health_consent_at: string | null;
+          friend_alerts: boolean;
+          alert_pushed_at: string | null;
         };
         Insert: never;
         Update: never;
@@ -482,6 +484,25 @@ export type Database = {
           in_prize: boolean;
         }[];
       };
+      // Duelo semanal e aviso de amigo (ver migration 020)
+      rank_duel_board: {
+        Args: { p_last?: boolean };
+        Returns: {
+          duel: number;
+          side_1: number[];
+          side_2: number[];
+          score_1: number | null;
+          score_2: number | null;
+          winner: 0 | 1 | 2 | null;
+          closed: boolean;
+          my_side: 1 | 2 | null;
+        }[];
+      };
+      rank_duel_me: { Args: Record<string, never>; Returns: { points: number; wins: number; duels: number }[] };
+      rank_alerts: { Args: Record<string, never>; Returns: { display_name: string; gap: number }[] };
+      rank_alerts_seen: { Args: Record<string, never>; Returns: undefined };
+      rank_set_friend_alerts: { Args: { p_on: boolean }; Returns: undefined };
+      rank_claim_alert_pushes: { Args: { p_actor: string }; Returns: { recipient_id: string; actor_name: string }[] };
       rank_close_season: { Args: { p_season: string }; Returns: number };
     };
     Enums: Record<string, never>;

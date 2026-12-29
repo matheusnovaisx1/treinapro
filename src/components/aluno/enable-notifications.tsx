@@ -79,7 +79,7 @@ export function EnableNotifications() {
           <p className="text-sm text-muted-foreground">
             {state === 'denied'
               ? 'Notificações bloqueadas. Libere nas configurações do navegador para receber lembretes.'
-              : 'Receba um lembrete do treino do dia e avisos dos desafios.'}
+              : 'Receba o lembrete do treino do dia, avisos dos desafios e de quando um amigo passar você no rank.'}
           </p>
         </div>
         {state !== 'denied' && (

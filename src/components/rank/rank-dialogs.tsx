@@ -88,6 +88,10 @@ export function RulesDialog() {
           </li>
           <li>Com relógio ou anel, valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
           <li>Treino digitado à mão ou só com cronômetro não vale.</li>
+          <li>
+            No duelo da semana, vence o lado com a maior média de pontos por inscrito, de segunda a domingo. O resultado fecha na
+            quarta-feira, para dar tempo de todos enviarem os treinos.
+          </li>
           {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
         </ul>
       </DialogContent>

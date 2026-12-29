@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { shareLink } from '@/components/rank/share-link';
 import { createClient } from '@/lib/supabase/client';
 import { FRIEND_COOKIE, formatPoints, type Friend, type RankRow } from '@/lib/rank';
@@ -88,10 +89,22 @@ export function NoFriendsYet() {
   );
 }
 
-export function ManageFriendsDialog({ friends }: { friends: Friend[] }) {
+export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; alertsOn: boolean }) {
   const router = useRouter();
   const { busy, run } = useFriendAction();
   const [renewing, setRenewing] = useState(false);
+  const [alerts, setAlerts] = useState(alertsOn);
+
+  async function toggleAlerts(on: boolean) {
+    setAlerts(on);
+    const { error } = await createClient().rpc('rank_set_friend_alerts', { p_on: on });
+    if (error) {
+      setAlerts(!on);
+      toast.error('Não foi possível mudar os avisos. Tente de novo.');
+      return;
+    }
+    router.refresh();
+  }
 
   async function renew() {
     setRenewing(true);
@@ -138,6 +151,13 @@ export function ManageFriendsDialog({ friends }: { friends: Friend[] }) {
             ))}
           </ul>
         )}
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border p-4">
+          <span>
+            <span className="block font-bold">Avisar quando um amigo me passar</span>
+            <span className="block text-sm text-muted-foreground">No máximo um aviso por dia no celular, nunca à noite.</span>
+          </span>
+          <Switch checked={alerts} onCheckedChange={toggleAlerts} />
+        </label>
         <div className="space-y-2 rounded-md bg-muted p-4">
           <p className="text-sm text-muted-foreground">
             Seu link caiu em mãos erradas? Troque por um novo. Seus amigos atuais continuam.

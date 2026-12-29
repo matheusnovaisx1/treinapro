@@ -7,6 +7,7 @@ import { AchievementShelf } from '@/components/aluno/achievement-shelf';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
+import { OvertakenCard } from '@/components/rank/overtaken-card';
 import { RankHomeCard } from '@/components/rank/rank-home-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -134,9 +135,10 @@ export default async function AlunoDashboardPage() {
   const upNext = nextAchievement(streak, totalWorkouts ?? 0, recordsCount);
 
   // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
-  const [{ data: rankRows }, { data: rankMe }] = await Promise.all([
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }] = await Promise.all([
     supabase.rpc('rank_board', { p_season: season(), p_limit: 3 }),
     supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+    supabase.rpc('rank_alerts'),
   ]);
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
   // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
@@ -162,6 +164,8 @@ export default async function AlunoDashboardPage() {
           </p>
         )}
       </header>
+
+      <OvertakenCard alerts={rankAlerts ?? []} />
 
       {rankFirst && rankCard}
 
