@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dayPoints, heatLevel, REGION_TILES, season, seasonLabel } from './rank';
+import { DF_MAP } from './df-map';
+import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, nextRival, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -36,10 +37,38 @@ describe('heatLevel', () => {
   });
 });
 
-describe('REGION_TILES', () => {
-  it('tem as 35 regiões, cada uma em um lugar próprio', () => {
-    const tiles = Object.values(REGION_TILES);
-    expect(Object.keys(REGION_TILES).map(Number).sort((a, b) => a - b)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
-    expect(new Set(tiles.map((t) => `${t.row}-${t.col}`)).size).toBe(35);
+describe('daysLeftInSeason', () => {
+  it('conta hoje e usa o fuso de Brasília', () => {
+    expect(daysLeftInSeason(new Date('2026-12-29T15:00:00Z'))).toBe(3);
+    // 1h UTC do dia 1º ainda é 31 de dezembro em Brasília
+    expect(daysLeftInSeason(new Date('2027-01-01T01:00:00Z'))).toBe(1);
+  });
+});
+
+describe('nextRival', () => {
+  const row = (place: number, points: number, is_me = false): RankRow => ({
+    display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+  });
+
+  it('dá quantos pontos faltam para passar quem está logo acima', () => {
+    expect(nextRival([row(1, 300), row(2, 200), row(3, 150, true)])).toEqual({ name: 'P2', gap: 51 });
+  });
+
+  it('não responde para quem lidera, não participa ou está longe da lista', () => {
+    expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
+    expect(nextRival([row(1, 300)])).toBeNull();
+    expect(nextRival([row(1, 300), row(80, 10, true)])).toBeNull();
+  });
+});
+
+describe('DF_MAP', () => {
+  it('tem as 35 regiões', () => {
+    expect(Object.keys(DF_MAP).map(Number)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
+  });
+});
+
+describe('formatPoints', () => {
+  it('separa os milhares', () => {
+    expect([0, 950, 1318, 12000].map(formatPoints)).toEqual(['0', '950', '1.318', '12.000']);
   });
 });

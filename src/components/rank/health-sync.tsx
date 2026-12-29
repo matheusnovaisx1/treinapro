@@ -112,21 +112,19 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   if (state === 'unsupported') {
     return (
       <p className="text-sm text-muted-foreground">
-        Os pontos vêm do app Saúde do iPhone. Abra o TreinaPro pelo aplicativo no iPhone para ligar.
+        Os pontos vêm do app Saúde do iPhone. Para ligar, abra a versão mais recente do aplicativo TreinaPro no iPhone.
       </p>
     );
   }
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="flex items-center gap-2 font-medium">
+        <p className="flex items-center gap-2 font-bold">
           <HeartPulse className="h-4 w-4 text-accent" /> App Saúde {state === 'on' && 'ligado'}
         </p>
-        <p className="text-sm text-muted-foreground">
-          {state === 'on' ? 'Seus treinos entram sozinhos quando você abre o app.' : 'Ligue para somar pontos automaticamente.'}
-        </p>
+        {state === 'off' && <p className="text-sm text-muted-foreground">Ligue para somar pontos automaticamente.</p>}
         {state === 'on' && (
-          <button type="button" onClick={disconnect} disabled={busy} className="mt-1 text-sm text-muted-foreground underline">
+          <button type="button" onClick={disconnect} disabled={busy} className="py-1 text-sm text-muted-foreground underline">
             Desligar
           </button>
         )}

@@ -16,10 +16,12 @@ export function ParticipationForm({
   regions,
   current,
   suggestedName,
+  onSaved,
 }: {
   regions: Region[];
   current: { region_id: number; display_name: string } | null;
   suggestedName: string;
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -43,6 +45,7 @@ export function ParticipationForm({
       return;
     }
     toast.success(current ? 'Dados do rank atualizados.' : 'Você está no rank! Agora ligue o app Saúde para somar pontos.');
+    onSaved?.();
     router.refresh();
   }
 
@@ -55,6 +58,7 @@ export function ParticipationForm({
       return;
     }
     setLeaveOpen(false);
+    onSaved?.();
     toast.success('Você saiu do rank e seus pontos foram apagados.');
     router.refresh();
   }

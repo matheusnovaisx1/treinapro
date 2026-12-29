@@ -1,15 +1,13 @@
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
+import { DumbbellMascot } from '@/components/ui/mascot';
 import { HealthConnect } from '@/components/rank/health-sync';
 import { RegionHeatMap } from '@/components/rank/heat-map';
-import { ParticipationForm } from '@/components/rank/participation-form';
+import { MedalGrid } from '@/components/rank/medal-grid';
+import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
 import { RankList } from '@/components/rank/rank-list';
-import { medal } from '@/lib/challenges';
-import { MIN_WALK_MINUTES } from '@/lib/health';
-import { MEDALS, PRIZE_ENABLED, RANK_RULES, season, seasonLabel, type RankRow, type RegionRow } from '@/lib/rank';
-import type { MedalKind } from '@/lib/supabase/database.types';
+import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
+import { daysLeftInSeason, formatPoints, nextRival, RANK_RULES, season, seasonLabel, type RankRow, type RegionRow } from '@/lib/rank';
 import { cn } from '@/lib/utils';
 
 export default async function RankPage({ searchParams }: { searchParams: { mes?: string } }) {
@@ -49,205 +47,200 @@ export default async function RankPage({ searchParams }: { searchParams: { mes?:
   const regionRows = (board ?? []) as RegionRow[];
   const ranked = regionRows.filter((r) => r.score !== null);
   const myRegion = regions.find((r) => r.id === me?.region_id);
+  const myRegionRow = ranked.find((r) => r.region_id === me?.region_id);
   const topRegions = ranked.filter((r, i) => i < 5 || r.region_id === me?.region_id);
   const mine = (df ?? []).find((r) => r.is_me);
+  const mineLocal = (local ?? []).find((r) => r.is_me);
+  const rival = isPast ? null : nextRival(df ?? []);
+  const daysLeft = daysLeftInSeason();
+
+  let message: string | null = null;
+  if (!mine) {
+    message = isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;
+  } else if (mine.place === 1) {
+    message = isPast ? 'Você fechou o mês na liderança!' : 'Você está na liderança. Segura essa coroa!';
+  } else if (rival) {
+    message = `${pointsLeft(rival.gap)} para passar ${rival.name}.`;
+  } else if (!isPast && mine.place > 50 && df![49]) {
+    message = `${pointsLeft(df![49].points - mine.points + 1)} para o top 50.`;
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Rank do DF</h1>
-        <p className="text-sm text-muted-foreground">
-          {me ? 'Treine, some pontos e leve sua região ao topo.' : 'Entre de graça e treine pela sua região.'}
-        </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-3xl font-extrabold">Rank do DF</h1>
+        <RulesDialog />
       </div>
 
       {me ? (
-        <Card>
-          <CardContent className="space-y-4 p-5">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  {me.display_name} · {myRegion?.name}
-                </p>
-                <p className="font-display text-3xl font-bold tabular-nums">
-                  {mine?.points ?? 0} <span className="text-base font-semibold text-muted-foreground">pontos</span>
-                </p>
-              </div>
-              <p className="text-right text-sm text-muted-foreground">
-                {mine ? `${mine.place}º lugar no DF` : isPast ? 'Sem pontos neste mês' : 'Some 20 min no dia para pontuar'}
+        <section className="rounded-lg bg-accent p-5 text-accent-foreground" aria-label="Seu placar">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-bold">
+                {me.display_name} · {myRegion?.name}
+              </p>
+              <p className="font-display text-6xl font-extrabold leading-tight tabular-nums">
+                {formatPoints(mine?.points ?? 0)}
+                <span className="ml-2 text-xl">pontos</span>
               </p>
             </div>
-            {!isPast && (
-              <div className="border-t pt-4">
-                <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Participar do rank</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ParticipationForm regions={regions} current={null} suggestedName={profile?.full_name?.split(' ')[0] ?? ''} />
-          </CardContent>
-        </Card>
-      )}
+            <EditDialog regions={regions} current={me} />
+          </div>
 
-      <nav className="flex gap-2 text-sm" aria-label="Mês do rank">
-        {[
-          { href: '/aluno/rank', label: 'Este mês', active: !isPast },
-          { href: '/aluno/rank?mes=anterior', label: 'Mês passado', active: isPast },
-        ].map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={l.active ? 'page' : undefined}
-            className={cn(
-              'rounded-full border px-4 py-2 font-medium',
-              l.active ? 'border-accent text-accent' : 'text-muted-foreground'
-            )}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Mapa de calor · {seasonLabel(current)}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <RegionHeatMap key={current} regions={regionRows} myRegionId={me?.region_id ?? null} />
-          <RegionList rows={topRegions} myRegionId={me?.region_id} />
-          {ranked.length > topRegions.length && (
-            <details>
-              <summary className="cursor-pointer text-sm font-medium text-accent">Ver as {ranked.length} regiões</summary>
-              <RegionList rows={ranked} myRegionId={me?.region_id} />
-            </details>
-          )}
-          <p className="text-xs text-muted-foreground">
-            A nota é a média de pontos por participante, com um ajuste para que regiões com pouca gente não levem vantagem.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Quem está na frente</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="df">
-            <TabsList>
-              <TabsTrigger value="df">Distrito Federal</TabsTrigger>
-              {myRegion && <TabsTrigger value="regiao">{myRegion.name}</TabsTrigger>}
-              {!!prize?.length && <TabsTrigger value="premio">Prêmio</TabsTrigger>}
-            </TabsList>
-            <TabsContent value="df" className="pt-3">
-              <RankList rows={(df ?? []) as RankRow[]} emptyText="Ninguém pontuou neste mês. Que tal ser a primeira pessoa?" />
-            </TabsContent>
-            {myRegion && (
-              <TabsContent value="regiao" className="space-y-3 pt-3">
-                <RankList rows={(local ?? []) as RankRow[]} emptyText="Você ainda não pontuou neste mês." />
-                {ranked.every((r) => r.region_id !== myRegion.id) && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    A lista da região abre quando {RANK_RULES.minRegionParticipants} pessoas pontuarem. Chame a galera!
-                  </p>
-                )}
-              </TabsContent>
-            )}
-            {!!prize?.length && (
-              <TabsContent value="premio" className="space-y-3 pt-3">
-                <p className="text-sm text-muted-foreground">Só quem se inscreveu para concorrer ao prêmio deste mês.</p>
-                <RankList rows={prize as RankRow[]} emptyText="" />
-              </TabsContent>
-            )}
-          </Tabs>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Medalhas</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!!medals?.length && (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {medals.map((m) => {
-                const info = MEDALS[m.kind as MedalKind];
-                return (
-                  <li key={m.id} className="flex items-center gap-3 rounded-lg border border-gold/40 bg-gold/10 p-3">
-                    <span className="text-2xl">{info.podium ? medal(m.place) : info.emoji}</span>
-                    <span>
-                      <span className="block text-sm font-semibold">{info.label}</span>
-                      <span className="text-xs text-muted-foreground">{seasonLabel(m.season)}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div>
-            <p className="mb-2 text-sm text-muted-foreground">Em disputa todo mês, entregues no dia 3 do mês seguinte:</p>
-            <ul className="space-y-2.5">
-              {Object.values(MEDALS).map((m) => (
-                <li key={m.label} className="flex items-center gap-3 text-sm">
-                  <span className="w-7 shrink-0 text-center text-xl">{m.emoji}</span>
-                  <span>
-                    <span className="block font-medium">{m.label}</span>
-                    <span className="text-xs text-muted-foreground">{m.how}</span>
-                  </span>
-                </li>
+          {mine && (
+            <dl className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+              {[
+                { label: 'no DF', value: `${mine.place}º` },
+                { label: 'região', value: mineLocal && myRegionRow ? `${mineLocal.place}º` : '–' },
+                { label: mine.active_days === 1 ? 'dia' : 'dias', value: mine.active_days },
+                { label: 'minutos', value: formatPoints(mine.minutes) },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex flex-col items-center rounded-md bg-black/10 px-1 py-2">
+                  <dt className="order-last text-xs font-bold">{label}</dt>
+                  <dd className="font-display text-xl font-extrabold leading-tight tabular-nums">{value}</dd>
+                </div>
               ))}
-            </ul>
-          </div>
-        </CardContent>
-      </Card>
+            </dl>
+          )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Como funciona a pontuação</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-            <li>
-              Treinou pelo menos {RANK_RULES.minMinutes} minutos no dia: {RANK_RULES.dayPoints} pontos, mais 1 ponto por minuto.
-            </li>
-            <li>Contam até {RANK_RULES.maxMinutes} minutos por dia, então o máximo é 100 pontos.</li>
-            <li>Valem os {RANK_RULES.bestDaysPerWeek} melhores dias da semana. Descansar não tira você da disputa.</li>
-            <li>
-              Sem relógio: o iPhone percebe sozinho caminhadas e corridas de {MIN_WALK_MINUTES} minutos ou mais, em ritmo
-              rápido, com o celular junto de você.
-            </li>
-            <li>Com relógio ou anel: valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
-            <li>Treino digitado à mão ou só com cronômetro não vale.</li>
-            {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
-          </ul>
-        </CardContent>
-      </Card>
-
-      {me && (
-        <details className="rounded-xl border bg-card p-5">
-          <summary className="cursor-pointer text-sm font-medium">Editar apelido, região ou sair do rank</summary>
-          <div className="pt-4">
-            <ParticipationForm regions={regions} current={me} suggestedName="" />
+          {message && <p className="mt-3 font-bold">{message}</p>}
+        </section>
+      ) : (
+        <section className="rounded-lg bg-accent p-5 text-accent-foreground">
+          <div className="flex items-center gap-4">
+            <span className="shrink-0 rounded-full bg-card">
+              <DumbbellMascot size={76} />
+            </span>
+            <div>
+              <h2 className="font-display text-2xl font-extrabold leading-tight">Sua região precisa de você</h2>
+              <p className="mt-1 font-semibold">Treine, some pontos e ganhe medalhas todo mês. É de graça.</p>
+            </div>
           </div>
-        </details>
+          <div className="mt-4">
+            <JoinDialog regions={regions} suggestedName={profile?.full_name?.split(' ')[0] ?? ''} />
+          </div>
+        </section>
       )}
+
+      {me && !isPast && (
+        <Card>
+          <CardContent className="px-4 py-3">
+            <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <MonthSwitch isPast={isPast} />
+        <p className="text-sm text-muted-foreground">
+          {isPast
+            ? `Resultado de ${seasonLabel(current)}`
+            : daysLeft === 1
+              ? 'Último dia do mês!'
+              : `Faltam ${daysLeft} dias`}
+        </p>
+      </div>
+
+      <RankTabs
+        panels={{
+          geral: (
+            <Panel title="Quem está na frente no DF">
+              <RankList key={current} rows={(df ?? []) as RankRow[]} emptyText="Ninguém pontuou neste mês. Que tal abrir o placar?" />
+            </Panel>
+          ),
+          regiao: myRegion ? (
+            <Panel
+              title={myRegion.name}
+              subtitle={
+                myRegionRow
+                  ? `${myRegionRow.place}º lugar entre as regiões · nota ${formatPoints(Math.round(Number(myRegionRow.score)))} · ${myRegionRow.participants} pessoas`
+                  : `A lista completa abre quando ${RANK_RULES.minRegionParticipants} pessoas pontuarem.`
+              }
+            >
+              <RankList key={current} rows={(local ?? []) as RankRow[]} emptyText="Você ainda não pontuou neste mês." />
+              <InviteButton regionName={myRegion.name} />
+            </Panel>
+          ) : (
+            <Panel title="Rank da sua região">
+              <RankList rows={[]} emptyText="Entre no rank e escolha sua região para ver quem está na frente nela." />
+            </Panel>
+          ),
+          mapa: (
+            <div className="space-y-4">
+              <Panel title="Mapa de calor" subtitle={ranked[0] ? `${ranked[0].name} está na frente` : 'Nenhuma região tem nota ainda'}>
+                <RegionHeatMap key={current} regions={regionRows} myRegionId={me?.region_id ?? null} />
+              </Panel>
+              {!!ranked.length && (
+                <Panel title="Disputa das regiões">
+                  <RegionList rows={topRegions} top={Number(ranked[0].score)} myRegionId={me?.region_id} />
+                  {ranked.length > topRegions.length && (
+                    <details>
+                      <summary className="cursor-pointer py-2 text-sm font-bold">Ver as {ranked.length} regiões</summary>
+                      <RegionList rows={ranked} top={Number(ranked[0].score)} myRegionId={me?.region_id} />
+                    </details>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    A nota é a média de pontos por participante, com um ajuste para que regiões com pouca gente não levem
+                    vantagem.
+                  </p>
+                </Panel>
+              )}
+            </div>
+          ),
+          medalhas: <MedalGrid earned={medals ?? []} activeDays={isPast ? null : (mine?.active_days ?? 0)} />,
+          premio: prize?.length ? (
+            <Panel title="Na disputa do prêmio" subtitle="Só quem se inscreveu para concorrer neste mês.">
+              <RankList key={current} rows={prize as RankRow[]} emptyText="" />
+            </Panel>
+          ) : null,
+        }}
+      />
     </div>
   );
 }
 
-function RegionList({ rows, myRegionId }: { rows: RegionRow[]; myRegionId?: number }) {
+function pointsLeft(n: number) {
+  return n === 1 ? 'Falta 1 ponto' : `Faltam ${formatPoints(n)} pontos`;
+}
+
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <ol className="divide-y text-sm">
+    <Card>
+      <CardContent className="space-y-4 p-4 sm:p-6">
+        <div>
+          <h2 className="font-display text-xl font-extrabold">{title}</h2>
+          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RegionList({ rows, top, myRegionId }: { rows: RegionRow[]; top: number; myRegionId?: number }) {
+  return (
+    <ol className="space-y-3">
       {rows.map((r) => (
-        <li key={r.region_id} className="flex items-center gap-3 py-2">
-          <span className="w-8 shrink-0 text-center font-bold">{medal(r.place!) ?? `${r.place}º`}</span>
-          <span className={cn('min-w-0 flex-1 truncate', r.region_id === myRegionId && 'font-semibold text-accent')}>{r.name}</span>
-          <span className="text-muted-foreground">{r.participants} pessoas</span>
-          <span className="w-12 text-right font-semibold tabular-nums">{Math.round(Number(r.score))}</span>
+        <li key={r.region_id} className="flex items-center gap-3">
+          <span className="w-8 shrink-0 text-center font-display font-extrabold tabular-nums text-muted-foreground">{r.place}º</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate font-bold">
+                {r.name}
+                {r.region_id === myRegionId && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">sua região</span>}
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {r.participants} pessoas ·{' '}
+                <span className="font-display text-base font-extrabold tabular-nums text-foreground">{formatPoints(Math.round(Number(r.score)))}</span>
+              </span>
+            </div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div
+                className={cn('h-full rounded-full', r.place === 1 ? 'bg-gold' : 'bg-accent')}
+                style={{ width: `${top > 0 ? (Number(r.score) / top) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
         </li>
       ))}
     </ol>

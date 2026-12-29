@@ -58,48 +58,28 @@ export function heatLevel(score: number | null, scores: number[]): 1 | 2 | 3 | 4
   return Math.min(5, Math.floor(((score - min) / (max - min)) * 5) + 1) as 1 | 2 | 3 | 4 | 5;
 }
 
+/** 1318 vira "1.318". O pt-BR do Intl só separa a partir de 5 dígitos em alguns motores. */
+export function formatPoints(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+}
+
+/** Dias que faltam para o mês fechar, contando hoje, no fuso de Brasília. */
+export function daysLeftInSeason(now = new Date()): number {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
+}
+
 /**
- * Mapa esquemático do DF: um bloco por região, em posição aproximada (norte em
- * cima, oeste à esquerda). Blocos iguais deixam regiões pequenas, como Varjão e
- * Candangolândia, tão fáceis de ver e tocar quanto Planaltina.
+ * Quem está logo acima e quantos pontos faltam para passar. Só responde quando a
+ * lista traz a posição vizinha: ela vem com os 50 primeiros mais a própria pessoa.
  */
-export const REGION_TILES: Record<number, { row: number; col: number; short: string }> = {
-  4: { row: 1, col: 1, short: 'Brazl.' },
-  31: { row: 1, col: 4, short: 'Fercal' },
-  26: { row: 1, col: 5, short: 'Sob. II' },
-  34: { row: 1, col: 6, short: 'Arapo.' },
-  6: { row: 1, col: 7, short: 'Planalt.' },
-  32: { row: 2, col: 1, short: 'Sol N.' },
-  9: { row: 2, col: 2, short: 'Ceilân.' },
-  30: { row: 2, col: 3, short: 'V. Pires' },
-  25: { row: 2, col: 4, short: 'Estrut.' },
-  23: { row: 2, col: 5, short: 'Varjão' },
-  5: { row: 2, col: 6, short: 'Sobrad.' },
-  12: { row: 3, col: 1, short: 'Samam.' },
-  3: { row: 3, col: 2, short: 'Taguat.' },
-  20: { row: 3, col: 3, short: 'Á. Claras' },
-  29: { row: 3, col: 4, short: 'SIA' },
-  11: { row: 3, col: 5, short: 'Cruz.' },
-  18: { row: 3, col: 6, short: 'L. Norte' },
-  28: { row: 3, col: 7, short: 'Itapoã' },
-  15: { row: 4, col: 1, short: 'Recanto' },
-  21: { row: 4, col: 2, short: 'R. F. II' },
-  33: { row: 4, col: 3, short: 'Arniq.' },
-  10: { row: 4, col: 4, short: 'Guará' },
-  22: { row: 4, col: 5, short: 'Sudo.' },
-  1: { row: 4, col: 6, short: 'Plano P.' },
-  7: { row: 4, col: 7, short: 'Paranoá' },
-  35: { row: 5, col: 1, short: 'Á. Quente' },
-  17: { row: 5, col: 3, short: 'R. Fundo' },
-  8: { row: 5, col: 4, short: 'N. Band.' },
-  19: { row: 5, col: 5, short: 'Candan.' },
-  16: { row: 5, col: 6, short: 'L. Sul' },
-  27: { row: 5, col: 7, short: 'Jd. Bot.' },
-  2: { row: 6, col: 3, short: 'Gama' },
-  24: { row: 6, col: 4, short: 'P. Way' },
-  13: { row: 6, col: 5, short: 'S. Maria' },
-  14: { row: 6, col: 7, short: 'S. Seb.' },
-};
+export function nextRival(rows: RankRow[]): { name: string; gap: number } | null {
+  const me = rows.find((r) => r.is_me);
+  if (!me) return null;
+  const above = rows.filter((r) => r.points > me.points).at(-1);
+  if (!above || rows.filter((r) => r.place < me.place).length !== me.place - 1) return null;
+  return { name: above.display_name, gap: above.points - me.points + 1 };
+}
 
 export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: string; podium: boolean }> = {
   geral: { emoji: '🏆', label: 'Destaque do DF', how: 'Os 3 primeiros do rank geral do mês', podium: true },
