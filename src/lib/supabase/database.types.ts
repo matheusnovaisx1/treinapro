@@ -72,6 +72,7 @@ export type Database = {
           status: string;
           notes: string | null;
           created_at: string;
+          linked_at: string;
         };
         Insert: Partial<Database['public']['Tables']['students']['Row']> & { personal_id: string; profile_id: string };
         Update: Partial<Database['public']['Tables']['students']['Row']>;
@@ -389,6 +390,16 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      rank_personals: {
+        Row: {
+          profile_id: string;
+          display_name: string;
+          consent_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       rank_medals: {
         Row: {
           id: string;
@@ -540,6 +551,25 @@ export type Database = {
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };
       rank_manual_remove: { Args: { p_id: string }; Returns: undefined };
+      // Rank dos personais (ver migration 024)
+      rank_personal_join: { Args: { p_display_name: string }; Returns: undefined };
+      rank_personal_leave: { Args: Record<string, never>; Returns: undefined };
+      rank_set_personal_share: { Args: { p_on: boolean }; Returns: undefined };
+      rank_personal_board: {
+        Args: { p_season: string };
+        Returns: {
+          place: number;
+          total: number;
+          display_name: string;
+          slug: string | null;
+          score: number;
+          students: number;
+          is_mine: boolean;
+          manual: boolean;
+        }[];
+      };
+      rank_personal_progress: { Args: { p_season: string }; Returns: { students: number; joined: number; counting: number }[] };
+      rank_personal_mine: { Args: { p_season: string }; Returns: { display_name: string | null; my_days: number; counts: boolean }[] };
       rank_close_season: { Args: { p_season: string }; Returns: number };
     };
     Enums: Record<string, never>;

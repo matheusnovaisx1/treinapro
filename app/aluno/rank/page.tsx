@@ -17,6 +17,8 @@ import {
 import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
+import { PersonalBoard } from '@/components/rank/personal-board';
+import { MyPersonalCard } from '@/components/rank/my-personal-card';
 import { RankList } from '@/components/rank/rank-list';
 import { ShareCardDialog } from '@/components/rank/share-card';
 import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
@@ -49,7 +51,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
   const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
       supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts').eq('profile_id', user!.id).maybeSingle(),
@@ -69,6 +71,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         .gte('day', days[days.length - 1].value)
         .order('day', { ascending: false })
         .order('created_at', { ascending: false }),
+      supabase.rpc('rank_personal_board', { p_season: current }),
+      supabase.rpc('rank_personal_mine', { p_season: current }),
     ]);
 
   if (error || !regions?.length) {
@@ -276,6 +280,14 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             <Panel title="Rank da sua região">
               <RankList rows={[]} emptyText="Entre no rank e escolha sua região para ver quem está na frente nela." />
             </Panel>
+          ),
+          personais: (
+            <div className="space-y-4">
+              {!isPast && myPersonal?.[0] && <MyPersonalCard key={String(!!me)} joined={!!me} mine={myPersonal[0]} />}
+              <Panel title="Rank dos personais" subtitle="A média de pontos dos alunos de cada personal.">
+                <PersonalBoard rows={personals ?? []} mineLabel="seu personal" isPast={isPast} />
+              </Panel>
+            </div>
           ),
           mapa: (
             <div className="space-y-4">

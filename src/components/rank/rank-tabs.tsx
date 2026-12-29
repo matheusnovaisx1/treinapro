@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Gift, Map as MapIcon, MapPin, Medal, Trophy, Users } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Dumbbell, Gift, Map as MapIcon, MapPin, Medal, Trophy, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +10,7 @@ const TABS = [
   { value: 'geral', label: 'Geral', icon: Trophy },
   { value: 'amigos', label: 'Amigos', icon: Users },
   { value: 'regiao', label: 'Região', icon: MapPin },
+  { value: 'personais', label: 'Personais', icon: Dumbbell },
   { value: 'mapa', label: 'Mapa', icon: MapIcon },
   { value: 'medalhas', label: 'Medalhas', icon: Medal },
   { value: 'premio', label: 'Prêmio', icon: Gift },
@@ -66,6 +67,7 @@ export function RankTabs({
 }
 
 export function MonthSwitch({ isPast }: { isPast: boolean }) {
+  const pathname = usePathname();
   const tab = useSearchParams().get('aba');
   const items = [
     { label: 'Este mês', query: {}, active: !isPast },
@@ -76,7 +78,7 @@ export function MonthSwitch({ isPast }: { isPast: boolean }) {
       {items.map((i) => (
         <Link
           key={i.label}
-          href={{ pathname: '/aluno/rank', query: { ...i.query, ...(tab ? { aba: tab } : {}) } }}
+          href={{ pathname, query: { ...i.query, ...(tab ? { aba: tab } : {}) } }}
           scroll={false}
           aria-current={i.active ? 'page' : undefined}
           className={cn('rounded-full px-4 py-2 font-bold', i.active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
