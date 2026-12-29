@@ -13,8 +13,13 @@ const nunito = Nunito({ subsets: ['latin'], display: 'swap', variable: '--font-n
 const rubik = Rubik({ subsets: ['latin'], display: 'swap', variable: '--font-rubik' });
 
 export const metadata: Metadata = {
-  title: 'TreinaPro — Gestão para Personal Trainers',
-  description: 'Treinos, anamneses, avaliações e evolução dos seus alunos em um só lugar.',
+  title: 'TreinaPro: treinos e rank do DF',
+  description:
+    'Treine, some pontos e coloque sua região no topo do rank do DF. Treinos prontos e grátis. Para personal: treinos e alunos em um só lugar.',
+  // Prévia do link no WhatsApp e nas redes. Título e descrição vêm de cada página, e a imagem,
+  // de app/opengraph-image.png. Página que declarar o próprio openGraph perde essa imagem.
+  openGraph: { type: 'website', siteName: 'TreinaPro', locale: 'pt_BR' },
+  twitter: { card: 'summary_large_image' },
   applicationName: 'TreinaPro',
   appleWebApp: { capable: true, statusBarStyle: 'black', title: 'TreinaPro' },
 };

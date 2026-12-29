@@ -8,6 +8,7 @@
 // TypeScript não consegue casar `Database` com o client e todos os métodos
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
+import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
 import type { UsageReport } from '@/lib/usage';
 
 export type UserRole = 'personal' | 'aluno';
@@ -74,6 +75,7 @@ export type Database = {
           status: string;
           notes: string | null;
           created_at: string;
+          linked_at: string;
         };
         Insert: Partial<Database['public']['Tables']['students']['Row']> & { personal_id: string; profile_id: string };
         Update: Partial<Database['public']['Tables']['students']['Row']>;
@@ -305,6 +307,12 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['workout_templates']['Row']>;
         Relationships: [];
       };
+      push_prefs: {
+        Row: { profile_id: string; reminders: boolean; last_sent_on: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: {
           id: string;
@@ -386,6 +394,16 @@ export type Database = {
           day: string;
           minutes: number;
           created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      rank_personals: {
+        Row: {
+          profile_id: string;
+          display_name: string;
+          consent_at: string;
         };
         Insert: never;
         Update: never;
@@ -538,10 +556,66 @@ export type Database = {
       rank_alerts_seen: { Args: Record<string, never>; Returns: undefined };
       rank_set_friend_alerts: { Args: { p_on: boolean }; Returns: undefined };
       rank_claim_alert_pushes: { Args: { p_actor: string }; Returns: { recipient_id: string; actor_name: string }[] };
+      // Lembretes no celular (ver migration 026)
+      push_set_reminders: { Args: { p_on: boolean }; Returns: undefined };
+      push_reminder_targets: { Args: Record<string, never>; Returns: { profile_id: string; days: string[] }[] };
+      push_claim_day: { Args: { p_ids: string[] }; Returns: { profile_id: string }[] };
       // Registro manual durante os testes (ver migration 022)
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };
       rank_manual_remove: { Args: { p_id: string }; Returns: undefined };
+      // Rank dos personais (ver migration 024)
+      rank_personal_join: { Args: { p_display_name: string }; Returns: undefined };
+      rank_personal_leave: { Args: Record<string, never>; Returns: undefined };
+      rank_set_personal_share: { Args: { p_on: boolean }; Returns: undefined };
+      rank_personal_board: {
+        Args: { p_season: string };
+        Returns: {
+          place: number;
+          total: number;
+          display_name: string;
+          slug: string | null;
+          score: number;
+          students: number;
+          is_mine: boolean;
+          manual: boolean;
+        }[];
+      };
+      rank_personal_progress: { Args: { p_season: string }; Returns: { students: number; joined: number; counting: number }[] };
+      rank_personal_mine: { Args: { p_season: string }; Returns: { display_name: string | null; my_days: number; counts: boolean }[] };
+      // Grupos com meta da semana (ver migration 023)
+      rank_group_create: { Args: { p_name: string; p_kind: GroupKind; p_goal: number }; Returns: string };
+      rank_group_update: { Args: { p_group: string; p_name: string; p_kind: GroupKind; p_goal: number }; Returns: undefined };
+      rank_group_delete: { Args: { p_group: string }; Returns: undefined };
+      rank_group_code: { Args: { p_group: string; p_renew?: boolean }; Returns: string | null };
+      rank_group_remove: { Args: { p_member: string }; Returns: undefined };
+      rank_group_preview: {
+        Args: { p_code: string };
+        Returns: { id: string | null; name: string; kind: GroupKind; goal_days: number; owner_name: string }[];
+      };
+      rank_group_join: { Args: { p_code: string }; Returns: string };
+      rank_group_leave: { Args: { p_group: string }; Returns: undefined };
+      rank_groups_mine: { Args: Record<string, never>; Returns: GroupSummary[] };
+      rank_group_rows: {
+        Args: { p_group: string; p_month?: boolean };
+        Returns: {
+          n: number;
+          total: number;
+          display_name: string;
+          points: number;
+          active_days: number;
+          minutes: number;
+          place: number;
+          is_me: boolean;
+          in_prize: boolean;
+          manual: boolean;
+        }[];
+      };
+      rank_group_members_list: { Args: { p_group: string }; Returns: GroupMember[] };
+      rank_group_last_week: {
+        Args: { p_group: string };
+        Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
+      };
       rank_close_season: { Args: { p_season: string }; Returns: number };
       // Números de uso (ver migration 025)
       is_app_owner: { Args: Record<string, never>; Returns: boolean };

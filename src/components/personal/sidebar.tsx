@@ -18,6 +18,7 @@ import {
   Trophy,
   MessageSquare,
   LayoutTemplate,
+  Medal,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ const links = [
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },
   { href: '/personal/anamneses', label: 'Anamneses', icon: ClipboardList },
   { href: '/personal/desafios', label: 'Desafios', icon: Trophy },
+  { href: '/personal/rank', label: 'Rank dos personais', icon: Medal },
   { href: '/personal/configuracoes', label: 'Configurações', icon: Settings },
 ];
 

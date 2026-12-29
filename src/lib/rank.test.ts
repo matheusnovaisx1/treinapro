@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, lastDays, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -114,5 +114,14 @@ describe('DF_MAP', () => {
 describe('formatPoints', () => {
   it('separa os milhares', () => {
     expect([0, 950, 1318, 12000].map(formatPoints)).toEqual(['0', '950', '1.318', '12.000']);
+  });
+});
+
+describe('personalNextStep', () => {
+  it('diz só o próximo passo que falta', () => {
+    expect(personalNextStep({ students: 1, joined: 1, counting: 1 })).toMatch('Faltam 2 alunos na sua turma');
+    expect(personalNextStep({ students: 5, joined: 2, counting: 0 })).toMatch('Falta 1 aluno entrar no rank');
+    expect(personalNextStep({ students: 5, joined: 4, counting: 2 })).toMatch('Falta 1 aluno completar 3 dias');
+    expect(personalNextStep({ students: 3, joined: 3, counting: 3 })).toBeNull();
   });
 });

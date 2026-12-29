@@ -14,9 +14,13 @@ import {
   ManageFriendsDialog,
   NoFriendsYet,
 } from '@/components/rank/friends';
+import { CreateGroupButton } from '@/components/groups/group-form';
+import { GroupList } from '@/components/groups/group-list';
 import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
+import { PersonalBoard } from '@/components/rank/personal-board';
+import { MyPersonalCard } from '@/components/rank/my-personal-card';
 import { RankList } from '@/components/rank/rank-list';
 import { ShareCardDialog } from '@/components/rank/share-card';
 import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
@@ -49,7 +53,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
   const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
       supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts').eq('profile_id', user!.id).maybeSingle(),
@@ -69,6 +73,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         .gte('day', days[days.length - 1].value)
         .order('day', { ascending: false })
         .order('created_at', { ascending: false }),
+      supabase.rpc('rank_personal_board', { p_season: current }),
+      supabase.rpc('rank_personal_mine', { p_season: current }),
     ]);
 
   if (error || !regions?.length) {
@@ -81,7 +87,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     );
   }
 
-  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }] = me
+  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }, { data: groups }] = me
     ? await Promise.all([
         supabase.rpc('rank_board_rows', { p_season: current, p_region_id: me.region_id }),
         supabase.rpc('rank_friends_rows', { p_season: current }),
@@ -91,8 +97,9 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         isPast ? { data: null } : supabase.rpc('rank_duel_board', { p_last: true }),
         supabase.rpc('rank_duel_me'),
         supabase.rpc('rank_alerts'),
+        supabase.rpc('rank_groups_mine'),
       ])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
 
   const regionRows = (board ?? []) as RegionRow[];
   const ranked = regionRows.filter((r) => r.score !== null);
@@ -233,18 +240,26 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             </Panel>
           ),
           amigos: (
-            <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
-              {me && friendCode ? (
-                <>
-                  <FriendRequests requests={requests} />
-                  {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
-                  <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
-                  <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
-                </>
-              ) : (
-                <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+            <div className="space-y-4">
+              <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
+                {me && friendCode ? (
+                  <>
+                    <FriendRequests requests={requests} />
+                    {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
+                    <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
+                    <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
+                  </>
+                ) : (
+                  <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+                )}
+              </Panel>
+              {me && (
+                <Panel title="Seus grupos" subtitle="Academia, trabalho ou família, com uma meta por semana.">
+                  {!!groups?.length && <GroupList groups={groups} />}
+                  <CreateGroupButton variant="secondary" />
+                </Panel>
               )}
-            </Panel>
+            </div>
           ),
           regiao: myRegion ? (
             <div className="space-y-4">
@@ -276,6 +291,14 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             <Panel title="Rank da sua região">
               <RankList rows={[]} emptyText="Entre no rank e escolha sua região para ver quem está na frente nela." />
             </Panel>
+          ),
+          personais: (
+            <div className="space-y-4">
+              {!isPast && myPersonal?.[0] && <MyPersonalCard key={String(!!me)} joined={!!me} mine={myPersonal[0]} />}
+              <Panel title="Rank dos personais" subtitle="A média de pontos dos alunos de cada personal.">
+                <PersonalBoard rows={personals ?? []} mineLabel="seu personal" isPast={isPast} />
+              </Panel>
+            </div>
           ),
           mapa: (
             <div className="space-y-4">
