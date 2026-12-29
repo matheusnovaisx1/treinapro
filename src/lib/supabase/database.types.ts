@@ -321,6 +321,23 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['push_subscriptions']['Row']>;
         Relationships: [];
       };
+      user_consents: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: 'termos' | 'dados_saude';
+          version: string;
+          accepted_at: string;
+          revoked_at: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['user_consents']['Row']> & {
+          user_id: string;
+          kind: 'termos' | 'dados_saude';
+          version: string;
+        };
+        Update: Partial<Database['public']['Tables']['user_consents']['Row']>;
+        Relationships: [];
+      };
       // Rank regional (ver migration 016): só leitura; a escrita passa pelas RPCs rank_*
       rank_regions: {
         Row: {

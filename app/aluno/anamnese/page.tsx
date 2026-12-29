@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AnamneseForm } from '@/components/aluno/anamnese-form';
+import { HealthConsentCard } from '@/components/legal/health-consent-card';
+import { hasConsent } from '@/lib/consents';
 import { formatDate } from '@/lib/utils';
 
 export default async function AlunoAnamnesePage() {
@@ -16,6 +18,8 @@ export default async function AlunoAnamnesePage() {
     ? await supabase.from('anamneses').select('*').eq('student_id', student.id).order('sent_at', { ascending: false })
     : { data: [] as any[] };
 
+  const healthConsent = await hasConsent(supabase, user!.id, 'dados_saude');
+
   const pending = anamneses?.find((a) => a.status === 'pending');
   const completed = anamneses?.filter((a) => a.status === 'completed') ?? [];
 
@@ -26,7 +30,9 @@ export default async function AlunoAnamnesePage() {
         <p className="text-sm text-muted-foreground">Suas informações de saúde ajudam seu personal a montar treinos seguros.</p>
       </div>
 
-      {pending ? (
+      {pending && !healthConsent ? (
+        <HealthConsentCard />
+      ) : pending ? (
         <AnamneseForm anamneseId={pending.id} questions={pending.questions ?? []} />
       ) : (
         <Card>

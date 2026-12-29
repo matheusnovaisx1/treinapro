@@ -7,6 +7,7 @@ import {
   Repeat,
   Swords,
   Trophy,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -32,6 +33,7 @@ export const MORE_NAV: AlunoNavItem[] = [
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
   { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },
   { href: '/aluno/rotina', label: 'Trocar de treino', icon: Repeat, only: 'semPersonal' },
+  { href: '/aluno/conta', label: 'Minha conta', icon: UserRound },
 ];
 
 export function visibleTo(items: AlunoNavItem[], solo: boolean) {
