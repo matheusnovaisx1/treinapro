@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Dumbbell, Flame, Swords } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, Swords } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkCard } from '@/components/link-card';
@@ -285,15 +285,6 @@ export default async function AlunoDashboardPage() {
       <AchievementShelf achievements={achievements} next={upNext} />
 
       <EnableNotifications />
-
-      {!!totalWorkouts && (
-        <LinkCard
-          href="/aluno/treinos"
-          icon={<ChartNoAxesColumn className="h-5 w-5" />}
-          title="Minha evolução"
-          text={`${plural(totalWorkouts, 'treino concluído', 'treinos concluídos')} até agora`}
-        />
-      )}
     </div>
   );
 }
