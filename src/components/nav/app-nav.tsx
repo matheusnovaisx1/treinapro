@@ -96,7 +96,7 @@ export function AppNav({
           {main.map((area) => (
             <BarItem key={area.label} href={area.paths[0]} label={area.label} icon={<area.icon className="h-[1.375rem] w-[1.375rem]" strokeWidth={area === current ? 2.4 : 2} />} active={area === current} count={count(area)} />
           ))}
-          <BarItem href={moreHref(who)} label="Perfil" icon={picture} active={inMore} />
+          <BarItem href={moreHref(who)} label="Perfil" icon={picture} active={inMore} profile />
         </div>
       </nav>
     </>
@@ -144,26 +144,34 @@ function BarItem({
   icon,
   active,
   count = 0,
+  profile = false,
 }: {
   href: string;
   label: string;
   icon: React.ReactNode;
   active: boolean;
   count?: number;
+  profile?: boolean;
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
+      className={cn('flex h-14 flex-1 items-center justify-center active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
-      <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors', active && 'bg-accent text-accent-foreground')}>
+      <span className="sr-only">{label}</span>
+      <span
+        className={cn(
+          'relative flex h-8 items-center justify-center rounded-full transition-colors',
+          profile ? 'w-8' : 'w-14',
+          active && (profile ? 'ring-2 ring-accent' : 'bg-accent text-accent-foreground')
+        )}
+      >
         {icon}
         <span className="absolute right-1.5 top-0">
           <Count n={count} />
         </span>
       </span>
-      <span className="text-[11px] font-bold leading-none">{label}</span>
     </Link>
   );
 }
