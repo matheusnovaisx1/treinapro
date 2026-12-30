@@ -1,4 +1,5 @@
 import {
+  Award,
   Camera,
   ClipboardList,
   Crown,
@@ -31,6 +32,7 @@ export const MAIN_NAV: AlunoNavItem[] = [
 
 // Ficam dentro de "Mais" no celular e no fim do menu lateral no computador.
 export const MORE_NAV: AlunoNavItem[] = [
+  { href: '/aluno/evolucao', label: 'Minha evolução', icon: Award },
   { href: '/aluno/grupos', label: 'Grupos', icon: UsersRound },
   { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
