@@ -21,6 +21,7 @@ import {
   MessageSquare,
   LayoutTemplate,
   Medal,
+  UserSearch,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ const links = [
   { href: '/personal/dashboard', label: 'Início', icon: LayoutDashboard },
   { href: '/personal/alunos', label: 'Alunos', icon: Users },
   { href: '/personal/agenda', label: 'Agenda', icon: CalendarDays },
+  { href: '/personal/novos-alunos', label: 'Novos alunos', icon: UserSearch },
   { href: '/personal/chat', label: 'Chat', icon: MessageSquare },
   { href: '/personal/exercicios', label: 'Exercícios', icon: Dumbbell },
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },

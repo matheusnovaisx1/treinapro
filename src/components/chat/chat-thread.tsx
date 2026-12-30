@@ -12,10 +12,21 @@ import { cn, initials } from '@/lib/utils';
 
 type Message = { id: string; sender_id: string; receiver_id: string; text: string; created_at: string };
 
-export function ChatThread({ currentUserId, otherUserId, otherName }: { currentUserId: string; otherUserId: string; otherName: string }) {
+export function ChatThread({
+  currentUserId,
+  otherUserId,
+  otherName,
+  initialText = '',
+}: {
+  currentUserId: string;
+  otherUserId: string;
+  otherName: string;
+  /** Texto já escrito no campo, para a pessoa mudar antes de enviar. */
+  initialText?: string;
+}) {
   const supabase = createClient();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Award, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords } from 'lucide-react';
+import { ArrowRight, Award, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkNoticeCard } from '@/components/link-notice-card';
@@ -104,7 +104,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: nextLessons }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }, { data: nextLessons }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
@@ -121,6 +121,8 @@ export default async function AlunoDashboardPage() {
             .eq('sender_id', profile.personal_id)
             .is('read_at', null)
         : { count: 0 },
+      isSolo ? supabase.rpc('contact_requests_mine') : { data: null },
+      isSolo ? supabase.rpc('personal_directory', {}) : { data: null },
       student && profile?.personal_id
         ? supabase
             .from('lessons')
@@ -144,6 +146,19 @@ export default async function AlunoDashboardPage() {
   // O que pede uma ação, do mais importante para o menos. Só o primeiro fica aberto.
   const notices: ReactNode[] = [];
   if (isSolo && linkNotices?.length) notices.push(<LinkNoticeCard key="vinculo" notices={linkNotices} to="aluno" />);
+  const accepted = contacts?.find((c) => c.invite_token);
+  if (accepted) {
+    notices.push(
+      <LinkCard
+        key="aceito"
+        href="/aluno/personais"
+        tone="gold"
+        icon={<UserSearch className="h-5 w-5" />}
+        title="Seu pedido foi aceito"
+        text={`${accepted.personal_name} quer treinar você.`}
+      />
+    );
+  }
   if (pendingAnamnese) {
     notices.push(
       <LinkCard
@@ -223,6 +238,16 @@ export default async function AlunoDashboardPage() {
             icon: <CalendarDays className="h-6 w-6" />,
             title: `Aula ${lessonWhen(nextLesson.starts_at)}`,
             text: nextLesson.status === 'remarcar' ? 'Você pediu para remarcar' : 'Confirmada com seu personal',
+          },
+        ]
+      : []),
+    ...(personals?.length && !accepted
+      ? [
+          {
+            href: '/aluno/personais',
+            icon: <UserSearch className="h-6 w-6" />,
+            title: 'Quer um personal?',
+            text: 'Veja quem atende na sua região',
           },
         ]
       : []),
