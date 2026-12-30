@@ -141,9 +141,9 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Outros usuários do app, se você estiver no rank,</strong> veem apelido, região, posição, pontos, dias
-            e minutos de treino. Ao tocar em você, veem também suas medalhas, o
-            total de dias que valeram ponto e o mês em que sua conta foi criada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm a nota
-            divulgada.
+            e minutos de treino. Ao tocar em você, veem também suas medalhas, o total de dias que valeram ponto e o
+            mês em que sua conta foi criada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm
+            a nota divulgada.
           </li>
           <li>
             <strong>Amigos e membros dos seus grupos</strong> veem esses mesmos dados e, no grupo, quanto você já cumpriu
