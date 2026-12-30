@@ -1,5 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { messageNotice, newWorkoutNotice, notifyOnce, workoutDoneNotice } from '@/lib/notify';
+import { lessonNotice } from '@/lib/lessons';
 import { isCrossOrigin } from '@/lib/same-origin';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { dayInBrasilia } from '@/lib/utils';
@@ -12,7 +13,7 @@ const MESSAGE_WINDOW_MS = 10 * 60_000;
 const READ_GRACE_MS = 4_000;
 const MAX_IDS = 200;
 
-// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido', ids }
+// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido' | 'aula', ids }
 // Avisa no celular do outro lado o que acabou de acontecer. O corpo só diz o que olhar:
 // tudo é lido do banco com a sessão de quem pediu, e só vale o que é dele e recente.
 export async function POST(request: Request) {
@@ -87,6 +88,32 @@ export async function POST(request: Request) {
         if (prefs?.reminders === false) return;
         await notifyOnce(admin, personalId, `treinou:${log.id}`, workoutDoneNotice(me.full_name, log.student_id));
       });
+    }
+  } else if (tipo === 'aula') {
+    // Basta uma das aulas: as outras mudadas na mesma ação têm o mesmo updated_at.
+    const { data: lesson } = await supabase
+      .from('lessons')
+      .select('personal_id, student_id, updated_at')
+      .eq('id', ids[0])
+      .eq('updated_by', user.id)
+      .gte('updated_at', since)
+      .maybeSingle();
+    if (lesson) {
+      const { data: changed, count } = await supabase
+        .from('lessons')
+        .select('*', { count: 'exact' })
+        .eq('student_id', lesson.student_id)
+        .eq('updated_by', user.id)
+        .eq('updated_at', lesson.updated_at)
+        .order('starts_at')
+        .limit(1);
+      const from = me.role === 'personal' ? 'personal' : 'aluno';
+      const payload = changed?.length ? lessonNotice(changed[0], count ?? 1, from, me.full_name) : null;
+      const { data: student } = await admin.from('students').select('profile_id').eq('id', lesson.student_id).maybeSingle();
+      const target = from === 'personal' ? student?.profile_id : lesson.personal_id;
+      if (payload && target && target !== user.id) {
+        after(() => notifyOnce(admin, target, `aula:${user.id}:${lesson.student_id}:${lesson.updated_at}`, payload));
+      }
     }
   } else {
     return NextResponse.json({ error: 'INVALID_PAYLOAD' }, { status: 400 });

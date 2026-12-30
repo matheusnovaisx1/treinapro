@@ -22,11 +22,11 @@ type State = 'loading' | 'unsupported' | 'default' | 'granted' | 'denied';
 const COPY = {
   aluno: {
     title: 'Ativar avisos no celular',
-    text: 'Saiba na hora quando seu personal escrever ou mandar treino novo. Lembretes de treino e de amigos, no máximo um por dia.',
+    text: 'Saiba na hora quando seu personal escrever, marcar aula ou mandar treino novo. Lembretes de treino e de amigos, no máximo um por dia.',
   },
   personal: {
     title: 'Ativar avisos no celular',
-    text: 'Saiba na hora quando um aluno entrar, mandar mensagem ou concluir um treino.',
+    text: 'Saiba na hora quando um aluno entrar, mandar mensagem, responder uma aula ou concluir um treino.',
   },
 };
 

@@ -1,5 +1,6 @@
 import {
   Award,
+  CalendarDays,
   Camera,
   ClipboardList,
   Crown,
@@ -33,6 +34,7 @@ export const MAIN_NAV: AlunoNavItem[] = [
 
 // Ficam dentro de "Mais" no celular e no fim do menu lateral no computador.
 export const MORE_NAV: AlunoNavItem[] = [
+  { href: '/aluno/agenda', label: 'Agenda de aulas', icon: CalendarDays, only: 'comPersonal' },
   { href: '/aluno/evolucao', label: 'Minha evolução', icon: Award },
   { href: '/aluno/grupos', label: 'Grupos', icon: UsersRound },
   { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ClipboardList, Crown, Medal, UserSearch } from 'lucide-react';
+import { CalendarDays, ClipboardList, Crown, Medal, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
@@ -9,7 +9,8 @@ import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { LinkList } from '@/components/link-list';
-import { plural } from '@/lib/utils';
+import { addDays, dayStart, lessonsSummary, timeInBrasilia } from '@/lib/lessons';
+import { dayInBrasilia, plural } from '@/lib/utils';
 import { todayItems, trainedLately, type TodayStudent } from '@/lib/today';
 import { weeklyStats } from '@/lib/weekly-stats';
 import { getPlanTier } from '@/lib/plans';
@@ -23,6 +24,7 @@ export default async function PersonalDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const day = dayInBrasilia(new Date());
   const eightWeeksAgo = new Date(Date.now() - 8 * 7 * DAY);
   const [
     { data: profile },
@@ -35,6 +37,8 @@ export default async function PersonalDashboardPage() {
     { data: contacts },
     { data: listing },
     { data: sentMessages },
+    { data: todayLessons },
+    { count: lessonRequests },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
     supabase
@@ -69,6 +73,20 @@ export default async function PersonalDashboardPage() {
       .eq('sender_id', user!.id)
       .gte('created_at', new Date(Date.now() - 8 * DAY).toISOString())
       .order('created_at', { ascending: false }),
+    supabase
+      .from('lessons')
+      .select('starts_at')
+      .eq('personal_id', user!.id)
+      .neq('status', 'cancelada')
+      .gte('starts_at', dayStart(day))
+      .lt('starts_at', dayStart(addDays(day, 1)))
+      .order('starts_at'),
+    supabase
+      .from('lessons')
+      .select('id', { count: 'exact', head: true })
+      .eq('personal_id', user!.id)
+      .eq('status', 'remarcar')
+      .gt('starts_at', new Date().toISOString()),
   ]);
 
   const newContacts = (contacts ?? []).filter((c) => c.status === 'novo').length;
@@ -108,6 +126,7 @@ export default async function PersonalDashboardPage() {
   );
 
   const newestStudentHref = hasStudents ? `/personal/alunos/${base[0].id}` : '/personal/alunos';
+  const nextLesson = (todayLessons ?? []).find((l) => Date.parse(l.starts_at) > Date.now());
 
   return (
     <div className="space-y-4">
@@ -170,6 +189,15 @@ export default async function PersonalDashboardPage() {
 
       {hasStudents && (
         <>
+          {!!lessonRequests && (
+            <LinkCard
+              href="/personal/agenda"
+              icon={<CalendarDays className="h-5 w-5" />}
+              title={plural(lessonRequests, 'pedido para remarcar', 'pedidos para remarcar')}
+              text="Toque para aceitar ou escolher outro horário."
+            />
+          )}
+
           <TodayList items={today} userId={user!.id} />
 
           <section className="rounded-3xl border bg-card p-5">
@@ -193,6 +221,12 @@ export default async function PersonalDashboardPage() {
           <LinkList
             label="Atalhos"
             items={[
+              {
+                href: '/personal/agenda',
+                icon: <CalendarDays className="h-6 w-6" />,
+                title: 'Agenda de hoje',
+                text: `${lessonsSummary(todayLessons?.length ?? 0)}${nextLesson ? `. A próxima é às ${timeInBrasilia(nextLesson.starts_at)}` : ''}`,
+              },
               ...(pendingAnamneses
                 ? [
                     {

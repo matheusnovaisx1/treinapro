@@ -9,6 +9,7 @@
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
 import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
+import type { Lesson } from '@/lib/lessons';
 import type { UsageReport } from '@/lib/usage';
 
 export type UserRole = 'personal' | 'aluno';
@@ -31,6 +32,8 @@ export type ContactStatus = 'novo' | 'chamado' | 'aceito' | 'recusado';
 export type Database = {
   public: {
     Tables: {
+      // Agenda de aulas (ver migration 035); escrita só pelas funções lesson_*.
+      lessons: { Row: Lesson; Insert: never; Update: never; Relationships: [] };
       profiles: {
         Row: {
           id: string;
@@ -622,6 +625,18 @@ export type Database = {
       link_notices_mine: { Args: Record<string, never>; Returns: { other_name: string | null }[] };
       link_notices_seen: { Args: Record<string, never>; Returns: undefined };
       release_students: { Args: { p_personal: string }; Returns: number };
+      lesson_create: { Args: { p_student_id: string; p_days: string[]; p_time: string; p_minutes: number; p_place?: string | null }; Returns: string };
+      lesson_move: {
+        Args: { p_id: string; p_day: string; p_time: string; p_minutes: number; p_place?: string | null; p_following?: boolean };
+        Returns: undefined;
+      };
+      lesson_accept: { Args: { p_id: string; p_proposed: string }; Returns: undefined };
+      lesson_cancel: { Args: { p_id: string; p_following?: boolean }; Returns: undefined };
+      lesson_confirm: { Args: { p_ids: string[]; p_seen: string }; Returns: number };
+      lesson_ask_change: {
+        Args: { p_id: string; p_seen: string; p_day?: string | null; p_time?: string | null; p_note?: string | null };
+        Returns: undefined;
+      };
       // Alunos novos pelo app (ver migration 034)
       personal_listing_save: {
         Args: { p_display_name: string; p_cref: string; p_about: string; p_region_ids: number[]; p_online: boolean };

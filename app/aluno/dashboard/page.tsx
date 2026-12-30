@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Award, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords, UserSearch } from 'lucide-react';
+import { ArrowRight, Award, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkNoticeCard } from '@/components/link-notice-card';
@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
+import { lessonWhen } from '@/lib/lessons';
 import { loadProgress } from '@/lib/student-progress';
 import { isPendingAssessment } from '@/lib/assessments';
 import { splitWorkouts } from '@/lib/workouts';
@@ -103,7 +104,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }, { data: nextLessons }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
@@ -122,7 +123,20 @@ export default async function AlunoDashboardPage() {
         : { count: 0 },
       isSolo ? supabase.rpc('contact_requests_mine') : { data: null },
       isSolo ? supabase.rpc('personal_directory', {}) : { data: null },
+      student && profile?.personal_id
+        ? supabase
+            .from('lessons')
+            .select('starts_at, status')
+            .eq('student_id', student.id)
+            .eq('personal_id', profile.personal_id)
+            .neq('status', 'cancelada')
+            .gt('starts_at', new Date().toISOString())
+            .order('starts_at')
+            .limit(200)
+        : { data: null },
     ]);
+  const toConfirm = nextLessons?.find((l) => l.status === 'marcada');
+  const nextLesson = nextLessons?.find((l) => l.status !== 'marcada');
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
   const groupInvite = groupInvites?.find((g) => !g.id);
   const friendInvite = friendInvites?.find((i) => i.status === 'nenhum' || i.status === 'recebido');
@@ -167,6 +181,17 @@ export default async function AlunoDashboardPage() {
       />
     );
   }
+  if (toConfirm) {
+    notices.push(
+      <LinkCard
+        key="aula"
+        href="/aluno/agenda"
+        icon={<CalendarDays className="h-5 w-5" />}
+        title={`Aula ${lessonWhen(toConfirm.starts_at)}`}
+        text="Toque para confirmar."
+      />
+    );
+  }
   if (pendingAssessments) {
     notices.push(
       <LinkCard
@@ -206,6 +231,16 @@ export default async function AlunoDashboardPage() {
   const [firstNotice, ...otherNotices] = notices;
 
   const shortcuts: LinkListItem[] = [
+    ...(nextLesson
+      ? [
+          {
+            href: '/aluno/agenda',
+            icon: <CalendarDays className="h-6 w-6" />,
+            title: `Aula ${lessonWhen(nextLesson.starts_at)}`,
+            text: nextLesson.status === 'remarcar' ? 'Você pediu para remarcar' : 'Confirmada com seu personal',
+          },
+        ]
+      : []),
     ...(personals?.length && !accepted
       ? [
           {

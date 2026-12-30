@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageSquare, Phone, CalendarRange } from 'lucide-react';
+import { CalendarDays, MessageSquare, Phone, CalendarRange } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -73,6 +73,11 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
               </a>
             </Button>
           )}
+          <Button variant="outline" asChild>
+            <Link href={`/personal/agenda?aluno=${student.id}`}>
+              <CalendarDays className="h-4 w-4" /> Marcar aula
+            </Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link href={`/personal/alunos/${student.id}/plano`}>
               <CalendarRange className="h-4 w-4" /> Periodização
