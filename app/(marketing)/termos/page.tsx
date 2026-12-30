@@ -1,31 +1,35 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Confirmar, Empresa, LegalPage, LegalSection } from '@/components/legal/legal-page';
+import { Empresa, LegalPage, LegalSection } from '@/components/legal/legal-page';
 import { PLAN_TIERS } from '@/lib/plans';
+import { RANK_RULES } from '@/lib/rank';
 import { formatCurrencyBRL } from '@/lib/utils';
 
-export const metadata: Metadata = { title: 'Termos de Uso — TreinaPro' };
+export const metadata: Metadata = { title: 'Termos de Uso | TreinaPro' };
 
 export default function TermosPage() {
   return (
     <LegalPage title="Termos de Uso">
       <LegalSection title="1. Quem somos e o que estes termos cobrem">
         <p>
-          O TreinaPro é operado por <Empresa campo="razaoSocial" />, inscrito sob o nº <Empresa campo="cnpj" />,
-          com endereço em <Empresa campo="endereco" />. Estes termos valem para o site, o aplicativo e as páginas
-          públicas de personal trainers. Ao criar uma conta ou usar o serviço, você concorda com eles e com a{' '}
-          <Link href="/privacidade">Política de Privacidade</Link>.
+          O TreinaPro é operado por <Empresa campo="nome" />, <Empresa campo="documento" />, com endereço em{' '}
+          <Empresa campo="endereco" />. Estes termos valem para o site, o aplicativo e as páginas públicas de personal
+          trainers. O uso dos seus dados está explicado na <Link href="/privacidade">Política de Privacidade</Link>.
         </p>
       </LegalSection>
 
       <LegalSection title="2. O que o TreinaPro faz">
-        <p>O TreinaPro é uma ferramenta para personal trainers acompanharem seus alunos. Com ele é possível:</p>
         <ul>
-          <li>montar treinos, modelos e planos de periodização, com uma biblioteca de exercícios;</li>
-          <li>enviar anamneses e solicitar avaliações físicas com medidas e fotos;</li>
-          <li>registrar treinos, cargas, duração, esforço percebido e comentários;</li>
-          <li>conversar por chat, criar desafios entre alunos e receber lembretes de treino;</li>
-          <li>gerar relatório em PDF, aplicar marca própria e publicar uma página do personal.</li>
+          <li>
+            <strong>Para quem treina:</strong> treinos prontos, montados por você, importados de outro aplicativo ou
+            enviados pelo seu personal; registro de cargas e séries; sequência de dias; rank do Distrito Federal,
+            grupos e medalhas.
+          </li>
+          <li>
+            <strong>Para o personal trainer:</strong> montagem de treinos e modelos, anamnese, avaliação física com
+            medidas e fotos, gráficos de evolução, chat e desafios entre alunos. O plano Premium inclui marca própria,
+            página pública e relatório em PDF.
+          </li>
         </ul>
         <p>
           O TreinaPro não presta serviço de educação física, não emprega nem indica os personal trainers e não
@@ -35,20 +39,12 @@ export default function TermosPage() {
 
       <LegalSection title="3. Contas">
         <ul>
+          <li>Você cria a conta com e-mail e senha ou pelo Google, como personal ou para treinar.</li>
           <li>
-            <strong>Personal trainer:</strong> cria a própria conta por e-mail e senha ou pelo Google.
+            Quem treina pode usar o app sem personal. Para ter um, precisa aceitar o convite dele, que vale por 7 dias
+            e só pode ser usado uma vez.
           </li>
-          <li>
-            <strong>Aluno:</strong> cria a conta por um link de convite enviado pelo personal. O convite vale por 7
-            dias e só pode ser usado uma vez.
-          </li>
-          <li>
-            <strong>Idade:</strong> o TreinaPro é destinado a maiores de 18 anos.{' '}
-            <Confirmar>
-              o app não pergunta a idade no cadastro; se for aceitar menores, será preciso criar um fluxo com
-              autorização do responsável
-            </Confirmar>
-          </li>
+          <li>O TreinaPro é destinado a maiores de 18 anos. Ao aceitar estes termos, você declara ter essa idade.</li>
         </ul>
         <p>
           Informe dados verdadeiros, mantenha sua senha em segredo e nos avise se suspeitar de uso indevido da sua
@@ -56,115 +52,164 @@ export default function TermosPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="4. Responsabilidades do personal trainer">
+      <LegalSection title="4. Vínculo entre personal e aluno">
+        <p>
+          O aluno e o personal podem encerrar o vínculo quando quiserem, e o aluno pode trocar de personal aceitando
+          outro convite. Quando o vínculo termina:
+        </p>
         <ul>
-          <li>ter a habilitação e o registro profissional (CREF) exigidos para a atividade que exerce;</li>
+          <li>os treinos, o histórico e as avaliações continuam com o aluno;</li>
+          <li>o personal deixa de ver os dados do aluno, e as anotações que fez sobre ele são apagadas;</li>
+          <li>o chat entre os dois fecha, e o aluno sai dos desafios em andamento daquele personal;</li>
+          <li>um novo personal passa a ver as anamneses, medidas e fotos que já estavam na conta do aluno.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="5. Responsabilidades do personal trainer">
+        <ul>
+          <li>
+            ter a habilitação e o registro profissional (CREF) exigidos para a atividade que exerce. O TreinaPro não
+            confere esse registro;
+          </li>
           <li>avaliar o aluno, prescrever treinos adequados e pedir liberação médica quando necessário;</li>
           <li>
-            usar os dados dos alunos apenas para o acompanhamento e manter sigilo sobre eles, inclusive nos
-            relatórios que baixar;
+            usar os dados dos alunos apenas para o acompanhamento e manter sigilo sobre eles, inclusive nos relatórios
+            que baixar;
           </li>
           <li>convidar somente pessoas que concordaram em usar o serviço;</li>
-          <li>ter direito de uso sobre logotipos, textos, vídeos e outros materiais que cadastrar.</li>
+          <li>ter direito de uso sobre logotipos, textos, vídeos e treinos que cadastrar ou importar.</li>
         </ul>
+      </LegalSection>
+
+      <LegalSection title="6. Saúde e segurança">
         <p>
-          <Confirmar>o app não verifica o CREF; esta cláusula apoia-se na declaração do próprio personal</Confirmar>
+          O TreinaPro não oferece diagnóstico nem substitui médico, personal trainer ou outro profissional de saúde. Os
+          treinos prontos são gerais e não levam em conta a sua condição de saúde. Se você não treina há muito tempo,
+          está grávida, tem alguma doença ou sente dor, procure um médico antes de começar.
+        </p>
+        <p>
+          Os questionários, inclusive o PAR-Q, servem para informar o personal e não são uma liberação médica. Responda
+          com sinceridade. Pare o treino e procure atendimento se sentir dor no peito, tontura, falta de ar ou outro
+          mal-estar.
+        </p>
+        <p>
+          <strong>Ninguém acompanha o aplicativo para emergências.</strong> Em uma emergência no Brasil, ligue para o
+          SAMU (192).
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Saúde e segurança do aluno">
-        <p>
-          O TreinaPro não oferece diagnóstico nem substitui médico ou outro profissional de saúde. Os questionários,
-          inclusive o PAR-Q, servem para informar o personal e não são uma liberação médica. Responda com
-          sinceridade, avise seu personal sobre mudanças na sua saúde e pare o treino e procure atendimento se
-          sentir dor no peito, tontura, falta de ar ou outro mal-estar.
-        </p>
-        <p>O aplicativo não é monitorado para emergências. Em uma emergência no Brasil, ligue para o SAMU (192).</p>
-      </LegalSection>
-
-      <LegalSection title="6. Planos, preços e cobrança">
+      <LegalSection title="7. Planos, preços e cobrança">
+        <p>Quem usa o app para treinar não paga nada ao TreinaPro. Os planos são para o personal trainer:</p>
         <ul>
           {PLAN_TIERS.map((plan) => (
             <li key={plan.id}>
-              <strong>{plan.name}:</strong> {plan.price === 0 ? 'gratuito' : `${formatCurrencyBRL(plan.price)} por mês`},{' '}
-              {plan.studentLimit === null
-                ? 'sem limite de alunos'
-                : `até ${plan.studentLimit} aluno${plan.studentLimit > 1 ? 's' : ''}`}
-              .
+              <strong>{plan.name}</strong> ({plan.price === 0 ? 'gratuito' : `${formatCurrencyBRL(plan.price)} por mês`}
+              ): {plan.features.join('; ')}.
             </li>
           ))}
         </ul>
+        <ul>
+          <li>
+            Os planos pagos são cobrados no início de cada mês de uso, pela Stripe, e{' '}
+            <strong>renovam automaticamente até você cancelar</strong>.
+          </li>
+          <li>
+            Se a cobrança da renovação falhar, avisamos no app e tentamos de novo. O plano continua ativo enquanto isso.
+            Se nenhuma tentativa der certo, a assinatura é cancelada e a conta passa para o plano Grátis.
+          </li>
+          <li>
+            Se você receber o reembolso total da última cobrança ou contestar o pagamento no cartão, a assinatura
+            termina na hora.
+          </li>
+          <li>
+            Ao voltar para o Grátis, os alunos já cadastrados são mantidos, mas não é possível adicionar outros acima do
+            limite.
+          </li>
+          <li>
+            Mudanças de preço são avisadas por e-mail ou no aplicativo com pelo menos 30 dias de antecedência e só valem
+            para as renovações seguintes.
+          </li>
+        </ul>
         <p>
-          Os planos pagos são contratados pelo personal, cobrados antecipadamente pela Stripe e renovados todo mês
-          até o cancelamento. O aluno não paga ao TreinaPro para usar a conta criada por convite.
-        </p>
-        <p>
-          Se a cobrança de renovação falhar, a conta pode voltar ao plano gratuito. Nesse caso, ou após um
-          cancelamento, os alunos já cadastrados são mantidos, mas não é possível adicionar outros acima do limite.
-        </p>
-        <p>
-          Mudanças de preço serão avisadas por e-mail com pelo menos 30 dias de antecedência e só valem para as
-          renovações seguintes. <Confirmar>prazo de 30 dias; o app ainda não envia esse aviso</Confirmar>
-        </p>
-        <p>
-          Cancelamento, arrependimento e reembolso seguem a{' '}
+          Cancelamento, desistência em 7 dias e reembolso seguem a{' '}
           <Link href="/cancelamento">Política de Cancelamento</Link>.
         </p>
       </LegalSection>
 
-      <LegalSection title="7. Desafios">
-        <p>
-          O personal pode criar desafios entre seus alunos ativos, que são incluídos automaticamente. A classificação
-          conta os treinos registrados no período e mostra nome, foto e pontuação aos demais participantes. Esses
-          desafios não têm taxa de inscrição nem prêmio oferecido pelo TreinaPro. Qualquer competição paga ou com
-          premiação terá regulamento próprio.
-        </p>
+      <LegalSection title="8. Rank, grupos e desafios">
+        <ul>
+          <li>
+            <strong>Tudo é gratuito e sem prêmio.</strong> Não há taxa de inscrição, sorteio nem premiação em dinheiro
+            ou produtos. Medalhas e posições são só um reconhecimento dentro do app.
+          </li>
+          <li>
+            Participar do rank é opcional. Você escolhe um apelido e a região onde mora, e pode sair quando quiser, o que
+            apaga seus pontos e medalhas.
+          </li>
+          <li>
+            Um dia pontua a partir de {RANK_RULES.minMinutes} minutos de treino, e contam os{' '}
+            {RANK_RULES.bestDaysPerWeek} melhores dias da semana. Treino digitado, quando liberado, aparece com a marca
+            “manual” e não vale medalha.
+          </li>
+          <li>Nos grupos só entra quem recebe o link e aceita. Quem cuida do grupo pode remover participantes.</li>
+          <li>
+            O personal pode criar desafios entre seus alunos, que são incluídos automaticamente. A classificação conta
+            os treinos registrados no período.
+          </li>
+          <li>
+            Podemos corrigir pontos errados, ajustar a pontuação e retirar do rank quem registrar treinos falsos ou usar
+            apelido ofensivo ou de outra pessoa.
+          </li>
+        </ul>
+        <p>Treine no seu ritmo: nenhum ponto vale uma lesão.</p>
       </LegalSection>
 
-      <LegalSection title="8. Conteúdo e uso permitido">
+      <LegalSection title="9. Conteúdo e uso permitido">
         <p>
-          O conteúdo que você envia continua sendo seu. Você nos autoriza a armazená-lo e exibi-lo apenas para
-          prestar o serviço. A marca, o software e o material próprio do TreinaPro não podem ser copiados sem
-          autorização. Vídeos de exercícios podem vir do YouTube e seguem os termos daquele serviço.
+          O conteúdo que você envia continua sendo seu. Você nos autoriza a armazená-lo e exibi-lo apenas para prestar
+          o serviço. A marca, o software e o material próprio do TreinaPro não podem ser copiados sem autorização.
+          Vídeos do YouTube seguem os termos daquele serviço.
         </p>
         <p>É proibido:</p>
         <ul>
           <li>acessar ou tentar acessar dados de outras pessoas sem autorização;</li>
           <li>enviar conteúdo ilegal, ofensivo, discriminatório ou imagens de terceiros sem permissão;</li>
-          <li>registrar treinos falsos para alterar a classificação de um desafio;</li>
+          <li>registrar treinos falsos;</li>
           <li>burlar limites do plano, sobrecarregar o serviço ou copiar dados de forma automatizada.</li>
         </ul>
-      </LegalSection>
-
-      <LegalSection title="9. Suspensão e encerramento">
         <p>
-          Você pode parar de usar o serviço ou pedir a exclusão da conta quando quiser. Podemos suspender ou encerrar
-          contas que descumpram estes termos ou a lei, com aviso do motivo e oportunidade de resposta, salvo quando
-          for preciso agir de imediato para proteger pessoas, dados ou o serviço.
+          Viu algo assim no app? Escreva para <Empresa campo="email" />.
         </p>
       </LegalSection>
 
-      <LegalSection title="10. Disponibilidade e responsabilidade">
+      <LegalSection title="10. Suspensão e encerramento">
         <p>
-          Trabalhamos para manter o serviço no ar, mas podem ocorrer manutenções, falhas e interrupções de
-          fornecedores. Não prometemos resultados físicos ou comerciais. Cada parte responde pelos danos que causar,
-          e nada nestes termos exclui direitos ou responsabilidades que a lei não permite afastar, em especial os do
-          Código de Defesa do Consumidor.
+          Você pode excluir a conta quando quiser, pelo próprio app. Podemos suspender ou encerrar contas que descumpram
+          estes termos ou a lei, com aviso do motivo e oportunidade de resposta, salvo quando for preciso agir de
+          imediato para proteger pessoas, dados ou o serviço.
         </p>
       </LegalSection>
 
-      <LegalSection title="11. Mudanças nestes termos">
+      <LegalSection title="11. Disponibilidade e responsabilidade">
         <p>
-          Podemos atualizar estes termos. A data no início da página indica a versão em vigor, e mudanças importantes
-          serão avisadas no aplicativo ou por e-mail antes de valer. Se não concordar, você pode cancelar e excluir a
-          conta.
+          Trabalhamos para manter o serviço no ar, mas podem ocorrer manutenções, falhas e interrupções de fornecedores.
+          Não prometemos resultados físicos ou comerciais. Cada parte responde pelos danos que causar, e nada nestes
+          termos exclui direitos ou responsabilidades que a lei não permite afastar, em especial os do Código de Defesa
+          do Consumidor.
         </p>
       </LegalSection>
 
-      <LegalSection title="12. Lei aplicável e contato">
+      <LegalSection title="12. Mudanças nestes termos">
+        <p>
+          A data no início da página indica a versão em vigor. Quando houver uma mudança importante, o app pedirá um
+          novo aceite. Se não concordar, você pode cancelar a assinatura e excluir a conta.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="13. Lei aplicável e contato">
         <p>
           Estes termos seguem a lei brasileira. O consumidor pode entrar com ação no foro do seu domicílio. Dúvidas e
-          reclamações: <Empresa campo="emailSuporte" />.
+          reclamações: <Empresa campo="email" />. Respondemos em até 5 dias.
         </p>
       </LegalSection>
     </LegalPage>

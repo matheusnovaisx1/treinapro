@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AssessmentUploadCard } from '@/components/aluno/assessment-upload-card';
 import { AssessmentComparisonCard } from '@/components/personal/assessment-comparison-card';
 import { HealthConsentCard } from '@/components/legal/health-consent-card';
+import { isPendingAssessment } from '@/lib/assessments';
 import { hasConsent } from '@/lib/consents';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -19,9 +20,8 @@ export default async function AlunoAvaliacoesPage() {
     : { data: [] as any[] };
 
   const healthConsent = await hasConsent(supabase, user!.id, 'dados_saude');
-  const isPending = (a: any) => a.requested && !Object.keys(a.data ?? {}).length && !(a.images ?? []).length;
   // Sem consentimento, só os pedidos pendentes (formulário de envio) ficam ocultos.
-  const visible = healthConsent ? assessments : assessments?.filter((a) => !isPending(a));
+  const visible = healthConsent ? assessments : assessments?.filter((a) => !isPendingAssessment(a));
 
   return (
     <div className="space-y-6">
@@ -34,7 +34,7 @@ export default async function AlunoAvaliacoesPage() {
         <EmptyState emoji="📸" title="Nenhuma avaliação ainda" description="Quando seu personal solicitar, envie suas fotos e medidas por aqui." />
       )}
 
-      {!healthConsent && assessments?.some(isPending) && <HealthConsentCard />}
+      {!healthConsent && assessments?.some(isPendingAssessment) && <HealthConsentCard />}
 
       <AssessmentComparisonCard assessments={(assessments as any) ?? []} />
 

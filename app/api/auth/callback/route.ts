@@ -1,34 +1,36 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { safePath } from '@/lib/safe-path';
 
-// Troca o código do OAuth (Google) pela sessão e garante que o profile exista.
-// Login social é oferecido apenas para o fluxo do personal trainer.
+// Troca o código (Google ou link de recuperação de senha) pela sessão.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const next = safePath(searchParams.get('next'));
+  let recovery = next === '/nova-senha';
 
   if (code) {
     const supabase = createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
+    // Quando o endereço de volta não está liberado no Supabase, o "next" se perde;
+    // o tipo do link ainda diz que é troca de senha.
+    if ((data as { redirectType?: string | null }).redirectType === 'PASSWORD_RECOVERY') recovery = true;
+
     if (!error && data.user) {
-      const { data: existingProfile } = await supabase.from('profiles').select('id, role').eq('id', data.user.id).single();
+      // A tela do convite sabe tratar qualquer conta, inclusive a recém-criada.
+      if (recovery) return NextResponse.redirect(`${origin}/nova-senha`);
+      if (next?.startsWith('/convite/')) return NextResponse.redirect(`${origin}${next}`);
 
-      if (!existingProfile) {
-        await supabase.from('profiles').insert({
-          id: data.user.id,
-          role: 'personal',
-          full_name: data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? null,
-          email: data.user.email!,
-          avatar_url: data.user.user_metadata?.avatar_url ?? null,
-          plan: 'free',
-        });
-        return NextResponse.redirect(`${origin}/personal/dashboard`);
-      }
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
 
-      return NextResponse.redirect(`${origin}/${existingProfile.role === 'personal' ? 'personal' : 'aluno'}/dashboard`);
+      // Primeira vez com o Google: a pessoa ainda precisa dizer se é personal ou
+      // se quer treinar. Antes, todo mundo virava personal.
+      if (!profile) return NextResponse.redirect(`${origin}/cadastro?completar=1`);
+
+      return NextResponse.redirect(`${origin}/${profile.role === 'personal' ? 'personal' : 'aluno'}/dashboard`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  return NextResponse.redirect(`${origin}/${recovery ? 'recuperar-senha' : 'login'}?erro=link`);
 }

@@ -8,7 +8,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { initials, formatDate, daysSince } from '@/lib/utils';
+import { EmptyState } from '@/components/ui/empty-state';
+import { initials, formatDate, daysSince, normalizeText } from '@/lib/utils';
 
 type StudentRow = {
   id: string;
@@ -28,12 +29,22 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
     return students.filter((s) => {
       const matchesQuery =
         !query ||
-        s.profile?.full_name?.toLowerCase().includes(query.toLowerCase()) ||
+        normalizeText(s.profile?.full_name ?? '').includes(normalizeText(query)) ||
         s.profile?.email?.toLowerCase().includes(query.toLowerCase());
       const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
       return matchesQuery && matchesStatus;
     });
   }, [students, query, statusFilter]);
+
+  if (!students.length) {
+    return (
+      <EmptyState
+        emoji="👋"
+        title="Nenhum aluno por enquanto"
+        description='Toque em "Convidar aluno" e mande o link pelo WhatsApp. Quem criar a conta aparece aqui.'
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -78,12 +89,12 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:shrink-0 sm:justify-end sm:pl-0">
                   {s.status === 'active' && isInactive && (
-                    <Badge variant="destructive" className="gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {inactiveDays === null ? 'Nunca treinou' : `Sem treinar há ${inactiveDays}d`}
+                    <Badge variant={inactiveDays === null ? 'secondary' : 'destructive'} className="gap-1">
+                      {inactiveDays !== null && <AlertTriangle className="h-3 w-3" />}
+                      {inactiveDays === null ? 'Ainda não treinou' : `Sem treinar há ${inactiveDays}d`}
                     </Badge>
                   )}
-                  <span className="text-xs text-muted-foreground">Desde {formatDate(s.created_at)}</span>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">Desde {formatDate(s.created_at)}</span>
                   <Badge variant={s.status === 'active' ? 'success' : 'secondary'}>{s.status === 'active' ? 'Ativo' : s.status}</Badge>
                 </div>
               </Link>

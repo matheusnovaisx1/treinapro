@@ -1,0 +1,173 @@
+// Transforma o que o app Saúde do iPhone registrou em atividades do rank.
+// Regra: só entra o que um sensor mediu. Nada de cronômetro nem de digitação.
+
+export type HealthSample = { value: number; startDate: string; endDate: string; sourceId?: string };
+export type HealthWorkout = {
+  workoutType: string;
+  startDate: string;
+  endDate: string;
+  sourceId?: string;
+  metadata?: Record<string, string>;
+};
+export type RankActivity = { kind: 'musculacao' | 'aerobico'; start: string; end: string };
+
+/** Passos por minuto de uma caminhada em ritmo de exercício. */
+export const MIN_CADENCE = 100;
+/** Caminhadas mais curtas são deslocamento do dia a dia, não treino. */
+export const MIN_WALK_MINUTES = 10;
+const SLOW_CADENCE = 40; // abaixo disso são passos soltos pela casa
+const MAX_GAP_MS = 60_000; // parada curta, como um semáforo
+
+const STRENGTH = new Set([
+  'strengthTraining',
+  'traditionalStrengthTraining',
+  'functionalStrengthTraining',
+  'weightlifting',
+  'coreTraining',
+  'crossTraining',
+]);
+const NOT_EXERCISE = new Set(['meditation', 'guidedBreathing', 'transition', 'preparationAndRecovery', 'cooldown']);
+
+/**
+ * O app Saúde usa "com.apple.Health" para o que a pessoa digita e
+ * "com.apple.health.<id do aparelho>" para o que o iPhone ou o Apple Watch mede.
+ */
+export function isAppleSensor(sourceId?: string): boolean {
+  return !!sourceId?.startsWith('com.apple.health.');
+}
+
+export function isTyped(sourceId?: string): boolean {
+  return sourceId === 'com.apple.Health';
+}
+
+/** Resumo da leitura, mostrado só no aparelho para a pessoa entender por que pontuou ou não. */
+export type HealthSummary = {
+  steps: number;
+  longestWalk: { minutes: number; cadence: number } | null;
+  workouts: number;
+  workoutsWithHeartRate: number;
+};
+
+/** Total de passos medidos e a caminhada mais longa, mesmo que lenta demais para valer. */
+export function summarizeSteps(samples: HealthSample[]): Pick<HealthSummary, 'steps' | 'longestWalk'> {
+  // iPhone e relógio contam os mesmos passos; somar os dois dobraria o número.
+  const bySource = new Map<string, HealthSample[]>();
+  for (const s of samples) {
+    if (!s.sourceId || !isAppleSensor(s.sourceId)) continue;
+    const own = bySource.get(s.sourceId);
+    if (own) own.push(s);
+    else bySource.set(s.sourceId, [s]);
+  }
+  let steps = 0;
+  let longest: { minutes: number; cadence: number } | null = null;
+  for (const own of bySource.values()) {
+    steps = Math.max(steps, own.reduce((sum, s) => sum + s.value, 0));
+    for (const b of joinSteps(own, SLOW_CADENCE)) {
+      const minutes = (b.end - b.start) / 60_000;
+      if (!longest || minutes > longest.minutes) longest = { minutes, cadence: b.steps / minutes };
+    }
+  }
+  return {
+    steps: Math.round(steps),
+    longestWalk: longest && { minutes: Math.floor(longest.minutes), cadence: Math.floor(longest.cadence) },
+  };
+}
+
+/** Junta amostras de passos seguidas que tenham pelo menos este ritmo. */
+function joinSteps(samples: HealthSample[], minCadence: number) {
+  const moving = samples
+    .map((s) => ({ start: Date.parse(s.startDate), end: Date.parse(s.endDate), steps: s.value }))
+    .filter((s) => s.end > s.start && s.steps / ((s.end - s.start) / 60_000) >= minCadence)
+    .sort((a, b) => a.start - b.start);
+
+  const bouts: { start: number; end: number; steps: number }[] = [];
+  for (const s of moving) {
+    const last = bouts[bouts.length - 1];
+    if (last && s.start - last.end <= MAX_GAP_MS) {
+      last.end = Math.max(last.end, s.end);
+      last.steps += s.steps;
+    } else bouts.push({ ...s });
+  }
+  return bouts;
+}
+
+/** Caminhadas e corridas percebidas pelo aparelho, a partir das amostras de passos. */
+export function walksFromSteps(samples: HealthSample[]): RankActivity[] {
+  return joinSteps(
+    samples.filter((s) => isAppleSensor(s.sourceId)),
+    MIN_CADENCE
+  )
+    .filter((b) => b.end - b.start >= MIN_WALK_MINUTES * 60_000)
+    .map((b) => ({ kind: 'aerobico', start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString() }));
+}
+
+/** Treino que pode valer; falta confirmar com hasHeartRate. */
+export function isCandidateWorkout(w: HealthWorkout): boolean {
+  return !NOT_EXERCISE.has(w.workoutType) && !isTyped(w.sourceId) && w.metadata?.HKWasUserEntered !== '1';
+}
+
+export function workoutToActivity(w: HealthWorkout): RankActivity {
+  return {
+    kind: STRENGTH.has(w.workoutType) ? 'musculacao' : 'aerobico',
+    start: new Date(w.startDate).toISOString(),
+    end: new Date(w.endDate).toISOString(),
+  };
+}
+
+type HealthReader = {
+  readSamples(o: {
+    dataType: 'steps' | 'heartRate';
+    startDate: string;
+    endDate: string;
+    limit: number;
+    ascending?: boolean;
+  }): Promise<{ samples: HealthSample[] }>;
+  queryWorkouts(o: { startDate: string; endDate: string; limit: number }): Promise<{ workouts: HealthWorkout[] }>;
+};
+
+/**
+ * Exige batimentos nas duas metades do treino. O celular sozinho não mede
+ * batimentos, então isso separa um relógio no pulso de um cronômetro ligado.
+ * Os valores não saem do aparelho.
+ */
+async function hasHeartRate(health: HealthReader, w: HealthWorkout): Promise<boolean> {
+  const start = Date.parse(w.startDate);
+  const end = Date.parse(w.endDate);
+  const middle = (start + end) / 2;
+  for (const [from, to] of [
+    [start, middle],
+    [middle, end],
+  ]) {
+    const { samples } = await health.readSamples({
+      dataType: 'heartRate',
+      startDate: new Date(from).toISOString(),
+      endDate: new Date(to).toISOString(),
+      limit: 5,
+    });
+    if (!samples.some((s) => !isTyped(s.sourceId))) return false;
+  }
+  return true;
+}
+
+/** Lê os últimos 7 dias e devolve o que vale para o rank, com um resumo do que foi lido. */
+export async function collectActivities(
+  health: HealthReader,
+  now = new Date()
+): Promise<{ activities: RankActivity[]; summary: HealthSummary }> {
+  const endDate = now.toISOString();
+  const startDate = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+
+  const { samples } = await health.readSamples({ dataType: 'steps', startDate, endDate, limit: 10_000, ascending: true });
+  const { workouts } = await health.queryWorkouts({ startDate, endDate, limit: 200 });
+
+  const activities = walksFromSteps(samples);
+  const candidates = workouts.filter(isCandidateWorkout);
+  let workoutsWithHeartRate = 0;
+  for (const w of candidates) {
+    if (await hasHeartRate(health, w)) {
+      activities.push(workoutToActivity(w));
+      workoutsWithHeartRate++;
+    }
+  }
+  return { activities, summary: { ...summarizeSteps(samples), workouts: candidates.length, workoutsWithHeartRate } };
+}

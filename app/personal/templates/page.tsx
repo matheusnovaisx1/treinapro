@@ -35,7 +35,7 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold">Modelos de treino</h1>
           <p className="text-sm text-muted-foreground">
@@ -58,7 +58,7 @@ export default async function TemplatesPage() {
               <Card key={t.id}>
                 <CardContent className="flex flex-col gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
                       <LayoutTemplate className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">

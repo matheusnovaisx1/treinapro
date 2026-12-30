@@ -1,45 +1,56 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Confirmar, Empresa, LegalPage, LegalSection } from '@/components/legal/legal-page';
+import { Empresa, LegalPage, LegalSection } from '@/components/legal/legal-page';
+import { PERSONAL_RULES, RANK_RULES } from '@/lib/rank';
 
-export const metadata: Metadata = { title: 'Política de Privacidade — TreinaPro' };
+export const metadata: Metadata = { title: 'Política de Privacidade | TreinaPro' };
 
 export default function PrivacidadePage() {
   return (
     <LegalPage title="Política de Privacidade">
+      <LegalSection title="Em resumo">
+        <ul>
+          <li>Não vendemos seus dados e não mostramos anúncios.</li>
+          <li>Dados de saúde só são pedidos com a sua autorização, e você pode retirá-la.</li>
+          <li>O rank é opcional e mostra o apelido que você escolher. O app não usa GPS.</li>
+          <li>Você pode excluir a conta e os dados pelo próprio app.</li>
+        </ul>
+      </LegalSection>
+
       <LegalSection title="1. Quem cuida dos seus dados">
         <p>
-          O TreinaPro é operado por <Empresa campo="razaoSocial" />, nº <Empresa campo="cnpj" />. Esta política
-          explica como tratamos dados pessoais conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
+          O TreinaPro é operado por <Empresa campo="nome" />, <Empresa campo="documento" />. Esta política explica como
+          tratamos dados pessoais conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
         </p>
         <ul>
           <li>
-            <strong>Dados de conta, cobrança e funcionamento do serviço:</strong> o TreinaPro é o controlador, ou
-            seja, decide como e por que são usados.
+            <strong>Conta, cobrança, rank, grupos e treinos de quem usa o app sem personal:</strong> o TreinaPro é o
+            controlador, ou seja, decide como e por que os dados são usados.
           </li>
           <li>
-            <strong>Dados do acompanhamento do aluno</strong> (anamnese, avaliações, treinos e anotações): o personal
-            trainer é o controlador, e o TreinaPro os trata em nome dele.
+            <strong>Acompanhamento feito por um personal</strong> (anamnese, avaliações, treinos e anotações): o personal
+            trainer é o controlador, e o TreinaPro trata os dados em nome dele.
           </li>
         </ul>
-        <p>
-          <Confirmar>essa divisão de papéis entre TreinaPro e personal deve ser validada pelo advogado</Confirmar>
-        </p>
       </LegalSection>
 
       <LegalSection title="2. Quais dados tratamos">
         <ul>
           <li>
-            <strong>Cadastro:</strong> nome, e-mail, senha (guardada de forma cifrada pelo serviço de autenticação) e,
-            se informado, telefone. No login com Google, recebemos nome, e-mail e foto do perfil.
+            <strong>Cadastro:</strong> nome, e-mail, senha (guardada de forma cifrada pelo serviço de login) e, se
+            informado, telefone. No login com Google, recebemos nome, e-mail e foto do perfil.
           </li>
           <li>
-            <strong>Saúde e corpo do aluno (dados sensíveis):</strong> respostas da anamnese, peso, percentual de
-            gordura, outras medidas, fotos de avaliação, lesões, restrições, medicamentos e anotações do personal.
+            <strong>Saúde e corpo (dados sensíveis):</strong> respostas da anamnese, peso, percentual de gordura, outras
+            medidas, fotos de avaliação, lesões, restrições, medicamentos e anotações do personal.
           </li>
           <li>
-            <strong>Treino:</strong> objetivo, experiência, treinos, datas, cargas, duração, esforço percebido,
-            comentários e desafios.
+            <strong>Treino:</strong> objetivo, experiência, treinos, datas, cargas, séries, duração, esforço percebido e
+            comentários.
+          </li>
+          <li>
+            <strong>Rank e grupos, se você entrar:</strong> apelido, região onde mora, amigos, grupos, pontos, medalhas
+            e o tipo, o dia e os minutos de cada treino.
           </li>
           <li>
             <strong>Mensagens:</strong> textos do chat, data de envio e de leitura.
@@ -49,93 +60,121 @@ export default function PrivacidadePage() {
             página.
           </li>
           <li>
-            <strong>Assinatura:</strong> plano e identificadores do cliente e da assinatura na Stripe. Os dados do
-            cartão são informados diretamente à Stripe e não passam pelos nossos servidores.
+            <strong>Assinatura:</strong> plano e identificadores do cliente e da assinatura na Stripe. Os dados do cartão
+            são informados diretamente à Stripe e não passam pelos nossos servidores.
           </li>
           <li>
-            <strong>Consentimentos:</strong> o que você aceitou ou retirou, com versão do texto e data.
+            <strong>Autorizações:</strong> o que você aceitou ou retirou, com a versão do texto e a data.
           </li>
           <li>
-            <strong>Notificações:</strong> se você ativar os lembretes, o endereço e as chaves de inscrição do
-            navegador.
+            <strong>Avisos no celular, se você ativar:</strong> o endereço e as chaves de inscrição do navegador e o dia
+            do último aviso.
           </li>
           <li>
-            <strong>Dados técnicos:</strong> endereço IP, data e hora de acesso e informações do navegador, registrados
-            pelos serviços de hospedagem e autenticação.
+            <strong>Uso do app:</strong> os dias em que sua conta entrou, sem hora nem telas visitadas. Das visitas sem
+            login, guardamos só o total por dia.
+          </li>
+          <li>
+            <strong>Dados técnicos:</strong> endereço IP, data e hora de acesso e informações do navegador, tratados
+            pelos serviços de hospedagem e de login.
           </li>
         </ul>
         <p>
-          O TreinaPro não coleta localização por GPS. Dados do app Saúde do iPhone, inclusive os registrados por
-          relógio, só serão lidos se você entrar no rank por região e ligar essa opção, como explica a seção 4.
+          Ao importar um treino, o arquivo ou texto é lido no seu próprio aparelho e não é enviado para nós. Guardamos só
+          o treino que você revisar e salvar.
         </p>
       </LegalSection>
 
-      <LegalSection title="3. Para que usamos e com qual base legal">
+      <LegalSection title="3. App Saúde do iPhone">
+        <p>
+          Só é usado se você entrar no rank e ligar essa opção no aplicativo do iPhone. O app lê seus passos, treinos e
+          medições de batimentos para confirmar que a atividade aconteceu. Enviamos ao nosso servidor apenas o tipo
+          (aeróbico ou musculação), o início e o fim de cada atividade.{' '}
+          <strong>Os números de passos e batimentos não saem do aparelho.</strong>
+        </p>
+        <p>
+          Esses dados servem só para calcular seus pontos. Não são usados para publicidade nem repassados para esse fim.
+          Você pode desligar a leitura na tela do rank ou nos Ajustes do iPhone.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="4. Para que usamos e com qual base legal">
         <ul>
           <li>
             <strong>Criar a conta, prestar o serviço e cobrar a assinatura:</strong> execução do contrato.
           </li>
           <li>
-            <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico e destacado do aluno,
-            pedido no aplicativo antes da anamnese e do envio de avaliações. O aluno pode retirá-lo em{' '}
-            <strong>Conta</strong>.
+            <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico, pedido antes da primeira anamnese
+            ou avaliação. Você pode retirá-lo em <strong>Minha conta</strong>. O que já foi enviado continua guardado até
+            você pedir a eliminação ou excluir a conta.
           </li>
           <li>
-            <strong>Lembretes e avisos de desafio:</strong> consentimento, dado ao ativar as notificações. Você pode
-            desativá-las nas configurações do navegador ou do aparelho.
+            <strong>Rank e app Saúde:</strong> consentimento, dado ao entrar no rank e ao ligar o app Saúde.
           </li>
           <li>
-            <strong>Segurança e prevenção de abusos:</strong> legítimo interesse e cumprimento de obrigação legal.
+            <strong>Avisos no celular:</strong> consentimento, dado ao ativar os avisos. Você pode desligar os lembretes
+            no app e todos os avisos nas configurações do aparelho.
+          </li>
+          <li>
+            <strong>Segurança, prevenção de fraudes e contagem de uso para melhorar o app:</strong> legítimo interesse.
           </li>
           <li>
             <strong>Registros fiscais e de acesso:</strong> cumprimento de obrigação legal.
           </li>
         </ul>
-        <p>Não vendemos seus dados e não usamos dados de saúde para publicidade.</p>
       </LegalSection>
 
-      <LegalSection title="4. Quem pode ver os dados">
+      <LegalSection title="5. Quem pode ver os dados">
         <ul>
           <li>
-            <strong>Seu personal trainer</strong> vê seus dados de cadastro, anamnese, avaliações, treinos e as
-            mensagens trocadas com você, e pode baixar um relatório em PDF.
+            <strong>Seu personal trainer</strong> vê seu cadastro, anamneses, avaliações, treinos e as mensagens trocadas
+            com você. É avisado quando você conclui um treino e pode baixar um relatório em PDF. Quando o vínculo
+            termina, ele deixa de ver seus dados e a sua autorização para dados de saúde é retirada.
           </li>
           <li>
-            <strong>Participantes do mesmo desafio</strong> veem nome, foto e número de treinos no período.
+            <strong>Um novo personal</strong>, se você aceitar o convite dele, passa a ver também as anamneses, medidas e
+            fotos antigas.
+          </li>
+          <li>
+            <strong>Alunos do mesmo personal, em um desafio,</strong> veem seu nome, sua foto e quantos treinos você fez
+            no período.
+          </li>
+          <li>
+            <strong>Outros usuários do app, se você estiver no rank,</strong> veem apelido, região, posição, pontos, dias
+            e minutos de treino. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm a nota
+            divulgada.
+          </li>
+          <li>
+            <strong>Amigos e membros dos seus grupos</strong> veem esses mesmos dados e, no grupo, quanto você já cumpriu
+            da meta da semana. Um amigo pode receber um aviso com o seu apelido quando você o passa no rank. Quem recebe
+            o link de um grupo vê o nome, a meta e o apelido de quem cuida dele.
+          </li>
+          <li>
+            <strong>No rank dos personais</strong>, seus pontos entram na média da turma do seu personal, sem mostrar
+            quem você é. A turma só aparece com {PERSONAL_RULES.minStudents} alunos ou mais contando, e você pode desligar
+            isso.
           </li>
           <li>
             <strong>Qualquer pessoa na internet</strong> vê a página pública do personal, se ele a ativar. Logotipos
-            também ficam em endereço público. Fotos de avaliação ficam em área privada e são abertas por links
-            temporários.
+            também ficam em endereço público. As fotos de avaliação ficam em área privada.
           </li>
           <li>
-            <strong>Quem você escolher</strong>, quando você compartilha a imagem de um treino ou abre uma conversa no
-            WhatsApp.
+            <strong>Quem você escolher</strong>, quando compartilha a imagem de um treino, medalha ou posição no rank.
           </li>
           <li>
             <strong>Autoridades</strong>, quando a lei ou uma ordem válida exigir.
           </li>
         </ul>
         <p>
-          <strong>Rank por região:</strong> quando estiver disponível, a participação será opcional e dependerá do seu
-          consentimento. Quem entrar informará a região onde mora e um apelido, e concordará em mostrar aos outros
-          usuários o apelido, a região, os pontos, os dias e os minutos de treino. Não usaremos GPS. Regiões com menos
-          de 5 participantes no mês não serão divulgadas. Ao sair do rank, esses dados serão apagados.{' '}
-          <Confirmar>conferir este parágrafo e o próximo com a versão final do rank antes de lançá-lo</Confirmar>
-        </p>
-        <p>
-          <strong>App Saúde do iPhone, usado só no rank:</strong> se você ligar essa opção, o aplicativo lerá seus
-          passos, seus treinos e a existência de medições de batimentos, para confirmar que a atividade aconteceu. Ao
-          nosso servidor chegarão só o tipo (aeróbico ou musculação), o início e o fim de cada atividade. Os valores de
-          passos e batimentos não sairão do aparelho. Esses são dados de saúde e não serão usados para publicidade.
-          Você poderá retirar a permissão nos Ajustes do iPhone.
+          Os avisos no celular mostram o primeiro nome de quem mandou mensagem ou treinou, mesmo com a tela bloqueada. O
+          texto da mensagem não aparece.
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Fornecedores e transferência internacional">
+      <LegalSection title="6. Fornecedores e transferência internacional">
         <ul>
           <li>
-            <strong>Supabase:</strong> banco de dados, login, arquivos e chat.
+            <strong>Supabase:</strong> banco de dados, login, arquivos e chat, com servidores no Canadá.
           </li>
           <li>
             <strong>Vercel:</strong> hospedagem do site e do aplicativo.
@@ -144,96 +183,91 @@ export default function PrivacidadePage() {
             <strong>Stripe:</strong> pagamento e gestão da assinatura.
           </li>
           <li>
-            <strong>Google:</strong> login com Google, quando usado, e imagens e vídeos de exercícios do YouTube.
+            <strong>Google:</strong> login com Google, quando usado, e vídeos de exercícios do YouTube.
           </li>
           <li>
-            <strong>Serviço de notificações do seu navegador</strong> (como Google, Apple ou Mozilla): entrega dos
-            lembretes.
-          </li>
-        </ul>
-        <p>
-          Esses fornecedores podem tratar dados fora do Brasil, inclusive nos Estados Unidos. Nesses casos, a
-          transferência deve seguir os mecanismos previstos na LGPD e na Resolução CD/ANPD nº 19/2024, como cláusulas
-          contratuais padrão.{' '}
-          <Confirmar>região em que o banco do Supabase está hospedado e contratos de dados com cada fornecedor</Confirmar>
-        </p>
-      </LegalSection>
-
-      <LegalSection title="6. Cookies e armazenamento no aparelho">
-        <p>
-          Usamos cookies necessários para manter você conectado. Também guardamos no aparelho preferências como tema,
-          som, menu recolhido e comemorações já exibidas. O TreinaPro não usa hoje cookies de publicidade nem
-          ferramentas de análise de audiência. A Stripe e o Google podem usar cookies próprios nas páginas deles.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="7. Por quanto tempo guardamos">
-        <ul>
-          <li>
-            <strong>Conta e acompanhamento:</strong> enquanto a conta existir. Cancelar a assinatura não apaga os
-            dados.
-          </li>
-          <li>
-            <strong>Após a exclusão da conta:</strong> apagamos os dados vinculados, inclusive fotos e arquivos, em até
-            30 dias. Cópias de segurança são eliminadas no ciclo normal de substituição.{' '}
-            <Confirmar>prazo de 30 dias e ciclo das cópias de segurança no Supabase</Confirmar>
-          </li>
-          <li>
-            <strong>Registros de acesso:</strong> por 6 meses, conforme o Marco Civil da Internet.{' '}
-            <Confirmar>se os planos contratados na Vercel e no Supabase guardam esses registros pelo prazo</Confirmar>
-          </li>
-          <li>
-            <strong>Registros de pagamento:</strong> pelo prazo exigido pela legislação fiscal.
+            <strong>Serviço de avisos do seu navegador</strong> (como Google, Apple ou Mozilla): entrega dos avisos no
+            celular.
           </li>
         </ul>
         <p>
-          Quando o personal exclui a conta, os treinos, anamneses, avaliações e mensagens dos alunos vinculados a ele
-          também são apagados. A conta de acesso do aluno continua existindo até que ele a exclua.
+          Por isso, seus dados podem ser tratados fora do Brasil, inclusive no Canadá e nos Estados Unidos. A
+          transferência segue as regras da LGPD e da Resolução CD/ANPD nº 19/2024. Você pode pedir mais informações sobre
+          ela pelo contato da seção 12.
         </p>
       </LegalSection>
 
-      <LegalSection title="8. Seus direitos">
+      <LegalSection title="7. Cookies e armazenamento no aparelho">
         <p>
-          Você pode pedir confirmação do tratamento, acesso, correção, portabilidade, anonimização, bloqueio ou
-          eliminação de dados, informação sobre compartilhamentos e a revogação do consentimento. Também pode se opor a
-          um tratamento irregular e reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+          Usamos cookies necessários para manter você conectado e para lembrar, por até 30 dias, o convite de amigo ou de
+          grupo que você abriu. Também guardamos no aparelho o treino em andamento e preferências como tema, som e região
+          escolhida. Não usamos cookies de publicidade nem ferramentas de audiência de outras empresas. A Stripe e o
+          Google podem usar cookies próprios nas páginas e vídeos deles.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="8. Por quanto tempo guardamos">
+        <ul>
+          <li>
+            <strong>Conta e treinos:</strong> enquanto a conta existir. Cancelar a assinatura não apaga os dados.
+          </li>
+          <li>
+            <strong>Rank:</strong> ao sair do rank, seus pontos, medalhas, amigos e grupos são apagados.
+          </li>
+          <li>
+            <strong>Exclusão da conta:</strong> os dados e arquivos vinculados a ela são apagados na hora. Cópias de
+            segurança e registros técnicos dos fornecedores saem no ciclo normal de cada um.
+          </li>
+          <li>
+            <strong>Registros de pagamento:</strong> pelo prazo exigido pela legislação fiscal, mesmo depois da exclusão.
+          </li>
+        </ul>
+        <p>
+          <strong>Se você tem um personal:</strong> quando ele exclui a conta dele, os treinos, o histórico, as
+          anamneses, as avaliações e as mensagens de quem ainda está vinculado a ele também são apagados. Para guardar
+          seu histórico, encerre o vínculo antes, em <strong>Minha conta</strong>.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="9. Seus direitos">
+        <p>
+          Você pode pedir confirmação do tratamento, acesso, correção, portabilidade, anonimização, bloqueio ou eliminação
+          de dados, informação sobre compartilhamentos e a retirada do consentimento. Também pode se opor a um tratamento
+          irregular e reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
         </p>
         <ul>
           <li>
-            <strong>Personal trainer:</strong> pode excluir a conta em <strong>Configurações → Excluir minha conta</strong>.
+            <strong>Quem treina</strong> corrige o nome, retira a autorização de dados de saúde e exclui a conta em{' '}
+            <strong>Minha conta</strong>.
           </li>
           <li>
-            <strong>Aluno:</strong> pode excluir a conta e retirar a autorização para dados de saúde em{' '}
-            <strong>Conta</strong>. Para receber uma cópia dos dados, fale com o personal ou conosco, pelo contato da
-            seção 11.
+            <strong>Personal trainer</strong> corrige o nome e exclui a conta em <strong>Configurações</strong>.
+          </li>
+          <li>
+            <strong>Para os outros pedidos</strong>, inclusive uma cópia dos dados, use o contato da seção 12.
           </li>
         </ul>
         <p>Podemos pedir uma confirmação de identidade antes de atender, para proteger seus dados.</p>
       </LegalSection>
 
-      <LegalSection title="9. Segurança">
+      <LegalSection title="10. Segurança">
         <p>
-          Usamos conexão criptografada, controle de acesso por usuário no banco de dados e armazenamento privado para
-          fotos de avaliação. Nenhum sistema é totalmente seguro. Se houver um incidente com risco ou dano relevante,
-          avisaremos a ANPD e as pessoas afetadas, como a lei determina.
+          Usamos conexão criptografada, controle de acesso por usuário no banco de dados e armazenamento privado para fotos
+          de avaliação. Nenhum sistema é totalmente seguro. Se houver um incidente com risco ou dano relevante, avisaremos
+          a ANPD e as pessoas afetadas, como a lei determina.
         </p>
       </LegalSection>
 
-      <LegalSection title="10. Crianças e adolescentes">
+      <LegalSection title="11. Crianças e adolescentes">
         <p>
-          O serviço é destinado a maiores de 18 anos. Se soubermos que um menor criou uma conta, vamos encerrá-la e
-          apagar os dados.{' '}
-          <Confirmar>
-            a restrição a maiores de 18 anos e a aplicação do ECA Digital (Lei nº 15.211/2025), já que o app não
-            verifica a idade
-          </Confirmar>
+          O serviço é destinado a maiores de 18 anos. Se soubermos que um menor criou uma conta, vamos encerrá-la e apagar
+          os dados. Para avisar sobre um caso assim, use o contato abaixo.
         </p>
       </LegalSection>
 
-      <LegalSection title="11. Contato e mudanças">
+      <LegalSection title="12. Contato e mudanças">
         <p>
-          Pedidos sobre dados pessoais: <Empresa campo="emailPrivacidade" />. Encarregado:{' '}
-          <Empresa campo="encarregado" />.
+          Dúvidas e pedidos sobre dados pessoais: <Empresa campo="email" />.
         </p>
         <p>
           Mudanças importantes nesta política serão avisadas no aplicativo ou por e-mail. Veja também os{' '}

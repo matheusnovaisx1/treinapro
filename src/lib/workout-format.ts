@@ -62,3 +62,20 @@ export function groupConsecutive<T extends { group?: string | null }>(items: T[]
   }
   return blocks;
 }
+
+/**
+ * Séries feitas depois de tocar na série `n`. Tocar numa série adiante marca todas até
+ * ela; tocar na última marcada desmarca só ela.
+ */
+export function tapSet(done: number, n: number): number {
+  return done === n ? n - 1 : n;
+}
+
+/**
+ * Descanso que começa sozinho depois de uma série. No bi-set, só depois do último
+ * exercício do bloco; terminado o treino, não há mais o que descansar.
+ */
+export function restAfterSet(ex: SchemeItem, block: SchemeItem[], workoutDone: boolean): number {
+  if (workoutDone || block[block.length - 1] !== ex) return 0;
+  return Math.max(0, ex.rest_seconds || 0);
+}

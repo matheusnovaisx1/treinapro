@@ -24,7 +24,7 @@ export function DeleteAccountCard({ email, role = 'personal' }: { email: string;
     const res = await fetch('/api/account/delete', { method: 'POST' });
     if (!res.ok) {
       setDeleting(false);
-      toast.error('Não foi possível excluir a conta', { description: 'Tente novamente em alguns minutos. Se continuar, fale com o suporte.' });
+      toast.error('Não foi possível excluir a conta', { description: 'Tente novamente em alguns minutos.' });
       return;
     }
     toast.success('Conta excluída. Até logo!');
@@ -42,7 +42,7 @@ export function DeleteAccountCard({ email, role = 'personal' }: { email: string;
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
           {role === 'aluno'
-            ? 'Isso apaga permanentemente sua conta, seus treinos, anamneses, avaliações, fotos e mensagens. Se você tem um personal, ele deixa de ver esses dados. '
+            ? 'Isso apaga permanentemente sua conta, seus treinos, avaliações, fotos, mensagens e sua participação no rank, com pontos, medalhas e amigos. Se você tem um personal, ele deixa de ver esses dados. '
             : 'Isso apaga permanentemente sua conta e todos os dados vinculados (vínculos com alunos, treinos, avaliações, fotos e mensagens). A assinatura ativa é cancelada na hora. '}
           <strong>Não dá para desfazer.</strong>
         </p>

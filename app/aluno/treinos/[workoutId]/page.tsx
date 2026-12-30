@@ -1,14 +1,14 @@
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { WorkoutRunner } from '@/components/aluno/workout-runner';
+import { trainedDays } from '@/lib/streak';
 
-export default async function TreinoExecucaoPage({
-  params,
-  searchParams,
-}: {
-  params: { workoutId: string };
-  searchParams: { day?: string };
+export default async function TreinoExecucaoPage(props: {
+  params: Promise<{ workoutId: string }>;
+  searchParams: Promise<{ day?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },
@@ -26,11 +26,15 @@ export default async function TreinoExecucaoPage({
 
   const exerciseIds = (day.exercises ?? []).map((e: any) => e.exercise_id);
   const { data: exerciseDetails } = exerciseIds.length
-    ? await supabase.from('exercises').select('id, video_url').in('id', exerciseIds)
+    ? await supabase.from('exercises').select('id, video_url, category').in('id', exerciseIds)
     : { data: [] as any[] };
 
-  const videoMap = new Map((exerciseDetails ?? []).map((e) => [e.id, e.video_url]));
-  const exercises = (day.exercises ?? []).map((e: any) => ({ ...e, video_url: videoMap.get(e.exercise_id) ?? null }));
+  const detailsById = new Map((exerciseDetails ?? []).map((e) => [e.id, e]));
+  const exercises = (day.exercises ?? []).map((e: any) => ({
+    ...e,
+    video_url: detailsById.get(e.exercise_id)?.video_url ?? null,
+    category: detailsById.get(e.exercise_id)?.category ?? e.category ?? null,
+  }));
 
   // Cargas do aluno: última (referência no input) e recorde (maior peso já feito).
   const { data: recentLogs } = await supabase
@@ -50,6 +54,14 @@ export default async function TreinoExecucaoPage({
     }
   }
 
+  // Para mostrar a sequência atualizada quando o treino terminar.
+  const [{ data: measured }, { data: manual }, { data: rankMe }, { data: manualOpen }] = await Promise.all([
+    supabase.from('rank_activities').select('started_at, ended_at').eq('profile_id', user!.id).order('started_at', { ascending: false }).limit(1000),
+    supabase.from('rank_manual_activities').select('day, minutes').eq('profile_id', user!.id).order('day', { ascending: false }).limit(1000),
+    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+    supabase.rpc('rank_manual_open'),
+  ]);
+
   return (
     <WorkoutRunner
       workoutId={workout.id}
@@ -59,6 +71,8 @@ export default async function TreinoExecucaoPage({
       exercises={exercises}
       lastLoads={lastLoads}
       bestLoads={bestLoads}
+      activeDays={trainedDays(recentLogs, measured, manual)}
+      canLogInRank={!!rankMe && !!manualOpen}
     />
   );
 }

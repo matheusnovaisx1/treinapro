@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { UserPlus, Loader2, Copy, Check } from 'lucide-react';
+import { UserPlus, Loader2, Copy, Check, MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { UpgradeModal } from '@/components/personal/upgrade-modal';
 import type { PlanId } from '@/lib/plans';
 
-export function InviteStudentDialog({ currentPlan = 'free' }: { currentPlan?: PlanId }) {
+export function InviteStudentDialog({ currentPlan = 'free', paidOpen }: { currentPlan?: PlanId; paidOpen: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -94,22 +94,30 @@ export function InviteStudentDialog({ currentPlan = 'free' }: { currentPlan?: Pl
             <>
               <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2">
                 <span className="flex-1 truncate text-sm">{inviteUrl}</span>
-                <Button size="icon" variant="ghost" onClick={handleCopy}>
+                <Button size="icon" variant="ghost" onClick={handleCopy} aria-label="Copiar link">
                   {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">Válido por 7 dias. Envie por WhatsApp, e-mail ou onde preferir.</p>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => handleClose(false)}>
+              <p className="text-xs text-muted-foreground">Vale por 7 dias. Seu aluno abre o link e cria a própria conta.</p>
+              <div className="flex flex-col gap-2">
+                <Button variant="accent" asChild>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(`Oi! Crie sua conta no TreinaPro para receber seus treinos: ${inviteUrl}`)}`} target="_blank" rel="noreferrer">
+                    <MessageCircle className="h-4 w-4" /> Enviar pelo WhatsApp
+                  </a>
+                </Button>
+                <Button variant="outline" onClick={handleCopy}>
+                  {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />} Copiar link
+                </Button>
+                <Button variant="ghost" onClick={() => handleClose(false)}>
                   Concluir
                 </Button>
-              </DialogFooter>
+              </div>
             </>
           )}
         </DialogContent>
       </Dialog>
 
-      <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} currentPlan={currentPlan} />
+      <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} currentPlan={currentPlan} paidOpen={paidOpen} />
     </>
   );
 }

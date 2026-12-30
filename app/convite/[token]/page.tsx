@@ -1,20 +1,25 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/auth-errors';
 import { acceptInviteSchema, type AcceptInviteInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
+import { InviteExistingAccount } from '@/components/invite-existing-account';
+import type { InviteViewer } from '@/lib/invite-viewer';
 
-type InviteState = 'loading' | 'valid' | 'invalid';
+type InviteState = 'loading' | 'valid' | 'invalid' | 'full';
 
 export default function ConviteTokenPage() {
   const params = useParams<{ token: string }>();
@@ -23,6 +28,7 @@ export default function ConviteTokenPage() {
 
   const [state, setState] = useState<InviteState>('loading');
   const [personalName, setPersonalName] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<InviteViewer>('visitante');
   const [loading, setLoading] = useState(false);
 
   const {
@@ -43,6 +49,11 @@ export default function ConviteTokenPage() {
       }
 
       setPersonalName(body.personalName ?? null);
+      if (body.full && body.viewer !== 'ja-aluno') {
+        setState('full');
+        return;
+      }
+      setViewer(body.viewer);
       if (body.email) setValue('email', body.email);
       setState('valid');
     }
@@ -59,7 +70,7 @@ export default function ConviteTokenPage() {
     });
 
     if (error || !data.user) {
-      toast.error('Não foi possível criar a conta', { description: error?.message });
+      toast.error('Não foi possível criar a conta', { description: authErrorMessage(error?.message) });
       setLoading(false);
       return;
     }
@@ -96,14 +107,14 @@ export default function ConviteTokenPage() {
   if (state === 'loading') {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <LoadingAnimation label="Abrindo seu convite…" />
       </main>
     );
   }
 
   if (state === 'invalid') {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-secondary p-4">
+      <main className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-sm">
           <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
             <AlertTriangle className="h-8 w-8 text-destructive" />
@@ -115,8 +126,32 @@ export default function ConviteTokenPage() {
     );
   }
 
+  if (state === 'full') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-sm">
+          <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+            <DumbbellMascot size={80} />
+            <CardTitle>As vagas acabaram por enquanto</CardTitle>
+            <CardDescription>
+              {personalName ?? 'Seu personal'} já usa todas as vagas do plano. Avise e abra este link de novo quando houver
+              vaga. O convite continua valendo.
+            </CardDescription>
+            <Button variant="outline" className="mt-2 w-full" asChild>
+              <Link href="/cadastro?tipo=aluno">Treinar sem personal por enquanto</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (viewer !== 'visitante') {
+    return <InviteExistingAccount token={params.token} viewer={viewer} personalName={personalName} />;
+  }
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-secondary p-4">
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <DumbbellMascot size={80} />
@@ -127,12 +162,12 @@ export default function ConviteTokenPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="fullName">Nome completo</Label>
-              <Input id="fullName" placeholder="Seu nome" {...register('fullName')} />
+              <Input id="fullName" autoComplete="name" placeholder="Seu nome" {...register('fullName')} />
               {errors.fullName && <p className="text-xs text-destructive">{errors.fullName.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" placeholder="voce@exemplo.com" {...register('email')} />
+              <Input id="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" {...register('email')} />
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
@@ -141,12 +176,12 @@ export default function ConviteTokenPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" placeholder="••••••••" {...register('password')} />
+              <Input id="password" type="password" autoComplete="new-password" placeholder="Mínimo de 6 caracteres" {...register('password')} />
               {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Confirmar senha</Label>
-              <Input id="confirmPassword" type="password" placeholder="••••••••" {...register('confirmPassword')} />
+              <Input id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" {...register('confirmPassword')} />
               {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
             </div>
             <Button type="submit" variant="accent" className="w-full" disabled={loading}>
@@ -154,6 +189,12 @@ export default function ConviteTokenPage() {
               Criar minha conta
             </Button>
           </form>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Já usa o TreinaPro?{' '}
+            <Link href={`/login?redirectTo=/convite/${params.token}`} className="font-bold text-accent hover:underline">
+              Entrar com minha conta
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

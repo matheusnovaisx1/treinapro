@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { CalendarDays, Sparkles, Target } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { dayInBrasilia } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +27,7 @@ import {
 } from '@/lib/periodization';
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return dayInBrasilia(new Date());
 }
 
 export function PlanBuilder({ studentId, studentName }: { studentId: string; studentName: string }) {

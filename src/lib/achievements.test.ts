@@ -3,7 +3,11 @@ import { computeAchievements, nextAchievement } from './achievements';
 
 describe('computeAchievements', () => {
   it('returns nothing when streak and total are both below the first milestone', () => {
-    expect(computeAchievements(1, 2)).toEqual([]);
+    expect(computeAchievements(0, 0)).toEqual([]);
+  });
+
+  it('gives a medal for the very first workout', () => {
+    expect(computeAchievements(1, 1).map((a) => a.id)).toEqual(['total-1']);
   });
 
   it('unlocks the first streak milestone at 3 days', () => {
@@ -53,6 +57,10 @@ describe('nextAchievement', () => {
 
   it('picks streak over total when streak is closer', () => {
     const result = nextAchievement(2, 0);
-    expect(result?.label).toBe('3 dias seguidos');
+    expect(result?.label).toBe('3 dias em sequência');
+  });
+
+  it('counts what is left from the current streak, not from the best one', () => {
+    expect(nextAchievement(5, 1000, 100, 1)).toMatchObject({ id: 'streak-7', remaining: 6 });
   });
 });

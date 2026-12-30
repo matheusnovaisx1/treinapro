@@ -4,43 +4,43 @@
 
 @layer base {
   :root {
-    /* Fundo da página — carvão levemente quente (mais aconchegante que navy puro) */
-    --background: 225 12% 9%;
+    /* Fundo da página: grafite quente, da mesma família do laranja */
+    --background: 24 10% 6%;
     --foreground: 40 20% 96%;
 
     /* Cards flutuam um degrau acima do fundo, criando profundidade */
-    --card: 222 16% 15%;
+    --card: 24 9% 11%;
     --card-foreground: 40 20% 96%;
 
-    --popover: 222 16% 17%;
+    --popover: 24 9% 13%;
     --popover-foreground: 40 20% 96%;
 
     /* Ainda mais escuro que o fundo — usado no sidebar e no hero da landing */
-    --primary: 224 20% 6%;
+    --primary: 24 14% 4%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 14% 19%;
+    --secondary: 24 8% 17%;
     --secondary-foreground: 40 20% 96%;
 
     /* Laranja "fogo" — CTAs e streak (urgência, energia) */
     --accent: 24 95% 53%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 20 70% 7%;
     --accent-shadow: 20 85% 30%; /* sombra sólida do efeito "botão gordinho" */
 
     /* Vermelho — segunda cor do gradiente de fogo do streak */
     --fire-end: 350 89% 55%;
     --fire-end-shadow: 350 75% 32%;
 
-    --muted: 222 14% 19%;
-    --muted-foreground: 30 10% 68%;
+    --muted: 24 8% 17%;
+    --muted-foreground: 30 9% 67%;
 
     /* Vermelho "Cardinal" (Duolingo) */
     --destructive: 0 100% 65%;
     --destructive-foreground: 0 0% 100%;
 
     /* Verde "Feather" (Duolingo) — progresso, "você está indo bem" */
-    --success: 94 82% 42%;
-    --success-foreground: 0 0% 100%;
+    --success: 94 72% 48%;
+    --success-foreground: 95 70% 7%;
     --success-shadow: 95 88% 28%;
 
     /* Dourado "Bee" (Duolingo) — conquista, medalha, "você bateu a meta" */
@@ -48,14 +48,19 @@
     --gold-foreground: 30 40% 12%;
     --gold-shadow: 42 92% 34%;
 
-    --border: 222 14% 23%;
-    --input: 222 14% 23%;
+    --border: 24 7% 20%;
+    --input: 24 7% 26%;
     --ring: 24 95% 53%;
 
     --radius: 1.25rem;
 
     --font-sans: var(--font-nunito), ui-rounded, 'Segoe UI', system-ui, sans-serif;
-    --font-display: var(--font-nunito), ui-rounded, 'Segoe UI', system-ui, sans-serif;
+    --font-display: var(--font-rubik), var(--font-nunito), ui-rounded, 'Segoe UI', system-ui, sans-serif;
+
+    /* Mapa de calor do rank: fria, aquecendo e cinco faixas até pegar fogo (não usa
+       --accent, que muda com a marca do personal) */
+    --heat-cold: #30588a; --heat-warm: #2fb5a5;
+    --heat-1: #f7d154; --heat-2: #f9a93b; --heat-3: #f57c2a; --heat-4: #e8452f; --heat-5: #c4122f;
 
     color-scheme: dark;
   }
@@ -80,13 +85,21 @@
     --secondary-foreground: 25 18% 20%;
 
     --muted: 40 26% 94%;
-    --muted-foreground: 28 10% 42%;
+    --muted-foreground: 28 10% 38%;
 
+    /* Mais escuros que no tema escuro, para dar leitura sobre branco */
+    --accent: 21 92% 45%;
+    --ring: 21 92% 45%;
+    --success: 98 72% 32%;
     --success-foreground: 0 0% 100%;
+    --gold: 40 95% 42%;
     --gold-foreground: 30 45% 15%;
 
     --border: 38 24% 88%;
     --input: 38 24% 88%;
+
+    --heat-cold: #9dbfe3; --heat-warm: #3dbdad;
+    --heat-1: #f7d154; --heat-2: #f9a93b; --heat-3: #f57c2a; --heat-4: #e8452f; --heat-5: #c4122f;
 
     color-scheme: light;
   }
@@ -104,9 +117,68 @@
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: hidden;
   }
+  /* Item de grid encolhe até caber: sem isto, um texto longo em uma linha só
+     empurra o card para fora da tela do celular. */
+  .grid > * {
+    min-width: 0;
+  }
   h1, h2, h3, h4 {
     @apply font-display font-extrabold tracking-tight;
   }
+}
+
+/* App da Tela de Início do iPhone (classe posta em app/layout.tsx). No iOS 26 e 27, o que
+   é position: fixed pode parar no meio da tela depois que o teclado fecha. Por isso a
+   página fica do tamanho da tela, só .tp-scroll rola e as barras são absolute. */
+html.tp-app body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 45;
+  height: env(safe-area-inset-top, 0px);
+  background: hsl(var(--primary));
+}
+html.tp-app body:not(:has(.tp-shell)) {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.tp-app body:not(:has(.tp-shell)) .min-h-screen {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px));
+}
+html.tp-app:has(.tp-shell),
+html.tp-app:has(.tp-shell) body {
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+}
+html.tp-app .tp-shell {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.tp-app .tp-shell > aside {
+  height: 100%;
+}
+html.tp-app .tp-scroll {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+html.tp-app .tp-dock {
+  position: absolute;
+}
+html.tp-app .tp-sticky {
+  top: 0.5rem;
+}
+
+/* Títulos de tela: a mesma escala no app inteiro. */
+main h1.font-display.text-2xl {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+main h1.font-display.text-2xl + p {
+  margin-top: 0.25rem;
 }
 
 /* Microdetalhe cozy: "pop" de celebração (ex.: emoji ao concluir treino) */
@@ -118,6 +190,17 @@
 .tp-pop { animation: tp-pop 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28) both; }
 @media (prefers-reduced-motion: reduce) {
   .tp-pop { animation: none; }
+}
+
+/* Região escolhida no mapa da página inicial pegando fogo */
+@keyframes tp-ignite {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.tp-ignite { animation: tp-ignite 0.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-ignite { animation: none; }
 }
 
 /* Mascote comemorando: entra com "pop" e dá um balancinho */
@@ -146,4 +229,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tp-flame, .tp-tap:active { animation: none; transform: none; }
+}
+
+/* Só no navegador: some no app instalado (data-app vem de app/layout.tsx). */
+html[data-app] .tp-browser-only {
+  display: none;
 }

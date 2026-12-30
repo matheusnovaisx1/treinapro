@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { ConsentKind } from '@/lib/legal';
+import type { ConsentKind } from '@/lib/consents';
 
 /** Caixa de aceite (desmarcada por padrão) e botão que registra o consentimento. */
 export function ConsentForm({ kind, label, submitLabel }: { kind: ConsentKind; label: ReactNode; submitLabel: string }) {

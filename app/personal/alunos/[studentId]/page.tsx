@@ -5,12 +5,15 @@ import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EndLinkCard } from '@/components/end-link-card';
 import { StudentTabs } from '@/components/personal/student-tabs';
+import { isPendingAssessment, measureNumber } from '@/lib/assessments';
 import { initials } from '@/lib/utils';
 import { whatsappLink } from '@/lib/whatsapp';
 import type { EvolutionPoint } from '@/components/personal/evolution-chart';
 
-export default async function StudentProfilePage({ params }: { params: { studentId: string } }) {
+export default async function StudentProfilePage(props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },
@@ -38,15 +41,15 @@ export default async function StudentProfilePage({ params }: { params: { student
     : { data: [] as any[] };
 
   const evolutionData: EvolutionPoint[] = (assessments ?? [])
-    .filter((a) => a.type === 'morfologica' && a.data)
-    .map((a) => ({ date: a.created_at, weight: (a.data as any).peso ?? (a.data as any).weight, bodyFat: (a.data as any).gordura ?? (a.data as any).bodyFat }))
+    .filter((a) => a.type === 'morfologica' && !isPendingAssessment(a))
+    .map((a) => ({ date: a.created_at, weight: measureNumber((a.data as any).peso ?? (a.data as any).weight), bodyFat: measureNumber((a.data as any).gordura ?? (a.data as any).bodyFat) }))
     .reverse();
 
   const profile = student.profile as any;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="h-14 w-14 shrink-0">
             <AvatarImage src={profile?.avatar_url ?? undefined} />
@@ -62,7 +65,7 @@ export default async function StudentProfilePage({ params }: { params: { student
             <p className="truncate text-sm text-muted-foreground">{profile?.email}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {profile?.phone && (
             <Button variant="outline" asChild>
               <a href={whatsappLink(profile.phone, `Oi ${profile.full_name?.split(' ')[0] ?? ''}! `)} target="_blank" rel="noreferrer">
@@ -95,6 +98,8 @@ export default async function StudentProfilePage({ params }: { params: { student
         templates={templates ?? []}
         evolutionData={evolutionData}
       />
+
+      <EndLinkCard studentId={student.id} otherName={profile?.full_name ?? 'este aluno'} as="personal" />
     </div>
   );
 }

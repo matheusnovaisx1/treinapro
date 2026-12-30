@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Dumbbell, Plus, Copy, CalendarRange, ArrowRight, Pencil } from 'lucide-react';
+import { FileUp, Dumbbell, Plus, Copy, Pencil } from 'lucide-react';
 import { StudentNotes } from '@/components/personal/student-notes';
 import { EvolutionChart, type EvolutionPoint } from '@/components/personal/evolution-chart';
 import { LoadProgressChart } from '@/components/load-progress-chart';
@@ -16,7 +16,9 @@ import { RequestAssessmentDialog } from '@/components/personal/request-assessmen
 import { AssessmentImages } from '@/components/personal/assessment-images';
 import { AssessmentComparisonCard } from '@/components/personal/assessment-comparison-card';
 import { ExportReportButton } from '@/components/personal/export-report-button';
-import { formatDate, cn } from '@/lib/utils';
+import { WorkoutActiveButton } from '@/components/personal/workout-active-button';
+import { assessmentLabel, isPendingAssessment } from '@/lib/assessments';
+import { formatDate, cn, plural } from '@/lib/utils';
 import { formatDurationLabel } from '@/lib/workout-format';
 
 export function StudentTabs({
@@ -74,38 +76,14 @@ export function StudentTabs({
     .sort((a, b) => b.weight - a.weight);
 
   return (
-    <Tabs defaultValue="dados">
+    <Tabs defaultValue="treinos">
       <TabsList>
+        <TabsTrigger value="treinos">Treinos</TabsTrigger>
+        <TabsTrigger value="feedbacks">Feedbacks</TabsTrigger>
         <TabsTrigger value="dados">Dados</TabsTrigger>
         <TabsTrigger value="anamnese">Anamnese</TabsTrigger>
         <TabsTrigger value="avaliacoes">Avaliações</TabsTrigger>
-        <TabsTrigger value="treinos">Treinos</TabsTrigger>
-        <TabsTrigger value="periodizacao">Periodização</TabsTrigger>
-        <TabsTrigger value="feedbacks">Feedbacks</TabsTrigger>
       </TabsList>
-
-      {/* PERIODIZAÇÃO */}
-      <TabsContent value="periodizacao" className="space-y-4">
-        <Card>
-          <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-              <CalendarRange className="h-6 w-6" />
-            </div>
-            <div className="flex-1">
-              <h3 className="font-display text-lg font-semibold">Plano de periodização</h3>
-              <p className="text-sm text-muted-foreground">
-                Organize a evolução de {studentName.split(' ')[0]} em fases (adaptação, construção, força e
-                descanso). O app mostra ao aluno em que fase e semana ele está.
-              </p>
-            </div>
-            <Button variant="accent" asChild>
-              <Link href={`/personal/alunos/${studentId}/plano`}>
-                Abrir periodização <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </TabsContent>
 
       {/* DADOS */}
       <TabsContent value="dados" className="space-y-6">
@@ -169,7 +147,7 @@ export function StudentTabs({
         {assessments.map((a) => (
           <Card key={a.id}>
             <CardHeader className="flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base capitalize">{a.type}</CardTitle>
+              <CardTitle className="text-base">{assessmentLabel(a.type)}</CardTitle>
               <span className="text-xs text-muted-foreground">{formatDate(a.created_at)}</span>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -183,7 +161,11 @@ export function StudentTabs({
                   ))}
                 </div>
               )}
-              <AssessmentImages paths={a.images ?? []} />
+              {isPendingAssessment(a) ? (
+                <p className="text-sm text-muted-foreground">Pedido enviado. Esperando o aluno responder.</p>
+              ) : (
+                <AssessmentImages paths={a.images ?? []} />
+              )}
             </CardContent>
           </Card>
         ))}
@@ -191,7 +173,12 @@ export function StudentTabs({
 
       {/* TREINOS */}
       <TabsContent value="treinos" className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/personal/alunos/${studentId}/treino/importar`}>
+              <FileUp className="h-4 w-4" /> Importar
+            </Link>
+          </Button>
           <Button size="sm" variant="accent" asChild>
             <Link href={`/personal/alunos/${studentId}/treino/novo`}>
               <Plus className="h-4 w-4" /> Novo treino
@@ -203,18 +190,19 @@ export function StudentTabs({
           <Card key={w.id}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent">
                   <Dumbbell className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="font-medium">{w.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {w.start_date ? formatDate(w.start_date) : '—'} até {w.end_date ? formatDate(w.end_date) : 'sem data fim'} ·{' '}
-                    {(w.days ?? []).length} dia(s)
+                    {w.start_date && `Desde ${formatDate(w.start_date)}, `}
+                    {w.end_date && `até ${formatDate(w.end_date)}, `}
+                    {plural((w.days ?? []).length, 'dia')}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {w.is_extra && <Badge variant="secondary">Extra</Badge>}
                 <Badge variant={w.is_active ? 'success' : 'secondary'}>{w.is_active ? 'Ativo' : 'Encerrado'}</Badge>
                 <Button size="sm" variant="ghost" asChild>
@@ -227,6 +215,7 @@ export function StudentTabs({
                     <Copy className="h-4 w-4" /> Clonar
                   </Link>
                 </Button>
+                <WorkoutActiveButton workout={w} studentId={studentId} />
               </div>
             </CardContent>
           </Card>

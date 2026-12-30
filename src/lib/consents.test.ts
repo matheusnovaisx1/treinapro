@@ -1,33 +1,31 @@
-import { describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { hasConsent, needsTermsAcceptance } from './consents';
+import { legalReady } from './legal';
 
 function client(result: { data: unknown[] | null; error: { message: string } | null }): any {
   const q: any = { limit: async () => result };
   for (const m of ['select', 'eq', 'is']) q[m] = () => q;
-  return { from: vi.fn(() => q) };
+  return { from: () => q };
 }
-const found = { data: [{ id: '1' }], error: null };
-const none = { data: [], error: null };
-const failed = { data: null, error: { message: 'x' } };
 
-describe('consentimentos', () => {
-  it('exige consentimento de saúde quando não há registro ou a consulta falha', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await hasConsent(client(found), 'u', 'dados_saude')).toBe(true);
-    expect(await hasConsent(client(none), 'u', 'dados_saude')).toBe(false);
-    expect(await hasConsent(client(failed), 'u', 'dados_saude')).toBe(false);
-  });
+it('exige consentimento quando não há registro ou a consulta falha', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(await hasConsent(client({ data: [{ id: '1' }], error: null }), 'u', 'dados_saude')).toBe(true);
+  expect(await hasConsent(client({ data: [], error: null }), 'u', 'dados_saude')).toBe(false);
+  expect(await hasConsent(client({ data: null, error: { message: 'x' } }), 'u', 'dados_saude')).toBe(false);
+});
 
-  it('não pede aceite enquanto os termos são rascunho', async () => {
-    const c = client(none);
-    expect(await needsTermsAcceptance(c, 'u', false)).toBe(false);
-    expect(c.from).not.toHaveBeenCalled();
-  });
+it('só cobra o aceite dos termos com os textos prontos e nunca tranca o app por erro', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const none = client({ data: [], error: null });
+  expect(await needsTermsAcceptance(none, 'u', false)).toBe(false);
+  expect(await needsTermsAcceptance(none, 'u', true)).toBe(true);
+  expect(await needsTermsAcceptance(client({ data: [{ id: '1' }], error: null }), 'u', true)).toBe(false);
+  expect(await needsTermsAcceptance(client({ data: null, error: { message: 'x' } }), 'u', true)).toBe(false);
+});
 
-  it('pede aceite dos termos revisados, mas não tranca o app se a consulta falhar', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await needsTermsAcceptance(client(none), 'u', true)).toBe(true);
-    expect(await needsTermsAcceptance(client(found), 'u', true)).toBe(false);
-    expect(await needsTermsAcceptance(client(failed), 'u', true)).toBe(false);
-  });
+it('os textos só ficam prontos com todos os dados da empresa', () => {
+  const full = { nome: 'A', documento: 'B', endereco: 'C', email: 'D' };
+  expect(legalReady(full)).toBe(true);
+  expect(legalReady({ ...full, email: null })).toBe(false);
 });

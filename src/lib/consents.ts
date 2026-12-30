@@ -1,7 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { CONSENT_VERSIONS, LEGAL_REVIEWED, type ConsentKind } from '@/lib/legal';
+import { legalReady } from '@/lib/legal';
 
-async function findConsent(supabase: SupabaseClient<any>, userId: string, kind: ConsentKind) {
+export type ConsentKind = 'termos' | 'dados_saude';
+
+// Versão do texto que a pessoa aceitou, registrada em user_consents.
+// Mudou o texto? Mude a versão: o app pede um novo aceite.
+export const CONSENT_VERSIONS: Record<ConsentKind, string> = {
+  termos: '2026-12-30',
+  dados_saude: '2026-12-29',
+};
+
+function findConsent(supabase: SupabaseClient<any>, userId: string, kind: ConsentKind) {
   return supabase
     .from('user_consents')
     .select('id')
@@ -20,16 +29,15 @@ export async function hasConsent(supabase: SupabaseClient<any>, userId: string, 
 }
 
 /**
- * O usuário precisa aceitar os termos antes de continuar?
- * Só vale com os textos revisados. Em caso de erro, libera o acesso para uma falha
- * de consulta não trancar todo mundo fora do app.
+ * A pessoa precisa aceitar os termos antes de continuar? Só depois que os dados da empresa
+ * forem preenchidos. Em caso de erro, libera: uma falha de consulta não pode trancar todo mundo.
  */
 export async function needsTermsAcceptance(
   supabase: SupabaseClient<any>,
   userId: string,
-  reviewed: boolean = LEGAL_REVIEWED
+  ready: boolean = legalReady()
 ): Promise<boolean> {
-  if (!reviewed) return false;
+  if (!ready) return false;
   const { data, error } = await findConsent(supabase, userId, 'termos');
   if (error) {
     console.error('Falha ao consultar aceite dos termos:', error.message);

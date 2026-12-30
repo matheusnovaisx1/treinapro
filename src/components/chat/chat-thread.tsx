@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Send, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +21,16 @@ export function ChatThread({ currentUserId, otherUserId, otherName }: { currentU
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Marca como lidas as mensagens recebidas nesta conversa (para o badge).
+    const markRead = async () => {
+      await supabase
+        .from('messages')
+        .update({ read_at: new Date().toISOString() })
+        .eq('receiver_id', currentUserId)
+        .eq('sender_id', otherUserId)
+        .is('read_at', null);
+    };
+
     async function loadMessages() {
       const { data } = await supabase
         .from('messages')
@@ -31,13 +43,7 @@ export function ChatThread({ currentUserId, otherUserId, otherName }: { currentU
       setMessages((data as any) ?? []);
       setLoading(false);
 
-      // Marca como lidas as mensagens recebidas nesta conversa (para o badge).
-      await supabase
-        .from('messages')
-        .update({ read_at: new Date().toISOString() })
-        .eq('receiver_id', currentUserId)
-        .eq('sender_id', otherUserId)
-        .is('read_at', null);
+      await markRead();
     }
     loadMessages();
 
@@ -51,6 +57,7 @@ export function ChatThread({ currentUserId, otherUserId, otherName }: { currentU
         // Dedupe: a própria mensagem enviada já foi adicionada localmente (optimistic).
         if (belongsToThread) {
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          if (msg.receiver_id === currentUserId && document.visibilityState === 'visible') markRead();
         }
       })
       .subscribe();
@@ -77,10 +84,14 @@ export function ChatThread({ currentUserId, otherUserId, otherName }: { currentU
       .single();
     setSending(false);
 
-    if (error) return;
+    if (error) {
+      toast.error('Não foi possível enviar a mensagem. Tente de novo.');
+      return;
+    }
     setText('');
     if (data) {
       const msg = data as Message;
+      notifyServer('mensagem', [msg.id]);
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     }
   }
@@ -119,7 +130,7 @@ export function ChatThread({ currentUserId, otherUserId, otherName }: { currentU
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSend()}
         />
-        <Button size="icon" variant="accent" onClick={handleSend} disabled={sending}>
+        <Button size="icon" variant="accent" onClick={handleSend} disabled={sending} aria-label="Enviar mensagem">
           <Send className="h-4 w-4" />
         </Button>
       </div>

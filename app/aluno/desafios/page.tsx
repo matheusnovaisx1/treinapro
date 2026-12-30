@@ -1,6 +1,7 @@
-import { Trophy } from 'lucide-react';
+import { Map as MapIcon, Trophy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
+import { LinkCard } from '@/components/link-card';
 import { ChallengeCard } from '@/components/challenges/challenge-card';
 import { challengeStatus } from '@/lib/challenges';
 
@@ -41,6 +42,14 @@ export default async function AlunoDesafiosPage() {
         <h1 className="font-display text-2xl font-bold">Desafios 🏆</h1>
         <p className="text-sm text-muted-foreground">Treine mais e suba no ranking do seu grupo.</p>
       </div>
+
+      <LinkCard
+        href="/aluno/rank"
+        tone="gold"
+        icon={<MapIcon className="h-5 w-5" />}
+        title="Rank do DF"
+        text="Treine pela sua região e ganhe medalhas"
+      />
 
       {challenges.length ? (
         <div className="space-y-6">

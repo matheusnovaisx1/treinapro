@@ -1,0 +1,156 @@
+/* Mascote praticando esportes nas telas de carregamento (sport-mascots.tsx).
+   Cada membro gira em volta da própria articulação, que fica na origem do <g>. */
+
+/* Só aparece se o carregamento demorar um pouco: em troca rápida de tela, nada pisca. */
+.tp-loading { animation: tp-loading-in 0.25s ease-out 0.3s both; }
+@keyframes tp-loading-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Três esportes se revezam enquanto a tela carrega, 2,4 s cada um. */
+.tp-sport { visibility: hidden; animation: tp-sport-turn 7.2s step-end infinite; }
+.tp-sport:nth-child(1) { animation-delay: 0s; }
+.tp-sport:nth-child(2) { animation-delay: 2.4s; }
+.tp-sport:nth-child(3) { animation-delay: 4.8s; }
+@keyframes tp-sport-turn { 0% { visibility: visible; } 33.333%, 100% { visibility: hidden; } }
+
+/* Sem o atalho "animation": sem nome de animação, o Next 16 o troca por "none" e o boneco para. */
+.tp-move { transform-origin: 0 0; animation-duration: 0.7s; animation-timing-function: linear; animation-iteration-count: infinite; }
+.tp-half { animation-delay: calc(var(--tp-time, 0.7s) / -2); }
+
+/* Corrida */
+.tp-run-thigh { animation-name: tp-run-thigh; animation-timing-function: ease-in-out; }
+.tp-run-shin { animation-name: tp-run-shin; animation-timing-function: ease-in-out; }
+.tp-run-arm { animation-name: tp-run-arm; animation-timing-function: ease-in-out; }
+.tp-run-body { animation-name: tp-run-body; animation-duration: 0.35s; animation-timing-function: ease-in-out; }
+.tp-run-ground { animation-name: tp-run-ground; }
+@keyframes tp-run-thigh { 0%, 100% { transform: rotate(-48deg); } 50% { transform: rotate(34deg); } }
+@keyframes tp-run-shin { 0%, 100% { transform: rotate(18deg); } 25% { transform: rotate(8deg); } 50% { transform: rotate(38deg); } 75% { transform: rotate(98deg); } }
+@keyframes tp-run-arm { 0%, 100% { transform: rotate(50deg); } 50% { transform: rotate(-38deg); } }
+@keyframes tp-run-body { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-2.5px); } }
+@keyframes tp-run-ground { from { transform: translateX(0); } to { transform: translateX(-30px); } }
+
+/* Bicicleta */
+.tp-pedal-thigh, .tp-pedal-shin, .tp-wheel { animation-duration: 0.9s; --tp-time: 0.9s; }
+.tp-pedal-thigh { animation-name: tp-pedal-thigh; }
+.tp-pedal-shin { animation-name: tp-pedal-shin; }
+.tp-wheel { animation-name: tp-turn; }
+@keyframes tp-turn { to { transform: rotate(360deg); } }
+
+/* Tênis */
+.tp-tennis-arm, .tp-tennis-ball, .tp-tennis-body { animation-duration: 1.2s; }
+.tp-tennis-arm { animation-name: tp-tennis-arm; animation-timing-function: ease-in-out; }
+.tp-tennis-ball { animation-name: tp-tennis-ball; }
+.tp-tennis-body { animation-name: tp-tennis-body; animation-timing-function: ease-in-out; }
+@keyframes tp-tennis-arm { 0%, 100% { transform: rotate(55deg); } 35% { transform: rotate(70deg); } 50% { transform: rotate(-78deg); } 66% { transform: rotate(-150deg); } }
+@keyframes tp-tennis-ball { 0%, 100% { transform: translate(122px, 34px); } 25% { transform: translate(110px, 46px); } 50% { transform: translate(97px, 62px); } 75% { transform: translate(112px, 32px); } }
+@keyframes tp-tennis-body { 0%, 100% { transform: rotate(-5deg); } 55% { transform: rotate(7deg); } }
+
+/* Natação */
+.tp-swim-arm, .tp-swim-body { animation-duration: 1.4s; --tp-time: 1.4s; }
+.tp-swim-arm { animation-name: tp-turn; }
+.tp-swim-body { animation-name: tp-swim-body; animation-timing-function: ease-in-out; }
+.tp-swim-leg { animation-name: tp-swim-leg; animation-duration: 0.45s; --tp-time: 0.45s; animation-timing-function: ease-in-out; }
+.tp-swim-water { animation-name: tp-swim-water; animation-duration: 1.4s; }
+@keyframes tp-swim-body { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+@keyframes tp-swim-leg { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(14deg); } }
+@keyframes tp-swim-water { from { transform: translateX(0); } to { transform: translateX(-24px); } }
+
+/* Pular corda */
+.tp-rope, .tp-rope-jump { animation-duration: 0.8s; animation-timing-function: ease-in-out; }
+.tp-rope { animation-name: tp-rope; }
+.tp-rope-jump { animation-name: tp-rope-jump; }
+@keyframes tp-rope { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-1); } }
+@keyframes tp-rope-jump { 0%, 100% { transform: translateY(-9px); } 35%, 65% { transform: translateY(0); } }
+
+/* Embaixadinha */
+.tp-kick-thigh, .tp-kick-shin, .tp-kick-ball { animation-duration: 0.9s; }
+.tp-kick-thigh { animation-name: tp-kick-thigh; animation-timing-function: ease-in-out; }
+.tp-kick-shin { animation-name: tp-kick-shin; animation-timing-function: ease-in-out; }
+.tp-kick-ball { animation-name: tp-kick-ball; }
+@keyframes tp-kick-thigh { 0%, 100% { transform: rotate(-52deg); } 45%, 60% { transform: rotate(-14deg); } }
+@keyframes tp-kick-shin { 0%, 100% { transform: rotate(4deg); } 45%, 60% { transform: rotate(30deg); } }
+@keyframes tp-kick-ball {
+  0%, 100% { transform: translateY(0) rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  50% { transform: translateY(-46px) rotate(180deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+}
+
+/* Levantar peso */
+.tp-lift-upper, .tp-lift-fore, .tp-lift-bar { animation-duration: 1.5s; }
+.tp-lift-upper { animation-name: tp-lift-upper; }
+.tp-lift-fore { animation-name: tp-lift-fore; }
+.tp-lift-bar { animation-name: tp-lift-bar; }
+
+/* Quem pediu menos movimento no aparelho vê um esporte só, parado em uma pose. */
+@media (prefers-reduced-motion: reduce) {
+  .tp-move { animation-play-state: paused; }
+  .tp-sport { visibility: visible; animation: none; }
+  .tp-sport:not(:first-child) { display: none; }
+}
+
+/* Quadros calculados para o pé acompanhar o pedal e a mão acompanhar a barra. */
+@keyframes tp-pedal-thigh {
+  0% { transform: rotate(-58.2deg); }
+  8.3% { transform: rotate(-43.7deg); }
+  16.7% { transform: rotate(-29.7deg); }
+  25% { transform: rotate(-26deg); }
+  33.3% { transform: rotate(-30.7deg); }
+  41.7% { transform: rotate(-37.4deg); }
+  50% { transform: rotate(-45.8deg); }
+  58.3% { transform: rotate(-56deg); }
+  66.7% { transform: rotate(-67deg); }
+  75% { transform: rotate(-75deg); }
+  83.3% { transform: rotate(-76deg); }
+  91.7% { transform: rotate(-69.7deg); }
+  100% { transform: rotate(-58.2deg); }
+}
+@keyframes tp-pedal-shin {
+  0% { transform: rotate(55.6deg); }
+  8.3% { transform: rotate(34.9deg); }
+  16.7% { transform: rotate(17.2deg); }
+  25% { transform: rotate(21deg); }
+  33.3% { transform: rotate(40.4deg); }
+  41.7% { transform: rotate(61deg); }
+  50% { transform: rotate(79.8deg); }
+  58.3% { transform: rotate(94.5deg); }
+  66.7% { transform: rotate(102.3deg); }
+  75% { transform: rotate(101deg); }
+  83.3% { transform: rotate(91.1deg); }
+  91.7% { transform: rotate(75.1deg); }
+  100% { transform: rotate(55.6deg); }
+}
+@keyframes tp-lift-upper {
+  0% { transform: rotate(161.1deg); }
+  12.5% { transform: rotate(173.6deg); }
+  25% { transform: rotate(187.9deg); }
+  37.5% { transform: rotate(181.8deg); }
+  50% { transform: rotate(171.9deg); }
+  62.5% { transform: rotate(181.8deg); }
+  75% { transform: rotate(187.9deg); }
+  87.5% { transform: rotate(173.6deg); }
+  100% { transform: rotate(161.1deg); }
+}
+@keyframes tp-lift-fore {
+  0% { transform: rotate(-123.7deg); }
+  12.5% { transform: rotate(-121.8deg); }
+  25% { transform: rotate(-103.2deg); }
+  37.5% { transform: rotate(-66.7deg); }
+  50% { transform: rotate(-41.5deg); }
+  62.5% { transform: rotate(-66.7deg); }
+  75% { transform: rotate(-103.2deg); }
+  87.5% { transform: rotate(-121.8deg); }
+  100% { transform: rotate(-123.7deg); }
+}
+@keyframes tp-lift-bar {
+  0% { transform: translateY(62px); }
+  12.5% { transform: translateY(56.6px); }
+  25% { transform: translateY(43.5px); }
+  37.5% { transform: translateY(30.4px); }
+  50% { transform: translateY(25px); }
+  62.5% { transform: translateY(30.4px); }
+  75% { transform: translateY(43.5px); }
+  87.5% { transform: translateY(56.6px); }
+  100% { transform: translateY(62px); }
+}
+
+/* Boneco parado nas medalhas: congela a animação no instante --tp-at. */
+.tp-still .tp-move { animation-play-state: paused; animation-delay: var(--tp-at, 0s); }
+.tp-still .tp-half { animation-delay: calc(var(--tp-at, 0s) - var(--tp-time, 0.7s) / 2); }

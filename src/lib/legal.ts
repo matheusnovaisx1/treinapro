@@ -1,43 +1,27 @@
 // Dados usados nos Termos de Uso, na Política de Privacidade e na Política de Cancelamento.
-// Campo null = ainda não informado: a página mostra um marcador destacado no lugar.
-// Depois da revisão de um advogado, mude LEGAL_REVIEWED para true: isso remove o aviso de
-// versão preliminar. Os trechos <Confirmar> precisam ser resolvidos no próprio texto.
-
-export const LEGAL_REVIEWED = false;
-
-// Versões registradas em user_consents. Mudar uma delas pede um novo aceite a todos.
-// O aceite dos termos só é cobrado quando LEGAL_REVIEWED é true, para ninguém aceitar um rascunho.
-export const CONSENT_VERSIONS: Record<ConsentKind, string> = {
-  termos: '2026-12-29',
-  dados_saude: '2026-12-29',
-};
-
-export type ConsentKind = 'termos' | 'dados_saude';
-
-export const LEGAL_UPDATED_AT = '29 de dezembro de 2026';
-
+// null = ainda não informado: a página mostra um marcador no lugar e avisa que é uma versão
+// preliminar. Com todos preenchidos, o aviso some e o app passa a pedir o aceite dos termos.
+// Estes dados ficam públicos no site (Decreto 7.962/2013, art. 2º).
 export const COMPANY: Record<CompanyField, string | null> = {
-  razaoSocial: null,
-  cnpj: null,
+  nome: null,
+  documento: null,
   endereco: null,
-  emailSuporte: null,
-  emailPrivacidade: null,
-  encarregado: null,
+  email: null,
 };
 
-export type CompanyField =
-  | 'razaoSocial'
-  | 'cnpj'
-  | 'endereco'
-  | 'emailSuporte'
-  | 'emailPrivacidade'
-  | 'encarregado';
+export type CompanyField = 'nome' | 'documento' | 'endereco' | 'email';
 
 export const COMPANY_LABELS: Record<CompanyField, string> = {
-  razaoSocial: 'razão social ou nome do responsável',
-  cnpj: 'CNPJ ou CPF',
+  nome: 'razão social ou nome completo',
+  documento: 'CNPJ ou CPF',
   endereco: 'endereço completo',
-  emailSuporte: 'e-mail de suporte',
-  emailPrivacidade: 'e-mail de privacidade',
-  encarregado: 'nome do encarregado de dados',
+  email: 'e-mail de atendimento',
 };
+
+/** Os textos podem ser aceitos? Ninguém deve aceitar um termo sem saber quem é a outra parte. */
+export function legalReady(company: Record<CompanyField, string | null> = COMPANY): boolean {
+  return Object.values(company).every(Boolean);
+}
+
+/** Mudou os textos? Mude esta data e, se a mudança for importante, CONSENT_VERSIONS.termos em consents.ts. */
+export const LEGAL_UPDATED_AT = '30 de dezembro de 2026';
