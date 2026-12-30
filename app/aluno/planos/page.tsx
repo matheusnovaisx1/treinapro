@@ -2,7 +2,6 @@ import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { PlanCard } from '@/components/plan-card';
 import { AI_PRICE, aiVisible } from '@/lib/ai/config';
-import { offeredPlans, paidPlansOpen } from '@/lib/plan-offer';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Planos | TreinaPro' };
@@ -14,7 +13,6 @@ export default async function AlunoPlanosPage() {
   } = await supabase.auth.getUser();
   const { data: profile } = await supabase.from('profiles').select('personal_id').eq('id', user!.id).single();
   const solo = !profile?.personal_id;
-  const paidOpen = paidPlansOpen();
   const showAi = solo && (await aiVisible(supabase, user!.id));
 
   return (
@@ -43,20 +41,6 @@ export default async function AlunoPlanosPage() {
             features={['O primeiro treino é grátis', 'Até 4 treinos novos por mês', 'Revisão da semana, com ajuste de carga e séries']}
           />
         )}
-      </section>
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="font-display text-xl font-bold">Você é personal?</h2>
-          <p className="mt-1 text-muted-foreground">
-            Estes são os planos para quem dá aula. Para usar assim, crie uma conta de personal com outro e-mail.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {offeredPlans(paidOpen).map((plan) => (
-            <PlanCard key={plan.id} name={plan.name} price={plan.price} features={plan.features} soon={!paidOpen && plan.price > 0} />
-          ))}
-        </div>
       </section>
     </div>
   );
