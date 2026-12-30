@@ -122,7 +122,8 @@ export function ParticipationForm({
           />
           <span>
             Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino, medalhas e o mês em que entrei no app
-            para outros usuários. O app não usa GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
+            para outros usuários. Minha foto só
+            aparece se eu ligar. O app não usa GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
             quem eu sou, e posso desligar isso.
           </span>
         </label>

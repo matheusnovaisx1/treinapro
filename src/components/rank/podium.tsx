@@ -1,3 +1,4 @@
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { ManualTag } from '@/components/rank/manual-tag';
 import { ProfileButton } from '@/components/rank/profile-dialog';
 import { cn } from '@/lib/utils';
@@ -23,16 +24,8 @@ export function Podium({ rows }: { rows: RankRow[] }) {
               <span className="h-7 text-xl" aria-hidden>
                 {r.place === 1 && <span className="tp-pop inline-block">👑</span>}
               </span>
-              <span
-                className={cn(
-                  'relative flex items-center justify-center rounded-full font-display font-extrabold ring-4 ring-card',
-                  step.avatar,
-                  metal,
-                  r.is_me && 'ring-accent'
-                )}
-                aria-hidden
-              >
-                {r.display_name.charAt(0).toUpperCase()}
+              <span className={cn('relative rounded-full ring-4 ring-card', r.is_me && 'ring-accent')} aria-hidden>
+                <RankAvatar name={r.display_name} photo={r.photo} className={cn(step.avatar, metal)} />
                 {PRIZE_ENABLED && r.in_prize && <span className="absolute -bottom-1 -right-1 text-base">🎁</span>}
               </span>
               <span className="mt-2 w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>

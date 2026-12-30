@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ManualTag } from '@/components/rank/manual-tag';
 import { Podium } from '@/components/rank/podium';
 import { ProfileButton } from '@/components/rank/profile-dialog';
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { Button } from '@/components/ui/button';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { createClient } from '@/lib/supabase/client';
@@ -81,6 +82,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
               <span className="min-w-8 shrink-0 text-center font-display text-sm font-extrabold tabular-nums text-muted-foreground">
                 {formatPoints(r.place)}º
               </span>
+              <RankAvatar name={r.display_name} photo={r.photo} className="h-9 w-9 bg-card text-sm" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold">
                   <span className="max-w-full truncate">{r.display_name}</span>
