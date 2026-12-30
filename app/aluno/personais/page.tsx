@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { Star } from 'lucide-react';
 import { MyRequests } from '@/components/contacts/my-requests';
 import { RegionFilter } from '@/components/contacts/region-filter';
 import { RequestDialog } from '@/components/contacts/request-dialog';
@@ -12,7 +13,7 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 import { servesLabel } from '@/lib/contacts';
 import { DF_REGIONS } from '@/lib/df-regions';
 import { createClient } from '@/lib/supabase/server';
-import { initials } from '@/lib/utils';
+import { initials, plural } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Encontrar personal | TreinaPro' };
 
@@ -23,18 +24,14 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [{ data: profile }, { data: rankMe }] = await Promise.all([
-    supabase.from('profiles').select('full_name, personal_id').eq('id', user!.id).single(),
-    supabase.from('rank_participants').select('region_id').eq('profile_id', user!.id).maybeSingle(),
-  ]);
+  const { data: profile } = await supabase.from('profiles').select('full_name, personal_id').eq('id', user!.id).single();
   if (profile?.personal_id) redirect('/aluno/dashboard');
 
-  // Sem escolha na tela, começa pela região que a pessoa já usa no rank.
-  const asked = regiao === undefined ? rankMe?.region_id : Number(regiao);
+  const asked = Number(regiao);
   const regionId = asked && DF_REGIONS[asked] ? asked : null;
 
   const [{ data: personals, error }, { data: requests }] = await Promise.all([
-    supabase.rpc('personal_search', { p_query: query, p_region_id: regionId ?? undefined }),
+    supabase.rpc('personal_search_rated', { p_query: query, p_region_id: regionId ?? undefined }),
     supabase.rpc('contact_requests_mine'),
   ]);
   const requested = new Set(requests?.map((r) => r.personal_id));
@@ -62,6 +59,9 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
         </EmptyState>
       ) : (
         <>
+          {!query && personals[0].rating != null && (
+            <h2 className="font-display text-xl font-bold">Mais bem avaliados</h2>
+          )}
           <ul className="space-y-3">
             {personals.map((p) => (
               <li key={p.id}>
@@ -74,6 +74,16 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
                       </Avatar>
                       <div className="min-w-0">
                         <h2 className="break-words font-display text-lg font-bold leading-tight">{p.display_name}</h2>
+                        <p className="flex flex-wrap items-center gap-x-1 text-sm">
+                          {p.rating != null && (
+                            <>
+                              <Star className="h-4 w-4 fill-gold text-gold" aria-hidden />
+                              <strong>{Number(p.rating).toFixed(1).replace('.', ',')}/5</strong>
+                              <span aria-hidden>·</span>
+                            </>
+                          )}
+                          <span className="text-muted-foreground">{plural(p.reviews, 'avaliação', 'avaliações')}</span>
+                        </p>
                         <p className="text-sm">{servesLabel(p.region_ids, p.online, regionId)}</p>
                         <p className="text-sm text-muted-foreground">CREF {p.cref}</p>
                       </div>

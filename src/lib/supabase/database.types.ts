@@ -702,6 +702,20 @@ export type Database = {
           avatar_url: string | null;
         }[];
       };
+      personal_search_rated: {
+        Args: { p_query?: string; p_region_id?: number };
+        Returns: {
+          id: string;
+          display_name: string;
+          cref: string;
+          about: string | null;
+          region_ids: number[];
+          online: boolean;
+          rating: number | null;
+          reviews: number;
+          avatar_url: string | null;
+        }[];
+      };
       contact_thread: {
         Args: { p_id: string };
         Returns: { id: string; body: string; mine: boolean; created_at: string }[];
