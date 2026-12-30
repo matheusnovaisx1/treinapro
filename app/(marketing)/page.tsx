@@ -68,7 +68,7 @@ const questions: { q: string; a: string; link?: { href: string; label: string } 
   },
   {
     q: 'O que os outros veem de mim no rank?',
-    a: 'O apelido que você escolher, sua região, seus pontos, dias e minutos de treino. O app não usa GPS, e você pode sair do rank quando quiser.',
+    a: 'O apelido que você escolher, sua região, seus pontos, medalhas, dias e minutos de treino e o mês em que entrou no app. A foto é opcional. O app não usa GPS, e você pode sair do rank quando quiser.',
   },
   {
     q: 'Tem aplicativo para baixar?',
