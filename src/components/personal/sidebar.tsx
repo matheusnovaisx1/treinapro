@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  CalendarDays,
   LayoutDashboard,
   Users,
   Dumbbell,
@@ -31,6 +32,7 @@ import { getPlanTier, type PlanId } from '@/lib/plans';
 const links = [
   { href: '/personal/dashboard', label: 'Início', icon: LayoutDashboard },
   { href: '/personal/alunos', label: 'Alunos', icon: Users },
+  { href: '/personal/agenda', label: 'Agenda', icon: CalendarDays },
   { href: '/personal/chat', label: 'Chat', icon: MessageSquare },
   { href: '/personal/exercicios', label: 'Exercícios', icon: Dumbbell },
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },
