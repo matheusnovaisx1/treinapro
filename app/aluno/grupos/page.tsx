@@ -56,7 +56,7 @@ export default async function GroupsPage(props: { searchParams: Promise<{ convit
         <GroupInviteCard invite={{ ...preview, code: code! }} joined={!!me} regions={regions ?? []} suggestedName={suggestedName} />
       )}
       {convite && previews && !preview && (
-        <p className="rounded-md bg-muted px-4 py-3 text-sm font-bold">Este convite não vale mais. Peça um link novo a quem chamou você.</p>
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm font-bold">Este convite não vale mais. Peça um link novo a quem chamou você.</p>
       )}
 
       {groups.length ? (

@@ -137,7 +137,7 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
                     </ul>
                   </section>
                 )}
-                <div className="space-y-2 rounded-md bg-muted p-4">
+                <div className="space-y-2 rounded-2xl bg-muted p-4">
                   <p className="text-sm text-muted-foreground">O link caiu em mãos erradas? Troque por um novo. Quem já entrou continua.</p>
                   <Button
                     variant="outline"

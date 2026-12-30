@@ -31,7 +31,7 @@ export function ChallengeCard({
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-gold">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-3xl bg-gold/15 text-gold">
               <Trophy className="h-5 w-5" />
             </div>
             <div>

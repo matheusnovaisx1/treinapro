@@ -52,7 +52,7 @@ export function DeleteAccountCard({ email, role = 'personal' }: { email: string;
             Excluir minha conta
           </Button>
         ) : (
-          <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+          <div className="space-y-3 rounded-2xl bg-destructive/10 p-4">
             <div className="space-y-1.5">
               <Label>
                 Digite <span className="font-mono">{email}</span> para confirmar

@@ -74,7 +74,7 @@ export function PersonalAgenda({
       </PageHeader>
 
       {requests.length > 0 && (
-        <section aria-label="Pedidos para remarcar" className="space-y-3 rounded-3xl border border-gold/50 bg-card p-5">
+        <section aria-label="Pedidos para remarcar" className="space-y-3 rounded-3xl bg-card p-5">
           <h2 className="font-display text-lg font-bold">Pedidos para remarcar</h2>
           <ul className="divide-y">
             {requests.map((l) => {

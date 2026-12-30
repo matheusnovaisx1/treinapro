@@ -84,7 +84,7 @@ export function ParticipationForm({
           required
           value={regionId}
           onChange={(e) => setRegionId(e.target.value)}
-          className="h-11 w-full rounded-md border border-input bg-card px-3 text-base sm:text-sm"
+          className="h-11 w-full rounded-[0.875rem] border border-input bg-background px-3 text-base sm:text-sm"
         >
           <option value="" disabled>
             Escolha onde você mora

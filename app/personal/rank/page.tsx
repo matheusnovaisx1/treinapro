@@ -65,7 +65,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
                   { label: 'no rank', value: progress.joined },
                   { label: `com ${PERSONAL_RULES.minDays}+ dias`, value: progress.counting },
                 ].map(({ label, value }) => (
-                  <div key={label} className="flex flex-col items-center rounded-md bg-black/10 px-1 py-2 text-center">
+                  <div key={label} className="flex flex-col items-center rounded-2xl bg-black/10 px-1 py-2 text-center">
                     <dt className="order-last text-xs font-bold">{label}</dt>
                     <dd className="font-display text-xl font-extrabold leading-tight tabular-nums">{value}</dd>
                   </div>

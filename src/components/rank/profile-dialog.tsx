@@ -64,7 +64,7 @@ export function ProfileButton({
             </Button>
           </div>
         ) : (
-          <div className="h-48 animate-pulse rounded-lg bg-muted" aria-hidden />
+          <div className="h-48 animate-pulse rounded-2xl bg-muted" aria-hidden />
         )}
       </DialogContent>
     </Dialog>
@@ -100,7 +100,7 @@ function ReportPhoto({ code, onDone }: { code: string; onDone: () => void }) {
     );
   }
   return (
-    <div className="space-y-3 rounded-md border p-4 text-center">
+    <div className="space-y-3 rounded-2xl bg-muted p-4 text-center">
       <p className="text-sm">
         <strong>A foto é imprópria?</strong> Nós vamos conferir. A pessoa não fica sabendo quem denunciou.
       </p>
@@ -129,7 +129,7 @@ function ProfileBody({ profile }: { profile: RankProfile }) {
           { label: 'no rank', value: formatPoints(active_days), unit: active_days === 1 ? 'dia treinado' : 'dias treinados' },
           { label: 'conquistadas', value: medals.length, unit: medals.length === 1 ? 'medalha' : 'medalhas' },
         ].map(({ label, value, unit }) => (
-          <div key={label} className="flex flex-col items-center rounded-md bg-muted px-1 py-3 text-center">
+          <div key={label} className="flex flex-col items-center rounded-2xl bg-muted px-1 py-3 text-center">
             <dt className="order-last text-xs text-muted-foreground">{label}</dt>
             <dd>
               <span className="block font-display text-2xl font-extrabold leading-tight tabular-nums">{value}</span>
@@ -145,7 +145,7 @@ function ProfileBody({ profile }: { profile: RankProfile }) {
         {groups.length ? (
           <ul className="grid grid-cols-2 gap-3">
             {groups.map(({ kind, items }) => (
-              <li key={kind} className="flex flex-col items-center rounded-lg border-2 border-gold bg-card p-3 text-center">
+              <li key={kind} className="flex flex-col items-center rounded-2xl bg-gold/10 p-3 text-center">
                 <MedalBadge kind={kind} count={items.length} small />
                 <p className="mt-2 text-sm font-bold leading-tight">{MEDALS[kind].label}</p>
                 <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
@@ -166,7 +166,7 @@ function ProfileBody({ profile }: { profile: RankProfile }) {
             ))}
           </ul>
         ) : (
-          <p className="rounded-md bg-muted px-4 py-3 text-sm">
+          <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
             {is_me ? 'Você ainda não tem medalha.' : 'Ainda sem medalha.'} Elas saem todo mês, no dia 3.
           </p>
         )}

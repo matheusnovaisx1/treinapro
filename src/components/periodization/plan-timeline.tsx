@@ -28,14 +28,14 @@ export function PlanTimeline({
           <li
             key={phase.ord}
             className={cn(
-              'flex items-center gap-3 rounded-lg border p-3 transition-colors',
-              active ? 'border-accent bg-accent/5 shadow-sm' : 'border-border bg-card'
+              'flex items-center gap-3 rounded-2xl p-3 transition-colors',
+              active ? 'bg-accent/15' : 'bg-foreground/[0.05]'
             )}
           >
             <div
               className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg',
-                active ? 'bg-accent/15' : 'bg-muted'
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg',
+                active ? 'bg-accent/20' : 'bg-foreground/[0.07]'
               )}
               aria-hidden="true"
             >

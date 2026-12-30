@@ -218,7 +218,7 @@ function LessonForm({
                       aria-pressed={on}
                       disabled={fixed}
                       onClick={() => setExtraDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]))}
-                      className={cn('h-11 rounded-md border text-sm font-bold', on ? 'border-accent bg-accent text-accent-foreground' : 'text-muted-foreground')}
+                      className={cn('h-11 rounded-xl border border-transparent bg-foreground/[0.07] text-sm font-bold', on ? 'border-accent bg-accent text-accent-foreground' : 'text-muted-foreground')}
                     >
                       {WEEKDAY_SHORT[d]}
                     </button>

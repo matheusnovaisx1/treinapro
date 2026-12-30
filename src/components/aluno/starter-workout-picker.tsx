@@ -77,7 +77,7 @@ export function StarterWorkoutPicker({
 
       <Card>
         <CardContent className="flex items-center gap-3 p-5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
             <FileUp className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ export function StarterWorkoutPicker({
           <Card key={plan.id}>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 space-y-1">

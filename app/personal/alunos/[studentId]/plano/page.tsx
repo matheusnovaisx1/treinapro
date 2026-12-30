@@ -51,7 +51,7 @@ export default async function StudentPlanPage(props: {
       {showBuilder ? (
         <>
           {activePlan && (
-            <div className="rounded-md border border-accent/40 bg-accent/5 px-4 py-3 text-sm">
+            <div className="rounded-2xl bg-accent/10 px-4 py-3 text-sm">
               Criar um novo plano vai <strong>concluir</strong> o plano ativo atual. As fichas de treino já
               montadas não são apagadas.
             </div>

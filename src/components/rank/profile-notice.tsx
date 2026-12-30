@@ -30,7 +30,7 @@ export function ProfileNotice({ show }: { show: boolean }) {
   }
 
   return (
-    <section aria-label="Novidade no rank" className="rounded-lg border-2 border-accent bg-card p-4">
+    <section aria-label="Novidade no rank" className="rounded-3xl bg-card p-5">
       <h2 className="font-display text-lg font-extrabold leading-tight">Agora dá para abrir seu perfil no rank</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Quem toca no seu nome vê seu apelido, sua região, suas medalhas, quantos dias você treinou e o mês em que entrou no app. Sua foto

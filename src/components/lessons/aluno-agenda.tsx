@@ -45,7 +45,7 @@ export function AlunoAgenda({ lessons, personalName }: { lessons: Lesson[]; pers
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold">Para confirmar</h2>
           {toConfirm.map((group) => (
-            <div key={group[0].id} className="space-y-3 rounded-3xl border border-accent bg-card p-5">
+            <div key={group[0].id} className="space-y-3 rounded-3xl bg-card p-5">
               <div>
                 <p className="font-display text-lg font-bold">{groupTitle(group)}</p>
                 <p className="text-sm text-muted-foreground">

@@ -121,7 +121,7 @@ export function StudentTabs({
               {!!Object.keys(a.data ?? {}).length && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {Object.entries(a.data).map(([key, value]) => (
-                    <div key={key} className="rounded-md bg-muted p-3">
+                    <div key={key} className="rounded-2xl bg-muted p-3">
                       <p className="text-xs capitalize text-muted-foreground">{key}</p>
                       <p className="font-semibold">{String(value)}</p>
                     </div>
@@ -189,14 +189,14 @@ export function StudentTabs({
       <TabsContent value="feedbacks" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2 text-sm">
-            <span className="rounded-md bg-muted px-2.5 py-1">
+            <span className="rounded-2xl bg-muted px-2.5 py-1">
               <strong>{workoutLogs.length}</strong> treino{workoutLogs.length === 1 ? '' : 's'}
             </span>
-            <span className="rounded-md bg-muted px-2.5 py-1">
+            <span className="rounded-2xl bg-muted px-2.5 py-1">
               <strong>{last30}</strong> nos últimos 30 dias
             </span>
             {avgPse !== null && (
-              <span className="rounded-md bg-muted px-2.5 py-1">
+              <span className="rounded-2xl bg-muted px-2.5 py-1">
                 Esforço médio <strong>{avgPse}</strong>
               </span>
             )}

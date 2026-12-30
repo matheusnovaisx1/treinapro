@@ -165,7 +165,7 @@ export function PseModal({
               <Label htmlFor="pse-comment">Comentário (opcional)</Label>
               <textarea
                 id="pse-comment"
-                className="min-h-[80px] w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="min-h-[80px] w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 placeholder="Como você se sentiu hoje?"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
@@ -221,7 +221,7 @@ export function PseModal({
             </div>
 
             {records.length > 0 && (
-              <div className="rounded-lg border border-gold/40 bg-gold/10 p-3">
+              <div className="rounded-2xl bg-gold/10 p-3">
                 <p className="text-center text-sm font-bold text-foreground">🏆 Novo recorde pessoal!</p>
                 <ul className="mt-1 space-y-0.5 text-center text-sm">
                   {records.map((r) => (

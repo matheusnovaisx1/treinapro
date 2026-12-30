@@ -53,7 +53,7 @@ function RecoverForm() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {expired && (
-                <p className="rounded-md bg-destructive/10 p-3 text-sm">Esse link expirou ou já foi usado. Peça um novo abaixo.</p>
+                <p className="rounded-2xl bg-destructive/10 p-3 text-sm">Esse link expirou ou já foi usado. Peça um novo abaixo.</p>
               )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>

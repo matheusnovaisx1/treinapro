@@ -24,7 +24,7 @@ export function OvertakenCard({ alerts }: { alerts: { display_name: string; gap:
   }
 
   return (
-    <section aria-label="Um amigo passou você" className="flex items-start gap-3 rounded-lg bg-gold p-4 text-gold-foreground">
+    <section aria-label="Um amigo passou você" className="flex items-start gap-3 rounded-3xl bg-gold p-4 text-gold-foreground">
       <span className="text-3xl" aria-hidden>
         👀
       </span>

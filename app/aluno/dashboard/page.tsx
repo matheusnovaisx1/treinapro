@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Swords, UserSearch } from 'lucide-react';
+import { ArrowRight, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Swords, UserSearch, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { feeToPay, StudentFeeCard } from '@/components/fee-home-card';
@@ -249,6 +249,7 @@ export default async function AlunoDashboardPage() {
       title: g.name,
       text: `${g.team_days} de ${plural(g.team_goal, 'treino')} na semana`,
     })),
+    { href: '/aluno/amigos', icon: <Users />, title: 'Amigos', text: 'Busque pelo apelido e veja os pontos de cada um' },
     ...(activeChallenge
       ? [
           {
@@ -355,7 +356,7 @@ export default async function AlunoDashboardPage() {
 
       {!rankFirst && rankCard}
 
-      <LinkList title="Acontecendo agora" items={shortcuts} />
+      <LinkList title="Para você" items={shortcuts} />
 
       <EnableNotifications />
     </div>

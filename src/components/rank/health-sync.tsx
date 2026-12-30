@@ -179,7 +179,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
 function ReadingResult({ added, valid, summary }: SyncResult) {
   const { steps, longestWalk: walk, workouts, workoutsWithHeartRate } = summary;
   return (
-    <div className="w-full space-y-1 rounded-md bg-muted px-4 py-3 text-sm" role="status">
+    <div className="w-full space-y-1 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
       <p className="font-bold">
         {added
           ? `${added === 1 ? 'Entrou 1 atividade nova' : `Entraram ${added} atividades novas`} no rank`

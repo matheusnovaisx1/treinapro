@@ -30,7 +30,7 @@ describe('menu', () => {
   });
 
   it('esconde Desafios de quem não tem personal', () => {
-    expect(tabsOf('aluno', '/aluno/rank').map((t) => t.label)).toEqual(['Rank', 'Grupos', 'Desafios']);
-    expect(tabsOf('solo', '/aluno/rank').map((t) => t.label)).toEqual(['Rank', 'Grupos']);
+    expect(tabsOf('aluno', '/aluno/rank').map((t) => t.label)).toEqual(['Rank', 'Amigos', 'Grupos', 'Desafios']);
+    expect(tabsOf('solo', '/aluno/rank').map((t) => t.label)).toEqual(['Rank', 'Amigos', 'Grupos']);
   });
 });

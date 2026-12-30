@@ -179,7 +179,7 @@ export function ImportWorkout({
               <Label htmlFor="treino-colado">Texto do treino</Label>
               <textarea
                 id="treino-colado"
-                className="min-h-[160px] w-full rounded-md border border-input bg-transparent p-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm"
+                className="min-h-[160px] w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm"
                 placeholder={'Treino A - Peito\nSupino reto 4x10\nCrucifixo 3x12'}
                 value={text}
                 onChange={(e) => setText(e.target.value)}

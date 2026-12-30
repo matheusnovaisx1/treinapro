@@ -26,7 +26,7 @@ export default async function AlunoMaisPage() {
           ...(solo
             ? [{ href: '/aluno/rotina', icon: <Repeat />, title: 'Trocar de treino', text: 'Prontos, montados por você ou de outro app' }]
             : []),
-          { href: '/aluno/grupos', icon: <UserPlus />, title: 'Treinar com amigos', text: 'Grupos da academia, do trabalho ou da família' },
+          { href: '/aluno/amigos', icon: <UserPlus />, title: 'Amigos', text: 'Busque pelo apelido e veja os pontos de cada um' },
           { href: '/aluno/conta#avisos', icon: <Bell />, title: 'Avisos e lembretes', text: 'Escolha o que chega no celular' },
           { href: '/aluno/planos', icon: <Crown />, title: 'Planos', text: 'Quem treina não paga. Veja os de personal' },
         ]}

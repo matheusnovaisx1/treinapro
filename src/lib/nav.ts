@@ -30,6 +30,7 @@ const TREINOS: NavTab[] = [
 ];
 const RANK: NavTab[] = [
   { href: '/aluno/rank', label: 'Rank' },
+  { href: '/aluno/amigos', label: 'Amigos' },
   { href: '/aluno/grupos', label: 'Grupos' },
   { href: '/aluno/desafios', label: 'Desafios', only: 'aluno' },
 ];

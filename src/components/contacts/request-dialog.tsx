@@ -104,7 +104,7 @@ export function RequestDialog({
               id="contact-goal"
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              className="h-11 w-full rounded-md border border-input bg-card px-3 text-base sm:text-sm"
+              className="h-11 w-full rounded-[0.875rem] border border-input bg-background px-3 text-base sm:text-sm"
             >
               <option value="">Prefiro contar na conversa</option>
               {Object.entries(CONTACT_GOALS).map(([id, label]) => (
@@ -121,7 +121,7 @@ export function RequestDialog({
               maxLength={300}
               rows={2}
               placeholder="Ex.: posso treinar cedo, três vezes por semana."
-              className="w-full rounded-md border border-input bg-transparent p-3 text-base sm:text-sm"
+              className="w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-base sm:text-sm"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />

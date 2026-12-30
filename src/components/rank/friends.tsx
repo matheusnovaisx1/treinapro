@@ -50,7 +50,7 @@ export function FriendRequests({ requests }: { requests: Friend[] }) {
       <h3 className="text-sm font-bold">Querem competir com você</h3>
       <ul className="space-y-1.5">
         {requests.map((f) => (
-          <li key={f.id} className="flex items-center gap-2 rounded-md bg-muted py-2 pl-4 pr-2">
+          <li key={f.id} className="flex items-center gap-2 rounded-2xl bg-muted py-2 pl-4 pr-2">
             <span className="min-w-0 flex-1 truncate font-bold">{f.display_name}</span>
             <Button
               size="sm"
@@ -83,7 +83,7 @@ export function NoFriendsYet() {
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <DumbbellMascot size={84} />
       <p className="max-w-xs text-sm text-muted-foreground">
-        Busque pelo apelido ou compartilhe seu link. Quando o pedido for aceito, vocês aparecem aqui.
+        Desafie um amigo pelo link ou adicione alguém na tela Amigos. Quando o pedido for aceito, vocês aparecem aqui.
       </p>
     </div>
   );
@@ -151,14 +151,14 @@ export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; 
             ))}
           </ul>
         )}
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border p-4">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
           <span>
             <span className="block font-bold">Avisar quando um amigo me passar</span>
             <span className="block text-sm text-muted-foreground">No máximo um aviso por dia no celular, nunca à noite.</span>
           </span>
           <Switch checked={alerts} onCheckedChange={toggleAlerts} />
         </label>
-        <div className="space-y-2 rounded-md bg-muted p-4">
+        <div className="space-y-2 rounded-2xl bg-muted p-4">
           <p className="text-sm text-muted-foreground">
             Seu link caiu em mãos erradas? Troque por um novo. Seus amigos atuais continuam.
           </p>
@@ -199,7 +199,7 @@ export function FriendInviteCard({ code, name, received }: { code: string; name:
   }
 
   return (
-    <section className="rounded-lg bg-gold p-5 text-gold-foreground" aria-label="Convite de amigo">
+    <section className="rounded-3xl bg-gold p-5 text-gold-foreground" aria-label="Convite de amigo">
       <h2 className="font-display text-2xl font-extrabold leading-tight">⚔️ {name} desafiou você</h2>
       <p className="mt-1 font-semibold">Entrem no rank um do outro e vejam quem treina mais.</p>
       <div className="mt-4 flex flex-wrap gap-2">
