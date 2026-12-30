@@ -40,9 +40,9 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
   const askLeave = () =>
     setConfirm({
       title: `Sair de ${group.name}?`,
-      text: !others.length
+      text: group.members === 1
         ? 'Só você está no grupo, então ele será apagado.'
-        : group.is_owner
+        : group.is_owner && !others.some(m => m.is_owner)
           ? 'Quem está há mais tempo no grupo passa a cuidar dele. Para voltar, você precisa de um convite.'
           : 'Você deixa de ver o grupo, e ele deixa de ver você. Para voltar, você precisa de um convite.',
       action: 'Sair do grupo',
@@ -55,6 +55,17 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
       text: 'O grupo some para todo mundo e não volta. Os treinos e os pontos de cada um continuam no rank.',
       action: 'Apagar grupo',
       run: () => run(createClient().rpc('rank_group_delete', { p_group: group.id }), 'Grupo apagado.', true),
+    });
+
+  const askPromote = (m: GroupMember) =>
+    setConfirm({
+      title: `Tornar ${m.display_name} admin?`,
+      text: 'Você continua como admin. Essa pessoa também poderá editar o grupo, promover ou remover pessoas, trocar o link e apagar o grupo.',
+      action: 'Tornar admin',
+      run: () => run(
+        createClient().rpc('rank_group_promote', { p_group: group.id, p_member: m.id }),
+        `${m.display_name} agora é admin do grupo.`
+      ),
     });
 
   const askRemove = (m: GroupMember) =>
@@ -121,8 +132,16 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
                     <h3 className="text-sm font-bold">Pessoas</h3>
                     <ul className="divide-y divide-border">
                       {others.map((m) => (
-                        <li key={m.id} className="flex items-center gap-2 py-1">
-                          <span className="min-w-0 flex-1 truncate font-bold">{m.display_name}</span>
+                        <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
+                          <span className="w-full break-words font-bold sm:min-w-0 sm:flex-1">{m.display_name}</span>
+                          {m.is_owner ? (
+                            <span className="rounded-full bg-muted px-3 py-1 text-sm font-bold">Admin</span>
+                          ) : (
+                            <Button variant="outline" className="h-11" disabled={busy}
+                              aria-label={`Tornar ${m.display_name} admin`} onClick={() => askPromote(m)}>
+                              Tornar admin
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             className="h-11"

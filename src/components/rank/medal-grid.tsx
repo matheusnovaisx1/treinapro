@@ -59,7 +59,7 @@ export function MedalGrid({
               )}
               {!!mine.length && (
                 <ul className="mt-3 space-y-0.5 text-xs font-semibold">
-                  {mine.slice(0, 3).map((m) => (
+                  {mine.map((m) => (
                     <li key={m.id}>
                       {info.podium && medal(m.place)} {seasonLabel(m.season)}
                     </li>

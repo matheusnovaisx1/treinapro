@@ -2322,15 +2322,15 @@ create table rank_group_members (
 );
 
 create index idx_rank_group_members_profile on rank_group_members(profile_id);
-create unique index idx_rank_group_members_owner on rank_group_members(group_id) where is_owner;
+create index idx_rank_group_members_owner on rank_group_members(group_id) where is_owner;
 
 -- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
 alter table rank_groups enable row level security;
 alter table rank_group_members enable row level security;
 revoke all on rank_groups, rank_group_members from anon, authenticated;
 
--- Quando alguém sai, é removido, deixa o rank ou exclui a conta: se era quem
--- cuidava do grupo, passa para quem está há mais tempo; grupo vazio é apagado.
+-- Quando alguém sai, é removido, deixa o rank ou exclui a conta: se era o último
+-- admin, assume quem está há mais tempo; grupo vazio é apagado.
 create or replace function rank_group_member_gone()
 returns trigger as $$
 begin
@@ -2480,8 +2480,24 @@ returns table (id uuid, name text, kind text, goal_days smallint, owner_name tex
   from rank_groups g
   join rank_group_members m on m.group_id = g.id and m.is_owner
   join rank_participants p on p.profile_id = m.profile_id
-  where g.code = p_code and auth.uid() is not null;
+  where g.code = p_code and auth.uid() is not null
+  order by m.joined_at, m.id limit 1;
 $$ language sql security definer stable set search_path = public;
+
+create or replace function public.rank_group_promote(p_group uuid, p_member uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform 1 from rank_group_members
+    where group_id = p_group and profile_id = auth.uid() and is_owner for share;
+  if not found then raise exception 'NOT_OWNER'; end if;
+
+  update rank_group_members set is_owner = true
+    where group_id = p_group and id = p_member and profile_id <> auth.uid() and not is_owner;
+  if not found then raise exception 'INVALID_MEMBER'; end if;
+end;
+$$;
+revoke all on function public.rank_group_promote(uuid,uuid) from public, anon;
+grant execute on function public.rank_group_promote(uuid,uuid) to authenticated;
 
 create or replace function rank_group_join(p_code text)
 returns uuid as $$
