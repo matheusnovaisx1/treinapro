@@ -3,7 +3,11 @@
 // aqui, mude lá também.
 import type { FriendStatus, MedalKind } from '@/lib/supabase/database.types';
 
-/** Taxa e prêmio ficam desligados até a questão legal ser resolvida. */
+/**
+ * Sorteio, taxa e prêmio estão fora do rank por decisão de quem é dono do app
+ * (2026-12-30). Com false, a aba Prêmio e as marcas de quem concorre não aparecem.
+ * Antes de ligar: resolver a questão legal e voltar o aviso sobre prêmio nos textos.
+ */
 export const PRIZE_ENABLED = false;
 
 export const RANK_RULES = {

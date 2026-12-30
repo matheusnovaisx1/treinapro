@@ -94,7 +94,7 @@ export function DuelCard({
           </details>
         )}
         <p className="text-xs text-muted-foreground">
-          A nota é a média de pontos por inscrito de cada lado. O sorteio muda toda segunda-feira.
+          A nota é a média de pontos por inscrito de cada lado. O adversário muda toda segunda-feira.
         </p>
       </CardContent>
     </Card>

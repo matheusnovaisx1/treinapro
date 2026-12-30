@@ -1,7 +1,7 @@
 import { ManualTag } from '@/components/rank/manual-tag';
 import { ProfileButton } from '@/components/rank/profile-dialog';
 import { cn } from '@/lib/utils';
-import { formatPoints, type RankRow } from '@/lib/rank';
+import { formatPoints, PRIZE_ENABLED, type RankRow } from '@/lib/rank';
 
 // Ouro usa a cor do tema; prata e bronze não existem nele.
 const STEP = [
@@ -33,10 +33,10 @@ export function Podium({ rows }: { rows: RankRow[] }) {
                 aria-hidden
               >
                 {r.display_name.charAt(0).toUpperCase()}
-                {r.in_prize && <span className="absolute -bottom-1 -right-1 text-base">🎁</span>}
+                {PRIZE_ENABLED && r.in_prize && <span className="absolute -bottom-1 -right-1 text-base">🎁</span>}
               </span>
               <span className="mt-2 w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
-              {r.in_prize && <span className="sr-only">Concorre ao prêmio</span>}
+              {PRIZE_ENABLED && r.in_prize && <span className="sr-only">Concorre ao prêmio</span>}
               <span className="mb-2 text-xs tabular-nums text-muted-foreground">{formatPoints(r.points)} pts</span>
               {r.manual && (
                 <span className="mb-2 flex">
