@@ -7,6 +7,7 @@ import { InviteStudentDialog } from '@/components/personal/invite-student-dialog
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
+import { PersonalFeeCard } from '@/components/fee-home-card';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
@@ -92,6 +93,8 @@ export default async function PersonalDashboardPage() {
       </header>
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
+
+      <PersonalFeeCard />
 
       <FirstStepsCard
         steps={[

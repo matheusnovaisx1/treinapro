@@ -5,6 +5,10 @@
       "schedule": "0 12 * * *"
     },
     {
+      "path": "/api/cron/lembrete-mensalidade",
+      "schedule": "0 12 * * *"
+    },
+    {
       "path": "/api/cron/fechar-rank",
       "schedule": "0 7 3 * *"
     }

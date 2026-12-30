@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, MessageSquare, Swords } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
+import { StudentFeeCard } from '@/components/fee-home-card';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { AchievementShelf } from '@/components/aluno/achievement-shelf';
@@ -204,6 +205,8 @@ export default async function AlunoDashboardPage() {
           text="Do seu personal. Toque para ler e responder."
         />
       )}
+
+      {!isSolo && <StudentFeeCard />}
 
       {groupInvite && (
         <LinkCard

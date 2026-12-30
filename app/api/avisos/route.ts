@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server';
-import { messageNotice, newWorkoutNotice, notifyOnce, workoutDoneNotice } from '@/lib/notify';
+import { feeConfirmedNotice, feeInformedNotice, messageNotice, newWorkoutNotice, notifyOnce, workoutDoneNotice } from '@/lib/notify';
 import { isCrossOrigin } from '@/lib/same-origin';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { dayInBrasilia } from '@/lib/utils';
@@ -12,7 +12,7 @@ const MESSAGE_WINDOW_MS = 10 * 60_000;
 const READ_GRACE_MS = 4_000;
 const MAX_IDS = 200;
 
-// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido', ids }
+// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido' | 'pagamento', ids }
 // Avisa no celular do outro lado o que acabou de acontecer. O corpo só diz o que olhar:
 // tudo é lido do banco com a sessão de quem pediu, e só vale o que é dele e recente.
 export async function POST(request: Request) {
@@ -87,6 +87,29 @@ export async function POST(request: Request) {
         if (prefs?.reminders === false) return;
         await notifyOnce(admin, personalId, `treinou:${log.id}`, workoutDoneNotice(me.full_name, log.student_id));
       });
+    }
+  } else if (tipo === 'pagamento') {
+    // Ninguém lê fee_charges direto, então quem pode avisar é conferido aqui.
+    const { data } = await admin
+      .from('fee_charges')
+      .select('personal_id, informed_at, paid_at, student:students(profile_id)')
+      .eq('id', ids[0])
+      .maybeSingle();
+    const charge = data as unknown as {
+      personal_id: string;
+      informed_at: string | null;
+      paid_at: string | null;
+      student: { profile_id: string } | null;
+    } | null;
+    const recent = (at: string | null | undefined) => !!at && Date.parse(at) >= Date.parse(since);
+    if (charge?.student) {
+      const { personal_id, informed_at, paid_at, student } = charge;
+      // O horário na chave deixa avisar de novo se o personal desfizer.
+      if (user.id === student.profile_id && !paid_at && recent(informed_at)) {
+        after(() => notifyOnce(admin, personal_id, `mens:avisou:${ids[0]}:${informed_at}`, feeInformedNotice(me.full_name)));
+      } else if (user.id === personal_id && recent(paid_at)) {
+        after(() => notifyOnce(admin, student.profile_id, `mens:pago:${ids[0]}`, feeConfirmedNotice(me.full_name)));
+      }
     }
   } else {
     return NextResponse.json({ error: 'INVALID_PAYLOAD' }, { status: 400 });
