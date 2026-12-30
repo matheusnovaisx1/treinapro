@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EndLinkCard } from '@/components/end-link-card';
 import { StudentTabs } from '@/components/personal/student-tabs';
 import { isPendingAssessment, measureNumber } from '@/lib/assessments';
 import { initials } from '@/lib/utils';
@@ -97,6 +98,8 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
         templates={templates ?? []}
         evolutionData={evolutionData}
       />
+
+      <EndLinkCard studentId={student.id} otherName={profile?.full_name ?? 'este aluno'} as="personal" />
     </div>
   );
 }

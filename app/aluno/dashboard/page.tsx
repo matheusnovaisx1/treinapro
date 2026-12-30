@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, Swords } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, MessageSquare, Swords } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
+import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { AchievementShelf } from '@/components/aluno/achievement-shelf';
 import { WeekStrip } from '@/components/aluno/week-strip';
@@ -147,7 +148,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
@@ -155,6 +156,15 @@ export default async function AlunoDashboardPage() {
       supabase.rpc('rank_groups_mine'),
       isFriendCode(groupCode) ? supabase.rpc('rank_group_preview', { p_code: groupCode }) : { data: null },
       isFriendCode(friendCode) ? supabase.rpc('rank_friend_preview', { p_code: friendCode }) : { data: null },
+      supabase.rpc('link_notices_mine'),
+      profile?.personal_id
+        ? supabase
+            .from('messages')
+            .select('id', { count: 'exact', head: true })
+            .eq('receiver_id', user!.id)
+            .eq('sender_id', profile.personal_id)
+            .is('read_at', null)
+        : { count: 0 },
     ]);
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
   const groupInvite = groupInvites?.find((g) => !g.id);
@@ -182,6 +192,17 @@ export default async function AlunoDashboardPage() {
           </p>
         )}
       </header>
+
+      <LinkNoticeCard notices={isSolo ? (linkNotices ?? []) : []} to="aluno" />
+
+      {!!unread && (
+        <LinkCard
+          href="/aluno/chat"
+          icon={<MessageSquare className="h-5 w-5" />}
+          title={unread === 1 ? 'Nova mensagem' : `${unread} mensagens novas`}
+          text="Do seu personal. Toque para ler e responder."
+        />
+      )}
 
       {groupInvite && (
         <LinkCard

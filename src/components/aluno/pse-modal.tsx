@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Flame, Loader2, PartyPopper, Share2, Trophy } from 'lucide-react';
+import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -87,7 +88,7 @@ export function PseModal({
 
   async function handleSubmit() {
     setSaving(true);
-    const { error } = await supabase.from('workout_logs').insert({
+    const { data: log, error } = await supabase.from('workout_logs').insert({
       workout_id: workoutId,
       student_id: studentId,
       day_key: dayKey,
@@ -95,7 +96,7 @@ export function PseModal({
       comment: comment || null,
       duration_seconds: durationSeconds && durationSeconds > 0 ? durationSeconds : null,
       loads: loads && Object.keys(loads).length ? loads : {},
-    });
+    }).select('id').single();
     setSaving(false);
 
     if (error) {
@@ -103,6 +104,7 @@ export function PseModal({
       return;
     }
 
+    notifyServer('concluido', [log.id]);
     toast.success('Treino registrado! Bom trabalho 💪');
     onSaved?.();
     setStep('done');

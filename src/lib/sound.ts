@@ -35,3 +35,42 @@ export function playSuccessChime() {
     /* áudio indisponível: ignora */
   }
 }
+
+let restCtx: AudioContext | null = null;
+
+/**
+ * No iPhone o som só sai se o áudio foi liberado por um toque. Chamar ao marcar a
+ * série deixa pronto o bipe do fim do descanso.
+ */
+export function prepareRestSound() {
+  if (typeof window === 'undefined' || !soundEnabled()) return;
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    restCtx ??= new Ctx();
+    if (restCtx.state !== 'running') restCtx.resume().catch(() => {});
+  } catch {
+    /* áudio indisponível: ignora */
+  }
+}
+
+/** Dois bipes curtos: acabou o descanso. */
+export function playRestOver() {
+  if (!restCtx || !soundEnabled()) return;
+  try {
+    const now = restCtx.currentTime;
+    for (const t of [now, now + 0.22]) {
+      const osc = restCtx.createOscillator();
+      const gain = restCtx.createGain();
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.25, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(gain).connect(restCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    }
+  } catch {
+    /* áudio indisponível: ignora */
+  }
+}

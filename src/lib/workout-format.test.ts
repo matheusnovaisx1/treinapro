@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatScheme, supersetLabel, groupConsecutive, formatClock, formatDurationLabel } from './workout-format';
+import { formatScheme, supersetLabel, groupConsecutive, formatClock, formatDurationLabel, restAfterSet, tapSet } from './workout-format';
 
 describe('formatClock', () => {
   it('formata MM:SS e H:MM:SS', () => {
@@ -55,4 +55,24 @@ describe('groupConsecutive', () => {
     const blocks = groupConsecutive(items);
     expect(blocks.length).toBe(3);
   });
+});
+
+describe('tapSet', () => {
+  it('marca até a série tocada e desfaz só a última', () => {
+    expect(tapSet(0, 1)).toBe(1);
+    expect(tapSet(1, 3)).toBe(3);
+    expect(tapSet(3, 3)).toBe(2);
+    expect(tapSet(3, 1)).toBe(1);
+  });
+});
+
+describe('restAfterSet', () => {
+  const a = { sets: 3, reps: '10', rest_seconds: 60 };
+  const b = { sets: 3, reps: '10', rest_seconds: 45 };
+  it('descansa depois da série', () => expect(restAfterSet(a, [a], false)).toBe(60));
+  it('no bi-set só descansa no fim do bloco', () => {
+    expect(restAfterSet(a, [a, b], false)).toBe(0);
+    expect(restAfterSet(b, [a, b], false)).toBe(45);
+  });
+  it('não descansa com o treino terminado', () => expect(restAfterSet(a, [a], true)).toBe(0));
 });
