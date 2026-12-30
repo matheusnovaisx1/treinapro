@@ -2,24 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Settings2, UserPlus } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { GroupForm } from '@/components/groups/group-form';
-import { shareLink } from '@/components/rank/share-link';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { groupError, type GroupMember, type GroupSummary } from '@/lib/groups';
 import { createClient } from '@/lib/supabase/client';
-import { plural } from '@/lib/utils';
-
-export function InviteToGroupButton({ group, code }: { group: GroupSummary; code: string }) {
-  const text = `Entra no meu grupo ${group.name} no TreinaPro! A meta é ${plural(group.goal_days, 'treino')} por semana para cada um. 💪`;
-  return (
-    <Button size="lg" variant="accent" className="w-full" onClick={() => shareLink(text, `/grupo/${code}`)}>
-      <UserPlus /> Chamar para o grupo
-    </Button>
-  );
-}
 
 type Confirm = { title: string; text: string; action: string; run: () => Promise<void> };
 

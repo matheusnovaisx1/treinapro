@@ -1,3 +1,4 @@
+import { GroupInbox } from '@/components/groups/group-inbox';
 import { AreaTabs } from '@/components/nav/area-tabs';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -49,6 +50,7 @@ export default async function GroupsPage(props: { searchParams: Promise<{ convit
   return (
     <div className="space-y-5">
       <AreaTabs />
+      <GroupInbox />
 
       {/* Quem já estava logado não passou pela página do convite: guarda aqui, para ele não sumir se a pessoa sair. */}
       {convite && preview && !preview.id && <RememberFriendCode code={code!} cookie={GROUP_COOKIE} />}
@@ -68,7 +70,7 @@ export default async function GroupsPage(props: { searchParams: Promise<{ convit
         <EmptyState
           illustration={<DumbbellMascot />}
           title="Treinar junto é mais fácil"
-          description="Crie um grupo da academia, do trabalho ou da família e chame a galera pelo link."
+          description="Crie um grupo da academia, do trabalho ou da família e convide seus amigos pelo app."
         >
           {me ? (
             <div className="w-full max-w-xs">

@@ -763,6 +763,10 @@ export type Database = {
         Args: { p_code: string };
         Returns: { id: string | null; name: string; kind: GroupKind; goal_days: number; owner_name: string }[];
       };
+      rank_group_candidates: { Args: { p_group: string }; Returns: { friendship: string; display_name: string; photo: string | null; pending: boolean }[] };
+      rank_group_invite_friend: { Args: { p_group: string; p_friendship: string }; Returns: undefined };
+      rank_group_inbox: { Args: Record<string, never>; Returns: { id: string; name: string; sender: string; goal_days: number }[] };
+      rank_group_respond: { Args: { p_invite: string; p_accept: boolean }; Returns: string | null };
       rank_group_join: { Args: { p_code: string }; Returns: string };
       rank_group_leave: { Args: { p_group: string }; Returns: undefined };
       rank_groups_mine: { Args: Record<string, never>; Returns: GroupSummary[] };
