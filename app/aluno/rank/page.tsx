@@ -56,7 +56,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
   const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }, { data: photoHidden }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
       supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts, consent_at, show_photo').eq('profile_id', user!.id).maybeSingle(),
@@ -78,6 +78,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         .order('created_at', { ascending: false }),
       supabase.rpc('rank_personal_board', { p_season: current }),
       supabase.rpc('rank_personal_mine', { p_season: current }),
+      supabase.rpc('photo_hidden_mine'),
     ]);
 
   if (error || !regions?.length) {
@@ -148,7 +149,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             <EditDialog
               regions={regions}
               current={me}
-              photo={{ url: profile?.avatar_url ?? null, uploaded: !!profile?.photo_name, name: me.display_name, shown: me.show_photo }}
+              photo={{ url: profile?.avatar_url ?? null, uploaded: !!profile?.photo_name, name: me.display_name, shown: me.show_photo, hidden: !!photoHidden }}
             />
           </div>
 
