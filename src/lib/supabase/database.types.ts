@@ -550,6 +550,11 @@ export type Database = {
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
       rank_friend_code: { Args: { p_renew?: boolean }; Returns: string | null };
       rank_friend_preview: { Args: { p_code: string }; Returns: { display_name: string; status: FriendStatus }[] };
+      rank_friend_search: {
+        Args: { p_query: string };
+        Returns: { profile_code: string; display_name: string; photo: string | null; status: FriendStatus }[];
+      };
+      rank_friend_add: { Args: { p_profile_code: string }; Returns: FriendStatus };
       rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
       rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
       rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
