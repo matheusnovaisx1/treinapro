@@ -52,6 +52,13 @@ export type RankRow = {
 
 export type RankMedal = { season: string; kind: MedalKind; place: number };
 
+/** Quem entrou no rank antes disto aceitou um texto que não citava o perfil (PR 40 no ar). */
+const PROFILE_SINCE = Date.parse('2026-12-30T14:28:00Z');
+
+export function joinedBeforeProfile(consentAt: string): boolean {
+  return Date.parse(consentAt) < PROFILE_SINCE;
+}
+
 /** O que todos veem ao tocar em alguém no rank (rank_profile, migration 030). */
 export type RankProfile = {
   display_name: string;
