@@ -70,6 +70,7 @@ beforeEach(() => {
     customers: { create: vi.fn(async () => ({ id: 'cus_1' })) },
     subscriptions: {
       list: vi.fn(async () => ({ data: h.subs })),
+      retrieve: vi.fn(async (id: string) => h.subs.find((s) => s.id === id)),
       cancel: vi.fn(async (id: string) => {
         h.subs.find((s) => s.id === id).status = 'canceled';
       }),
@@ -82,6 +83,8 @@ beforeEach(() => {
       },
     },
     billingPortal: { sessions: { create: vi.fn(async () => ({ url: 'portal' })) } },
+    invoicePayments: { list: vi.fn(async () => ({ data: [{ invoice: 'in_1' }] })) },
+    invoices: { retrieve: vi.fn(async () => ({ parent: { subscription_details: { subscription: 'sub_1' } } })) },
     webhooks: { constructEvent: (body: string) => JSON.parse(body) },
   });
 });
@@ -151,6 +154,40 @@ describe('POST /api/stripe/webhook', () => {
     h.subs = [sub('sub_2', 'price_premium', { created: 2 }), old];
     await sendEvent('customer.subscription.deleted', old);
     expect(h.profile).toMatchObject({ plan: 'premium', stripe_subscription_id: 'sub_2' });
+  });
+
+  it('mantém o plano durante as novas tentativas de cobrança e tira quando elas acabam', async () => {
+    h.subs = [sub('sub_1', 'price_pro', { status: 'past_due' })];
+    await sendEvent('customer.subscription.updated', h.subs[0]);
+    expect(h.profile.plan).toBe('pro');
+    h.subs[0].status = 'unpaid';
+    await sendEvent('customer.subscription.updated', h.subs[0]);
+    expect(h.profile).toMatchObject({ plan: 'free', stripe_subscription_id: 'sub_1' });
+  });
+
+  it('checkout novo ainda em atraso não cancela a outra assinatura', async () => {
+    h.subs = [sub('sub_1', 'price_pro', { status: 'past_due' }), sub('sub_2', 'price_pro', { status: 'past_due', created: 2 })];
+    await sendEvent('checkout.session.completed', planSession);
+    expect(h.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['estorno total da última cobrança', 'charge.refunded', { refunded: true }, 'in_1', true],
+    ['estorno parcial', 'charge.refunded', { refunded: false }, 'in_1', false],
+    ['estorno de cobrança antiga', 'charge.refunded', { refunded: true }, 'in_2', false],
+    ['contestação', 'charge.dispute.created', {}, 'in_2', true],
+  ])('%s', async (_name, type, object, latest_invoice, cancels) => {
+    h.subs = [sub('sub_1', 'price_pro', { latest_invoice })];
+    await sendEvent(type, { ...object, payment_intent: 'pi_1' });
+    await sendEvent(type, { ...object, payment_intent: 'pi_1' });
+    expect(h.stripe.subscriptions.cancel).toHaveBeenCalledTimes(cancels ? 1 : 0);
+  });
+
+  it('estorno de pagamento que não é de plano não cancela nada', async () => {
+    h.stripe.invoicePayments.list.mockResolvedValue({ data: [] });
+    h.subs = [sub('sub_1', 'price_pro', { latest_invoice: 'in_1' })];
+    await sendEvent('charge.refunded', { refunded: true, payment_intent: 'pi_rank' });
+    expect(h.stripe.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it('volta ao grátis quando a única assinatura termina', async () => {

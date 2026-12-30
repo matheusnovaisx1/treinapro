@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe/client';
 import {
   expireOpenPlanCheckouts,
   getSubscriptionTier,
-  isEntitled,
+  isPaid,
   listLivePlanSubscriptions,
 } from '@/lib/stripe/subscriptions';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
 
     if (current) {
       // Pagamento pendente ou já no plano pedido: o portal resolve, sem trocar nada.
-      if (!isEntitled(current) || getSubscriptionTier(current) === tier) {
+      if (!isPaid(current) || getSubscriptionTier(current) === tier) {
         const portal = await stripe.billingPortal.sessions.create({ customer: customerId, return_url: planPageUrl });
         return NextResponse.json({ url: portal.url });
       }
@@ -83,11 +84,14 @@ export async function POST(request: Request) {
       }
     }
   } else {
-    const customer = await stripe.customers.create({
+    const params = {
       email: profile.email,
       name: profile.full_name ?? undefined,
       metadata: { supabase_user_id: user.id },
-    });
+    };
+    // Mesma chave para os mesmos dados: dois cliques seguidos não criam dois clientes.
+    const idempotencyKey = `customer-${createHash('sha256').update(JSON.stringify(params)).digest('hex')}`;
+    const customer = await stripe.customers.create(params, { idempotencyKey });
     customerId = customer.id;
 
     // Client admin: o usuário não pode gravar nesta coluna (ver migration 015).

@@ -108,11 +108,16 @@ npm run dev
    ```
 3. Em produção, cadastre o endpoint `https://SEU_DOMINIO/api/stripe/webhook` no
    Dashboard e assine os eventos: `checkout.session.completed`,
-   `customer.subscription.updated`, `customer.subscription.deleted`.
+   `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`,
+   `charge.dispute.created`.
 4. Em **Settings > Billing > Customer portal**, ative a troca de plano ("Customers can
    switch plans"), inclua os preços Pro e Premium (precisam ser de produtos diferentes)
    e escolha cobrar a diferença proporcional na hora. Sem isso, quem já assina não
    consegue trocar de plano. Teste e produção têm configurações separadas.
+5. Em **Settings > Billing > Subscriptions and emails**, deixe ligadas as novas tentativas
+   de cobrança e escolha **cancelar a assinatura** quando todas falharem. O app mantém o
+   plano pago enquanto a assinatura está em atraso (`past_due`), então, sem o cancelamento,
+   quem parou de pagar ficaria com o plano.
 
 ## Deploy (Vercel)
 

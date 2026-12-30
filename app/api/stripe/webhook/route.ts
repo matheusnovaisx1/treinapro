@@ -3,8 +3,10 @@ import Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/client';
 import {
   cancelDuplicateSubscription,
+  cancelPlanAfterMoneyBack,
   getSubscriptionTier,
   isEntitled,
+  isPaid,
   listLivePlanSubscriptions,
 } from '@/lib/stripe/subscriptions';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -15,7 +17,7 @@ export const runtime = 'nodejs';
 // Mantém profiles.plan sincronizado com o status da assinatura no Stripe.
 // Configure este endpoint no Dashboard do Stripe (ou via `stripe listen` em dev)
 // assinando: checkout.session.completed, customer.subscription.updated,
-// customer.subscription.deleted.
+// customer.subscription.deleted, charge.refunded, charge.dispute.created.
 export async function POST(request: Request) {
   const body = await request.text();
   const signature = request.headers.get('stripe-signature');
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
 
       const [current, ...duplicates] = await syncPlan(session.customer, session.metadata.supabase_user_id);
       // Rede de segurança: se mesmo assim houver mais de uma, fica só a mais nova.
-      if (current && isEntitled(current)) {
+      if (current && isPaid(current)) {
         for (const duplicate of duplicates) await cancelDuplicateSubscription(duplicate);
       }
       break;
@@ -50,6 +52,19 @@ export async function POST(request: Request) {
       const subscription = event.data.object as Stripe.Subscription;
       if (getSubscriptionTier(subscription) === null) break;
       await syncPlan(subscription.customer, subscription.metadata?.supabase_user_id);
+      break;
+    }
+
+    case 'charge.refunded': {
+      const charge = event.data.object as Stripe.Charge;
+      // `refunded` só é true no estorno total; o parcial mantém o plano.
+      if (charge.refunded) await cancelPlanAfterMoneyBack(charge.payment_intent, 'refund');
+      break;
+    }
+
+    case 'charge.dispute.created': {
+      const dispute = event.data.object as Stripe.Dispute;
+      await cancelPlanAfterMoneyBack(dispute.payment_intent, 'dispute');
       break;
     }
 

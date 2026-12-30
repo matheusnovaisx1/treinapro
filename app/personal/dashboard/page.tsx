@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, ClipboardList, Medal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
+import { FailedRenewalNotice } from '@/components/personal/failed-renewal-notice';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { LinkCard } from '@/components/link-card';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
@@ -36,7 +38,7 @@ export default async function PersonalDashboardPage() {
     { count: pendingAnamneses },
     { data: recentLogs },
   ] = await Promise.all([
-    supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
+    supabase.from('profiles').select('full_name, plan, stripe_customer_id').eq('id', user!.id).single(),
     supabase
       .from('students')
       .select('id, created_at, profile:profiles!students_profile_id_fkey(full_name, avatar_url)')
@@ -86,6 +88,12 @@ export default async function PersonalDashboardPage() {
         </div>
         <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
       </header>
+
+      {paidPlansOpen() && profile?.plan !== 'free' && (
+        <Suspense fallback={null}>
+          <FailedRenewalNotice customerId={profile?.stripe_customer_id} />
+        </Suspense>
+      )}
 
       <FirstStepsCard
         steps={[

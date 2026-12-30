@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { PlanManager } from '@/components/personal/plan-manager';
+import { FailedRenewalNotice } from '@/components/personal/failed-renewal-notice';
 import { paidPlansOpen, UPCOMING_FREE_LIMIT } from '@/lib/plan-offer';
 
 export default async function PlanoPage() {
@@ -9,7 +10,7 @@ export default async function PlanoPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user!.id).single();
+  const { data: profile } = await supabase.from('profiles').select('plan, stripe_customer_id').eq('id', user!.id).single();
 
   const paidOpen = paidPlansOpen();
 
@@ -23,6 +24,11 @@ export default async function PlanoPage() {
             : `Os planos pagos ainda não abriram e nada é cobrado. Quando abrirem, o Grátis passa a valer para até ${UPCOMING_FREE_LIMIT} alunos.`}
         </p>
       </div>
+      {paidOpen && (
+        <Suspense fallback={null}>
+          <FailedRenewalNotice customerId={profile?.stripe_customer_id} onPlanPage />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <PlanManager plan={profile?.plan ?? 'free'} paidOpen={paidOpen} />
       </Suspense>
