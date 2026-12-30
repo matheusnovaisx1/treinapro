@@ -4,12 +4,13 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from '@/components/nav/logout-button';
+import { useMenuCounts } from './use-menu-counts';
 import { useWho } from '@/components/nav/who';
 import { SoundToggle } from '@/components/sound-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { areaOf, moreHref, NAV, type NavArea } from '@/lib/nav';
+import { areaOf, moreHref, NAV } from '@/lib/nav';
 import { cn, initials } from '@/lib/utils';
 
 const sideItem =
@@ -17,12 +18,14 @@ const sideItem =
 
 /** Menu do app: barra embaixo no celular e coluna à esquerda no computador. */
 export function AppNav({
+  userId,
   avatar,
   name,
   brandName,
   brandLogoUrl,
   unread = 0,
 }: {
+  userId: string;
   avatar: string | null;
   name: string | null;
   brandName?: string | null;
@@ -43,7 +46,8 @@ export function AppNav({
   );
   const bar = useRef<HTMLElement>(null);
   useKeepInView(bar);
-  const count = (area: NavArea) => (area.paths.includes(who === 'personal' ? '/personal/chat' : '/aluno/chat') ? unread : 0);
+  const count = useMenuCounts(who, userId, pathname, unread);
+  const profileCount = more.reduce((total, area) => total + count(area), 0);
 
   return (
     <>
@@ -96,7 +100,7 @@ export function AppNav({
           {main.map((area) => (
             <BarItem key={area.label} href={area.paths[0]} label={area.label} icon={<area.icon className="h-[1.375rem] w-[1.375rem]" strokeWidth={area === current ? 2.4 : 2} />} active={area === current} count={count(area)} />
           ))}
-          <BarItem href={moreHref(who)} label="Perfil" icon={picture} active={inMore} profile />
+          <BarItem href={moreHref(who)} label="Perfil" icon={picture} active={inMore} count={profileCount} profile />
         </div>
       </nav>
     </>
@@ -157,8 +161,9 @@ function BarItem({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
+      className={cn('flex h-14 flex-1 items-center justify-center active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
+      <span className="sr-only">{label}</span>
       <span
         className={cn(
           'relative flex h-8 items-center justify-center rounded-full transition-colors',
@@ -167,11 +172,10 @@ function BarItem({
         )}
       >
         {icon}
-        <span className="absolute right-1.5 top-0">
+        <span aria-live="polite" aria-atomic="true" className={cn('pointer-events-none absolute -top-2', profile ? '-right-2' : 'right-0')}>
           <Count n={count} />
         </span>
       </span>
-      <span className="text-[11px] font-bold leading-none">{label}</span>
     </Link>
   );
 }
@@ -179,9 +183,9 @@ function BarItem({
 function Count({ n }: { n: number }) {
   if (!n) return null;
   return (
-    <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground">
+    <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-destructive px-1 ring-2 ring-card text-[11px] font-bold leading-none text-destructive-foreground">
       {n > 99 ? '99+' : n}
-      <span className="sr-only"> {n === 1 ? 'mensagem não lida' : 'mensagens não lidas'}</span>
+      <span className="sr-only"> {n === 1 ? 'mensagem ou notificação nova' : 'mensagens ou notificações novas'}</span>
     </span>
   );
 }
