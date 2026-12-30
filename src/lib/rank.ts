@@ -47,6 +47,19 @@ export type RankRow = {
   is_me: boolean;
   in_prize: boolean; // pagou a taxa do mês
   manual: boolean; // tem treino digitado contando nos pontos
+  profile_code?: string; // abre o perfil do rank; não é o id da conta
+};
+
+export type RankMedal = { season: string; kind: MedalKind; place: number };
+
+/** O que todos veem ao tocar em alguém no rank (rank_profile, migration 030). */
+export type RankProfile = {
+  display_name: string;
+  region: string;
+  member_since: string; // primeiro dia do mês em que criou a conta
+  active_days: number; // dias que valeram ponto desde que entrou no rank
+  is_me: boolean;
+  medals: RankMedal[]; // da mais nova para a mais antiga
 };
 
 export type PersonalRow = {
@@ -186,3 +199,20 @@ export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: stri
   },
   regiao_campea: { emoji: '🗺️', label: 'Região campeã', how: 'Todos que pontuaram na região vencedora', podium: false },
 };
+
+/** Medalhas juntas por tipo, na ordem em que o app as mostra. */
+export function groupMedals(medals: RankMedal[]): { kind: MedalKind; items: RankMedal[] }[] {
+  return (Object.keys(MEDALS) as MedalKind[])
+    .map((kind) => ({ kind, items: medals.filter((m) => m.kind === kind) }))
+    .filter((g) => g.items.length);
+}
+
+/** Há quanto tempo a pessoa usa o app, a partir do mês em que criou a conta. */
+export function timeInApp(since: string, now = new Date()): { value: string; unit: string } {
+  const months = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  const total = Math.max(0, months(season(0, now)) - months(since));
+  if (total === 0) return { value: 'Novo', unit: 'neste mês' };
+  if (total < 12) return { value: String(total), unit: total === 1 ? 'mês' : 'meses' };
+  const years = Math.floor(total / 12);
+  return { value: String(years), unit: years === 1 ? 'ano' : 'anos' };
+}

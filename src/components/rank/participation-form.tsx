@@ -121,8 +121,8 @@ export function ParticipationForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
           />
           <span>
-            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino para outros usuários. O app não usa
-            GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
+            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino, medalhas e o mês em que entrei no app
+            para outros usuários. O app não usa GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
             quem eu sou, e posso desligar isso.
           </span>
         </label>

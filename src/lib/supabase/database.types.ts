@@ -513,6 +513,19 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
+        }[];
+      };
+      // Perfil que abre ao tocar em alguém (ver migration 030)
+      rank_profile: {
+        Args: { p_code: string };
+        Returns: {
+          display_name: string;
+          region: string;
+          member_since: string;
+          active_days: number;
+          is_me: boolean;
+          medals: { season: string; kind: MedalKind; place: number }[];
         }[];
       };
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
@@ -535,6 +548,7 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
         }[];
       };
       // Duelo semanal e aviso de amigo (ver migration 020)
@@ -615,6 +629,7 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
         }[];
       };
       rank_group_members_list: { Args: { p_group: string }; Returns: GroupMember[] };
