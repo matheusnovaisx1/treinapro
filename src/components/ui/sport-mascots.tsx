@@ -1,15 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { MascotShapes } from '@/components/ui/mascot';
+import { MascotShapes, ShirtDumbbell, type MascotLook } from '@/components/ui/mascot';
 import { cn } from '@/lib/utils';
 import './sport-mascots.css';
 
-// O mascote do TreinaPro (halter com carinha) praticando esportes.
+// O mascote do TreinaPro (halter na camisa, cada boneco com um cabelo) praticando esportes.
 // Tudo é SVG com animação em CSS: funciona antes de o JavaScript carregar.
 
-function Head({ x, y }: { x: number; y: number }) {
+function Head({ x, y, side, look }: { x: number; y: number; side?: boolean; look: MascotLook }) {
   return (
     <g transform={`translate(${x} ${y}) scale(0.68) translate(-50 -50)`}>
-      <MascotShapes />
+      <MascotShapes side={side} look={look} />
     </g>
   );
 }
@@ -56,7 +56,16 @@ function Limb({
   );
 }
 
-const Torso = ({ d }: { d: string }) => <path d={d} className="stroke-accent" strokeWidth="13" strokeLinecap="round" />;
+/** Camisa com o halter no peito, do pescoço (x1, y1) ao quadril (x2, y2). */
+function Torso({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) {
+  const turn = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI - 90;
+  return (
+    <>
+      <path d={`M${x1} ${y1}L${x2} ${y2}`} className="stroke-foreground" strokeWidth="14" strokeLinecap="round" />
+      <ShirtDumbbell transform={`translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${turn.toFixed(1)})`} />
+    </>
+  );
+}
 const Ground = () => <path d="M22 112H98" className="stroke-foreground/20" strokeWidth="4" strokeLinecap="round" />;
 
 function Running() {
@@ -66,9 +75,9 @@ function Running() {
       <g className="tp-move tp-run-body">
         <Limb x={61} y={53} upper={11} lower={11} upperClass="tp-run-arm" lowerTurn={-85} far width={6} />
         <Limb x={56} y={76} upperClass="tp-run-thigh" lowerClass="tp-run-shin" foot far />
-        <Torso d="M62 54L57 74" />
+        <Torso x1={62} y1={54} x2={57} y2={74} />
         <Limb x={56} y={76} upperClass="tp-run-thigh" lowerClass="tp-run-shin" foot />
-        <Head x={66} y={37} />
+        <Head x={66} y={37} side look="cacheado" />
         <Limb x={61} y={53} upper={11} lower={11} upperClass="tp-run-arm" lowerTurn={-85} width={6} />
       </g>
     </>
@@ -91,9 +100,9 @@ function Cycling() {
       <Wheel x={28} />
       <Wheel x={94} />
       <path d="M28 96L48 70L58 92ZM58 92L84 72L48 74M94 96L82 62H90M42 67H53" className="stroke-foreground/80" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <Torso d="M49 60L62 48" />
+      <Torso x1={49} y1={60} x2={62} y2={48} />
       <path d="M63 50L72 62L85 62" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <Head x={70} y={32} />
+      <Head x={70} y={32} side look="curto" />
       <Limb x={48} y={62} upper={19} lower={19} upperClass="tp-pedal-thigh" lowerClass="tp-pedal-shin" width={7} />
     </>
   );
@@ -108,8 +117,8 @@ function Tennis() {
         <g className="tp-move tp-tennis-body">
           <g transform="translate(-50 -78)">
             <path d="M48 56L36 64L42 73" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-            <Torso d="M50 56V76" />
-            <Head x={50} y={39} />
+            <Torso x1={50} y1={56} x2={50} y2={76} />
+            <Head x={50} y={39} side look="rabo" />
             <Limb x={52} y={56} upper={11} lower={9} upperClass="tp-tennis-arm" width={6}>
               <path d="M0 0V9" className="stroke-foreground/80" strokeWidth="3.5" />
               <ellipse cy="18" rx="7.5" ry="9.5" className="fill-foreground/15 stroke-foreground/80" strokeWidth="2.5" />
@@ -132,9 +141,9 @@ function Swimming() {
           <Limb x={0} y={0} upper={14} lower={12} upperClass="tp-swim-leg" far width={6} />
           <Limb x={0} y={0} upper={14} lower={12} upperClass="tp-swim-leg" width={6} />
         </g>
-        <Torso d="M42 79L72 74" />
+        <Torso x1={42} y1={79} x2={72} y2={74} />
         <Limb x={72} y={73} upper={15} lower={13} upperClass="tp-swim-arm" width={6} />
-        <Head x={88} y={60} />
+        <Head x={88} y={60} side look="simples" />
       </g>
       <g className="tp-move tp-swim-water">
         <path d={`M0 84${wave.repeat(7)}V112H0Z`} className="fill-background" />
@@ -154,9 +163,9 @@ function JumpRope() {
       </g>
       <g className="tp-move tp-rope-jump">
         <path d="M54 80L52 94V105H47M66 80L68 94V105H73" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-        <Torso d="M60 58V77" />
+        <Torso x1={60} y1={58} x2={60} y2={77} />
         <path d="M56 58L44 68L34 64M64 58L76 68L86 64" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-        <Head x={60} y={41} />
+        <Head x={60} y={41} look="longo" />
       </g>
     </>
   );
@@ -168,8 +177,8 @@ function Football() {
       <Ground />
       <path d="M40 79L38 94V108H44" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M40 58L26 64L20 56M48 58L60 67L68 61" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <Torso d="M44 58V77" />
-      <Head x={45} y={41} />
+      <Torso x1={44} y1={58} x2={44} y2={77} />
+      <Head x={45} y={41} side look="faixa" />
       <Limb x={48} y={79} upper={15} lower={14} upperClass="tp-kick-thigh" lowerClass="tp-kick-shin" foot />
       <g transform="translate(83 84)">
         <g className="tp-move tp-kick-ball">
@@ -188,7 +197,7 @@ function Lifting() {
     <>
       <Ground />
       <path d="M54 82L46 94L48 108H42M66 82L74 94L72 108H78" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <Torso d="M60 60V79" />
+      <Torso x1={60} y1={60} x2={60} y2={79} />
       {arm}
       <g transform="translate(120 0) scale(-1 1)">{arm}</g>
       <g className="tp-move tp-lift-bar">
@@ -196,7 +205,7 @@ function Lifting() {
         <path d="M22-10V10M98-10V10" className="stroke-foreground" strokeWidth="7" strokeLinecap="round" />
         <path d="M14-6V6M106-6V6" className="stroke-foreground/70" strokeWidth="5" strokeLinecap="round" />
       </g>
-      <Head x={60} y={43} />
+      <Head x={60} y={43} look="coque" />
     </>
   );
 }
@@ -206,11 +215,11 @@ function Champion() {
     <>
       <Ground />
       <path d="M54 80L50 94V108H44M66 80L70 94V108H76" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <Torso d="M60 62V78" />
+      <Torso x1={60} y1={62} x2={60} y2={78} />
       <path d="M48 5H72V11C72 19 67 23 60 23S48 19 48 11Z" className="fill-gold" />
       <path d="M48 8H42C42 15 45 17 50 17M72 8H78C78 15 75 17 70 17M60 22V28M53 30H67" className="stroke-gold" strokeWidth="3.5" strokeLinecap="round" />
       <path d="M56 62L30 50L36 30L52 30M64 62L90 50L84 30L68 30" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <Head x={60} y={47} />
+      <Head x={60} y={47} look="curto" />
     </>
   );
 }
@@ -222,9 +231,9 @@ function FlagBearer() {
       <path d="M92 110V12" className="stroke-foreground/80" strokeWidth="4" strokeLinecap="round" />
       <path d="M92 13C82 7 74 19 62 13V31C74 37 82 25 92 31Z" className="fill-gold" />
       <path d="M44 82L40 95V108H34M54 82L60 95V108H66" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <Torso d="M49 64V80" />
+      <Torso x1={49} y1={64} x2={49} y2={80} />
       <path d="M46 64L32 72L42 80M53 64L72 76L91 68" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <Head x={48} y={49} />
+      <Head x={48} y={49} look="cacheado" />
     </>
   );
 }
