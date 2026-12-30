@@ -42,11 +42,10 @@ export function youtubeThumbnail(url?: string | null) {
   return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
 }
 
-/** Dias corridos desde a data informada (para alertas de inatividade). */
+/** Dias no calendário de Brasília desde a data: treinou ontem à noite, hoje já é 1. */
 export function daysSince(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null;
-  const diffMs = Date.now() - new Date(dateStr).getTime();
-  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  return Math.round((Date.parse(dayInBrasilia(new Date())) - Date.parse(dayInBrasilia(dateStr))) / 86_400_000);
 }
 
 /**

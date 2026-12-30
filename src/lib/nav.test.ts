@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import manifest from '../../app/manifest';
 import { areaOf, moreHref, NAV, tabsOf, type Who } from './nav';
 
 const all = Object.keys(NAV) as Who[];
@@ -12,6 +13,12 @@ describe('menu', () => {
       }
       expect(existsSync(`app${moreHref(who)}/page.tsx`)).toBe(true);
     }
+  });
+
+  it('fica todo dentro do app instalado, para o iPhone não mostrar as barras do navegador', () => {
+    const { scope, start_url } = manifest();
+    const paths = all.flatMap((who) => [...NAV[who].main, ...NAV[who].more].flatMap((area) => area.paths));
+    for (const path of [start_url!, '/login', '/cadastro', ...paths]) expect(path.startsWith(scope!), path).toBe(true);
   });
 
   it('cabe na barra de baixo, junto de "Mais"', () => {
