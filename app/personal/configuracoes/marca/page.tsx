@@ -18,7 +18,7 @@ export default async function MarcaPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Marca e página pública"
-        back={{ href: '/personal/mais', label: 'Mais' }}
+        back={{ href: '/personal/mais', label: 'Perfil' }}
         text="Personalize a experiência dos seus alunos e capte novos alunos."
       />
       <BrandSettingsForm

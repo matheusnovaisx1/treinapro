@@ -77,7 +77,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         .gte('day', days[days.length - 1].value)
         .order('day', { ascending: false })
         .order('created_at', { ascending: false }),
-      supabase.rpc('rank_personal_board', { p_season: current }),
+      supabase.rpc('rank_personal_profiles', { p_season: current }),
       supabase.rpc('rank_personal_mine', { p_season: current }),
       supabase.rpc('photo_hidden_mine'),
     ]);
@@ -300,8 +300,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
           personais: (
             <div className="space-y-4">
               {!isPast && myPersonal?.[0] && <MyPersonalCard key={String(!!me)} joined={!!me} mine={myPersonal[0]} />}
-              <Panel title="Rank dos personais" subtitle="A média de pontos dos alunos de cada personal.">
-                <PersonalBoard rows={personals ?? []} mineLabel="seu personal" isPast={isPast} />
+              <Panel title="Rank dos personais" subtitle="Toque no nome para ver o perfil. As estrelas são avaliações dos alunos.">
+                <PersonalBoard studentName={profile?.full_name?.slice(0, 60) ?? ''} rows={personals ?? []} mineLabel="seu personal" isPast={isPast} />
               </Panel>
             </div>
           ),

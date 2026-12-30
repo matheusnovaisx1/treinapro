@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { chatWhen } from '@/lib/chat';
 import { cn, initials } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -58,12 +59,17 @@ export default async function PersonalChatListPage() {
                 <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch border-b py-3.5 pr-4 group-last:border-0">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{r.name}</span>
-                    <span className={cn('block truncate text-sm', r.unread ? 'font-bold' : 'text-muted-foreground')}>{r.last ? r.last.text : 'Mande a primeira mensagem'}</span>
+                    <span className={cn('block truncate text-sm', r.unread ? 'font-bold' : 'text-muted-foreground')}>{r.last ? `${r.last.sender_id === user!.id ? 'Você: ' : ''}${r.last.text}` : 'Mande a primeira mensagem'}</span>
                   </span>
-                  {r.unread > 0 && (
-                    <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground">
-                      {r.unread}
-                      <span className="sr-only"> não lidas</span>
+                  {r.last && (
+                    <span className="flex shrink-0 flex-col items-end gap-1 self-start pt-0.5">
+                      <span className={cn('text-xs', r.unread ? 'font-bold text-accent' : 'text-muted-foreground')}>{chatWhen(r.last.created_at)}</span>
+                      {r.unread > 0 && (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground">
+                          {r.unread}
+                          <span className="sr-only"> não lidas</span>
+                        </span>
+                      )}
                     </span>
                   )}
                 </span>

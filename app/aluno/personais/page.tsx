@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { InviteMyPersonal } from '@/components/contacts/invite-my-personal';
+import Link from 'next/link';
 import { MyRequests } from '@/components/contacts/my-requests';
 import { RegionFilter } from '@/components/contacts/region-filter';
 import { RequestDialog } from '@/components/contacts/request-dialog';
@@ -16,8 +16,9 @@ import { initials } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Encontrar personal | TreinaPro' };
 
-export default async function PersonaisPage(props: { searchParams: Promise<{ regiao?: string }> }) {
-  const { regiao } = await props.searchParams;
+export default async function PersonaisPage(props: { searchParams: Promise<{ regiao?: string; busca?: string }> }) {
+  const { regiao, busca } = await props.searchParams;
+  const query = typeof busca === 'string' ? busca.trim().slice(0, 60) : '';
   const supabase = createClient();
   const {
     data: { user },
@@ -33,7 +34,7 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
   const regionId = asked && DF_REGIONS[asked] ? asked : null;
 
   const [{ data: personals, error }, { data: requests }] = await Promise.all([
-    supabase.rpc('personal_directory', regionId ? { p_region_id: regionId } : {}),
+    supabase.rpc('personal_search', { p_query: query, p_region_id: regionId ?? undefined }),
     supabase.rpc('contact_requests_mine'),
   ]);
   const requested = new Set(requests?.map((r) => r.personal_id));
@@ -47,17 +48,17 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
 
       {!!requests?.length && <MyRequests requests={requests} />}
 
-      <RegionFilter value={regionId} />
+      <RegionFilter key={JSON.stringify([regionId, query])} value={regionId} query={query} />
 
       {error ? (
         <EmptyState emoji="🔌" title="A busca não abriu" description="Tente de novo daqui a pouco." />
       ) : !personals?.length ? (
         <EmptyState
           illustration={<DumbbellMascot />}
-          title={regionId ? `Ainda não há personal em ${DF_REGIONS[regionId]}` : 'Os personais estão chegando'}
-          description="Conhece algum? Chame para o app."
+          title={query ? "Nenhum personal encontrado" : regionId ? `Ainda não há personal em ${DF_REGIONS[regionId]}` : 'Os personais estão chegando'}
+          description="A busca mostra profissionais que ativaram o perfil no TreinaPro."
         >
-          <InviteMyPersonal />
+          {(regionId || query) && <Link href="/aluno/personais?regiao=todas" className="underline">Ver todos os personais</Link>}
         </EmptyState>
       ) : (
         <>
@@ -93,11 +94,7 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">
-            O CREF é o registro profissional, informado pelo próprio personal. O app não confere. Antes de fechar, você pode{' '}
-            <a href="https://www.confef.org.br" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4">
-              consultar no site do conselho
-            </a>
-            .
+            O CREF é informado pelo próprio personal. O TreinaPro não verifica o registro.
           </p>
         </>
       )}

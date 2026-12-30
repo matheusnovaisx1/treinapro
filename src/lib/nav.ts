@@ -4,7 +4,6 @@ import {
   Crown,
   Dumbbell,
   House,
-  Menu,
   MessageSquare,
   Swords,
   Trophy,
@@ -65,7 +64,7 @@ const CONTA_ALUNO: NavArea[] = [
 
 /**
  * O menu de cada tipo de conta. `main` fica na barra de baixo do celular, junto de
- * "Mais", então vai até 4. `more` aparece no menu do computador e dentro de "Mais".
+ * "Perfil", então vai até 4. `more` aparece no menu do computador e dentro de "Perfil".
  * Tela nova entra em `paths` de uma área; só vira área se não couber em nenhuma.
  */
 export const NAV: Record<Who, { main: NavArea[]; more: NavArea[] }> = {
@@ -95,7 +94,6 @@ export const NAV: Record<Who, { main: NavArea[]; more: NavArea[] }> = {
   },
 };
 
-export const MORE_TAB = { label: 'Mais', icon: Menu };
 export const moreHref = (who: Who) => (who === 'personal' ? '/personal/mais' : '/aluno/mais');
 
 const inside = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);

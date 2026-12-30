@@ -8,18 +8,23 @@ import { useWho } from '@/components/nav/who';
 import { SoundToggle } from '@/components/sound-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { DumbbellMascot } from '@/components/ui/mascot';
-import { areaOf, MORE_TAB, moreHref, NAV, type NavArea } from '@/lib/nav';
-import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { areaOf, moreHref, NAV, type NavArea } from '@/lib/nav';
+import { cn, initials } from '@/lib/utils';
 
 const sideItem =
   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground';
 
 /** Menu do app: barra embaixo no celular e coluna à esquerda no computador. */
 export function AppNav({
+  avatar,
+  name,
   brandName,
   brandLogoUrl,
   unread = 0,
 }: {
+  avatar: string | null;
+  name: string | null;
   brandName?: string | null;
   brandLogoUrl?: string | null;
   /** Mensagens não lidas, mostradas na área do chat. */
@@ -30,6 +35,12 @@ export function AppNav({
   const { main, more } = NAV[who];
   const current = areaOf(who, pathname);
   const inMore = pathname === moreHref(who) || (!!current && more.includes(current));
+  const picture = (
+    <Avatar className="h-7 w-7" aria-hidden>
+      <AvatarImage src={avatar ?? undefined} alt="" className="object-cover" />
+      <AvatarFallback className="bg-secondary text-xs font-bold text-foreground">{initials(name || 'Perfil')}</AvatarFallback>
+    </Avatar>
+  );
   const bar = useRef<HTMLElement>(null);
   useKeepInView(bar);
   const count = (area: NavArea) => (area.paths.includes(who === 'personal' ? '/personal/chat' : '/aluno/chat') ? unread : 0);
@@ -64,6 +75,10 @@ export function AppNav({
               ))}
             </ul>
           ))}
+          <Link href={moreHref(who)} className={cn(sideItem, 'mt-2', pathname === moreHref(who) && 'bg-accent/15 text-accent')}
+            aria-current={pathname === moreHref(who) ? 'page' : undefined}>
+            {picture} Perfil
+          </Link>
         </nav>
         <div className="space-y-1 p-3">
           {who !== 'personal' && <SoundToggle className={sideItem} />}
@@ -79,9 +94,9 @@ export function AppNav({
       >
         <div className="mx-auto flex max-w-lg px-1.5">
           {main.map((area) => (
-            <BarItem key={area.label} href={area.paths[0]} label={area.label} icon={area.icon} active={area === current} count={count(area)} />
+            <BarItem key={area.label} href={area.paths[0]} label={area.label} icon={<area.icon className="h-[1.375rem] w-[1.375rem]" strokeWidth={area === current ? 2.4 : 2} />} active={area === current} count={count(area)} />
           ))}
-          <BarItem href={moreHref(who)} {...MORE_TAB} active={inMore} />
+          <BarItem href={moreHref(who)} label="Perfil" icon={picture} active={inMore} />
         </div>
       </nav>
     </>
@@ -126,13 +141,13 @@ function useKeepInView(bar: React.RefObject<HTMLElement | null>) {
 function BarItem({
   href,
   label,
-  icon: Icon,
+  icon,
   active,
   count = 0,
 }: {
   href: string;
   label: string;
-  icon: NavArea['icon'];
+  icon: React.ReactNode;
   active: boolean;
   count?: number;
 }) {
@@ -143,7 +158,7 @@ function BarItem({
       className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
       <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors', active && 'bg-accent text-accent-foreground')}>
-        <Icon className="h-[1.375rem] w-[1.375rem]" strokeWidth={active ? 2.4 : 2} />
+        {icon}
         <span className="absolute right-1.5 top-0">
           <Count n={count} />
         </span>

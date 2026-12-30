@@ -8,13 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CONTACT_GOALS, MAX_REQUESTS, normalizePhone } from '@/lib/contacts';
+import { CONTACT_GOALS, MAX_REQUESTS } from '@/lib/contacts';
 
 const ERRORS: Record<string, string> = {
   NOT_LISTED: 'Este personal não está mais recebendo pedidos.',
   ALREADY_SENT: 'Você já pediu contato a este personal.',
   TOO_MANY: `Você já tem ${MAX_REQUESTS} pedidos abertos. Cancele um para pedir outro.`,
-  INVALID_CONTACT: 'Confira seu nome e seu WhatsApp com DDD.',
+  INVALID_CONTACT: 'Confira seu nome.',
 };
 
 /** O aluno escolhe o que contar. Só este personal recebe. */
@@ -22,25 +22,27 @@ export function RequestDialog({
   personal,
   regionId,
   suggestedName,
+  messageRequired = false,
 }: {
   personal: { id: string; name: string };
   regionId: number | null;
   suggestedName: string;
+  messageRequired?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(suggestedName);
-  const [phone, setPhone] = useState('');
   const [goal, setGoal] = useState('');
   const [message, setMessage] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const title = messageRequired ? 'Enviar mensagem' : 'Chamar personal';
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    const digits = normalizePhone(phone);
-    if (!digits) {
-      toast.error('Confira o WhatsApp. Ele precisa do DDD, como (61) 98888-7777.');
+    if (messageRequired && !message.trim()) {
+      toast.error('Escreva uma mensagem para iniciar a conversa.');
       return;
     }
     setSending(true);
@@ -51,7 +53,6 @@ export function RequestDialog({
         acao: 'pedir',
         personalId: personal.id,
         nome: name,
-        whatsapp: digits,
         regiao: regionId,
         objetivo: goal || null,
         mensagem: message,
@@ -63,7 +64,7 @@ export function RequestDialog({
       toast.error(ERRORS[body?.error] ?? 'Não foi possível enviar. Tente de novo.');
       return;
     }
-    toast.success(`Pedido enviado! ${personal.name} vai chamar você no WhatsApp.`);
+    toast.success(`Pedido enviado a ${personal.name}. Converse em Seus pedidos.`);
     setOpen(false);
     router.refresh();
   }
@@ -72,31 +73,18 @@ export function RequestDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="accent" className="h-11 w-full">
-          <MessageCircle /> Pedir contato
+          <MessageCircle /> {title}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pedir contato</DialogTitle>
-          <DialogDescription>{personal.name} recebe seu pedido e chama você no WhatsApp para combinar.</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{personal.name} receberá sua consulta aqui no TreinaPro. Acompanhe em Seus pedidos.</DialogDescription>
         </DialogHeader>
         <form onSubmit={send} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="contact-name">Seu nome</Label>
             <Input id="contact-name" required minLength={2} maxLength={60} autoComplete="name" className="h-11" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="contact-phone">Seu WhatsApp</Label>
-            <Input
-              id="contact-phone"
-              required
-              type="tel"
-              autoComplete="tel-national"
-              placeholder="(61) 98888-7777"
-              className="h-11"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="contact-goal">O que você quer (opcional)</Label>
@@ -115,9 +103,10 @@ export function RequestDialog({
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-message">Recado (opcional)</Label>
+            <Label htmlFor="contact-message">Mensagem inicial{!messageRequired && ' (opcional)'}</Label>
             <textarea
               id="contact-message"
+              required={messageRequired}
               maxLength={300}
               rows={2}
               placeholder="Ex.: posso treinar cedo, três vezes por semana."
@@ -140,7 +129,7 @@ export function RequestDialog({
             </span>
           </label>
           <Button type="submit" variant="accent" size="lg" className="w-full" disabled={sending}>
-            {sending && <Loader2 className="h-4 w-4 animate-spin" />} Enviar pedido
+            {sending && <Loader2 className="h-4 w-4 animate-spin" />} {messageRequired ? 'Enviar mensagem' : 'Enviar consulta'}
           </Button>
         </form>
       </DialogContent>

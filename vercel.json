@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "claude/**": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/lembrete-treino",

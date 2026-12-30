@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PersonalProfile } from './personal-profile';
 import { ManualTag } from '@/components/rank/manual-tag';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { formatPoints, PERSONAL_RULES, type PersonalRow } from '@/lib/rank';
@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 
 const PLACE = ['🥇', '🥈', '🥉'];
 
-/** Turmas dos personais que escolheram aparecer. Mostra só a média e quantos alunos contam. */
-export function PersonalBoard({ rows, mineLabel, isPast }: { rows: PersonalRow[]; mineLabel: string; isPast: boolean }) {
+/** Turmas dos personais que escolheram aparecer. A pontuação da turma é independente das avaliações. */
+export function PersonalBoard({ rows, mineLabel, isPast, studentName }: { studentName?: string; rows: PersonalRow[]; mineLabel: string; isPast: boolean }) {
   return (
     <div className="space-y-4">
       {rows.length ? (
@@ -30,24 +30,18 @@ export function PersonalBoard({ rows, mineLabel, isPast }: { rows: PersonalRow[]
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">{r.display_name}</span>
+                <PersonalProfile row={r} studentName={studentName} />
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                   {r.is_mine && <span className="font-bold text-foreground">{mineLabel} ·</span>}
-                  {r.students} alunos
+                  {r.students} no rank
                   {r.manual && <ManualTag />}
                 </span>
-                {r.slug && (
-                  <Link href={`/p/${r.slug}`} className="inline-block py-1.5 text-sm font-bold text-accent hover:underline">
-                    Conhecer
-                    <span className="sr-only"> {r.display_name}</span>
-                  </Link>
-                )}
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-display text-xl font-extrabold leading-none tabular-nums">
                   {formatPoints(Math.round(Number(r.score)))}
                 </span>
-                <span className="text-xs text-muted-foreground">nota</span>
+                <span className="text-xs text-muted-foreground">pts da turma</span>
               </span>
             </li>
           ))}
@@ -63,7 +57,7 @@ export function PersonalBoard({ rows, mineLabel, isPast }: { rows: PersonalRow[]
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        A nota é a média de pontos dos alunos com {PERSONAL_RULES.minDays} dias ou mais de treino no mês, com um ajuste para o tamanho da
+        A pontuação da turma é a média de pontos dos alunos com {PERSONAL_RULES.minDays} dias ou mais de treino no mês, com um ajuste para o tamanho da
         turma não decidir sozinho. Nenhum aluno é identificado.
       </p>
     </div>

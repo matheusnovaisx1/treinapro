@@ -19,7 +19,7 @@ const known = (message: string) => {
 };
 
 // POST /api/contatos
-//   { acao: 'pedir', personalId, nome, whatsapp, regiao, objetivo, mensagem }  aluno sem personal
+//   { acao: 'pedir', personalId, nome, regiao, objetivo, mensagem }  aluno sem personal
 //   { acao: 'responder', id, status: 'chamado' | 'aceito' | 'recusado' }       personal
 // Quem pode o quê é conferido no banco, com a sessão de quem pediu. Aqui entram só os avisos.
 export async function POST(request: Request) {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const { error } = await supabase.rpc('contact_request_send', {
       p_personal_id: personalId,
       p_name: text(body.nome),
-      p_phone: text(body.whatsapp),
+      p_phone: null,
       p_region_id: Number.isInteger(body.regiao) ? body.regiao : null,
       p_goal: body.objetivo || null,
       p_message: text(body.mensagem),

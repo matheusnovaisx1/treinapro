@@ -57,7 +57,7 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
   const header = (
     <PageHeader
       title="Mensalidades"
-      back={{ href: '/personal/mais', label: 'Mais' }}
+      back={{ href: '/personal/mais', label: 'Perfil' }}
       text="Seus alunos pagam direto no seu Pix, sem taxa."
     />
   );

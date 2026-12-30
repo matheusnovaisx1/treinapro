@@ -21,7 +21,7 @@ describe('menu', () => {
     for (const path of [start_url!, '/login', '/cadastro', ...paths]) expect(path.startsWith(scope!), path).toBe(true);
   });
 
-  it('cabe na barra de baixo, junto de "Mais"', () => {
+  it('cabe na barra de baixo, junto de "Perfil"', () => {
     for (const who of all) expect(NAV[who].main.length).toBeLessThanOrEqual(4);
   });
 

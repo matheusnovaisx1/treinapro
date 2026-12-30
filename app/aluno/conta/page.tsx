@@ -43,7 +43,7 @@ export default async function AlunoContaPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Minha conta" back={{ href: '/aluno/mais', label: 'Mais' }} />
+      <PageHeader title="Minha conta" back={{ href: '/aluno/mais', label: 'Perfil' }} />
 
       <Card>
         <CardContent className="space-y-5 p-5 text-sm">
