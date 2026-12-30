@@ -36,7 +36,7 @@ export default async function AmigosPage() {
   const requests = relations.data.filter(f => f.status === 'recebido');
   const managed = relations.data.filter(f => f.status !== 'recebido');
   const friends = board.data.filter(f => !f.is_me)
-    .sort((a, b) => a.display_name.localeCompare(b.display_name, 'pt-BR'));
+    .sort((a, b) => b.points - a.points);
 
   return (
     <div className="space-y-5">
