@@ -127,9 +127,15 @@
   }
 }
 
-/* App da Tela de Início do iPhone (classe posta em app/layout.tsx). No iOS 26 e 27, o que
+/* App no iPhone, da Tela de Início ou nativo (classe posta em app/layout.tsx). No iOS 26 e 27, o que
    é position: fixed pode parar no meio da tela depois que o teclado fecha. Por isso a
    página fica do tamanho da tela, só .tp-scroll rola e as barras são absolute. */
+/* Sem isto, puxar além do fim estica a página inteira e a barra de baixo sobe junto.
+   O efeito elástico continua dentro de .tp-scroll. */
+html.tp-app,
+html.tp-app body {
+  overscroll-behavior: none;
+}
 html.tp-app body::before {
   content: '';
   position: absolute;

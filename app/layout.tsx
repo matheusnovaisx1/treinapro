@@ -53,11 +53,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var c=window.Capacitor,d=document.documentElement;if(!(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches||(c&&c.isNativePlatform&&c.isNativePlatform())))return;d.dataset.app='1';if(location.pathname==='/'){d.style.background='hsl(var(--background))';document.body.style.display='none';location.replace('/aluno/dashboard');}}catch(e){}})();`,
           }}
         />
-        {/* App da Tela de Início do iPhone: liga o layout de html.tp-app (globals.css) e libera
-            as medidas do relógio e da barra inferior. Navegador e app nativo não mudam. */}
+        {/* App no iPhone, da Tela de Início ou nativo: liga o layout de html.tp-app (globals.css).
+            Só o da Tela de Início libera as medidas do relógio e da barra inferior: no nativo o
+            iOS já desconta essas faixas (ios.contentInset em capacitor.config.ts), e liberar
+            contaria duas vezes. O navegador não muda. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){if(navigator.standalone!==true)return;var d=document.documentElement;d.classList.add('tp-app');d.style.setProperty('--tp-screen',Math.max(screen.width,screen.height)+'px');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
+            __html: `(function(){var c=window.Capacitor,d=document.documentElement;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform()==='ios'){d.classList.add('tp-app');return;}if(navigator.standalone!==true)return;d.classList.add('tp-app');d.style.setProperty('--tp-screen',Math.max(screen.width,screen.height)+'px');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
           }}
         />
         <NavProgress />
