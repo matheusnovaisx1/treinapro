@@ -45,7 +45,7 @@ export default async function NovosAlunosPage() {
             <EmptyState
               illustration={<DumbbellMascot />}
               title="Você está na busca"
-              description="Quando alguém pedir contato, o nome e o WhatsApp aparecem aqui."
+              description="Quando alguém pedir contato, você poderá responder por aqui."
             />
           )}
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Conversation } from './conversation';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,9 +14,9 @@ type Mine = Database['public']['Functions']['contact_requests_mine']['Returns'][
 
 function statusText(r: Mine) {
   if (r.status === 'aceito') return r.invite_token ? 'Aceitou você como aluno. Falta só confirmar.' : 'Aceitou você. Peça o link de convite na conversa.';
-  if (r.status === 'chamado') return 'Já viu seu pedido. Olhe seu WhatsApp.';
+  if (r.status === 'chamado') return 'O personal já respondeu. Abra a conversa.';
   if (r.status === 'recusado') return 'Não tem vaga agora. Que tal pedir a outro personal?';
-  return 'Pedido enviado. Aguarde a mensagem no WhatsApp.';
+  return 'Consulta enviada. Converse por aqui.';
 }
 
 export function MyRequests({ requests }: { requests: Mine[] }) {
@@ -45,6 +46,7 @@ export function MyRequests({ requests }: { requests: Mine[] }) {
                 <p className="truncate font-bold">{r.personal_name}</p>
                 <p className="text-sm text-muted-foreground">{statusText(r)}</p>
               </div>
+              {r.status !== 'recusado' && <Conversation id={r.id} name={r.personal_name} />}
               {r.invite_token && (
                 <Button variant="accent" className="h-11" asChild>
                   <Link href={`/convite/${r.invite_token}`}>Treinar junto</Link>
