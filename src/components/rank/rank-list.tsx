@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
-import { formatPoints, type RankRow } from '@/lib/rank';
+import { formatPoints, PRIZE_ENABLED, type RankRow } from '@/lib/rank';
 
 const PREVIEW = 10;
 const PAGE = 50;
@@ -83,7 +83,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
                   <span className="max-w-full truncate">{r.display_name}</span>
                   {r.is_me && <span className="shrink-0 text-xs font-semibold text-muted-foreground">você</span>}
                   {r.manual && <ManualTag />}
-                  {r.in_prize && (
+                  {PRIZE_ENABLED && r.in_prize && (
                     <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-gold-foreground">
                       🎁 Prêmio
                     </span>
