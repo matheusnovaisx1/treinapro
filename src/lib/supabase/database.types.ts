@@ -758,6 +758,7 @@ export type Database = {
       rank_group_update: { Args: { p_group: string; p_name: string; p_kind: GroupKind; p_goal: number }; Returns: undefined };
       rank_group_delete: { Args: { p_group: string }; Returns: undefined };
       rank_group_code: { Args: { p_group: string; p_renew?: boolean }; Returns: string | null };
+      rank_group_promote: { Args: { p_group: string; p_member: string }; Returns: undefined };
       rank_group_remove: { Args: { p_member: string }; Returns: undefined };
       rank_group_preview: {
         Args: { p_code: string };
