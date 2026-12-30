@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { starterOptions } from '@/lib/ready-made';
 import { TemplateBuilder } from '@/components/personal/template-builder';
 
 export default async function NovoTemplatePage() {
@@ -20,7 +21,7 @@ export default async function NovoTemplatePage() {
           Monte a rotina uma vez. Depois você atribui para vários alunos de uma vez.
         </p>
       </div>
-      <TemplateBuilder personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} />
+      <TemplateBuilder personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} readyMade={starterOptions(exercises ?? [])} />
     </div>
   );
 }
