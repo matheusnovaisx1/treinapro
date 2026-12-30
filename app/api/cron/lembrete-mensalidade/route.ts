@@ -12,7 +12,7 @@ const AT_ONCE = 50;
 
 // GET /api/cron/lembrete-mensalidade
 // Todo dia às 9h de Brasília: lembra o aluno 2 dias antes do vencimento, no dia e 3 dias
-// depois. Quem entra na lista está em fee_reminders (migration 032). Rodar de novo não
+// depois. Quem entra na lista está em fee_reminders (migration 037). Rodar de novo não
 // repete o aviso. Protegido pelo CRON_SECRET.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;

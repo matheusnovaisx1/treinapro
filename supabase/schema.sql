@@ -3287,8 +3287,8 @@ grant execute on function release_students(uuid) to service_role;
 
 
 -- =========================================================
--- 032 — Mensalidades com Pix
--- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 031. Só cria
+-- 037 — Mensalidades com Pix
+-- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 036. Só cria
 -- coisas novas: a versão anterior do site continua funcionando. Pode ser aplicada mais
 -- de uma vez.
 --

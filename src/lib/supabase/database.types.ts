@@ -317,7 +317,7 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
-      // Mensalidades (ver migration 032): só o servidor lê direto; o resto passa pelas RPCs fee_*
+      // Mensalidades (ver migration 037): só o servidor lê direto; o resto passa pelas RPCs fee_*
       fee_charges: {
         Row: FeeCharge & { student_id: string | null; personal_id: string };
         Insert: never;
@@ -610,7 +610,7 @@ export type Database = {
       link_notices_seen: { Args: Record<string, never>; Returns: undefined };
       release_students: { Args: { p_personal: string }; Returns: number };
       push_claim_once: { Args: { p_key: string }; Returns: boolean };
-      // Mensalidades com Pix (ver migration 032)
+      // Mensalidades com Pix (ver migration 037)
       fee_settings_mine: {
         Args: Record<string, never>;
         Returns: {
