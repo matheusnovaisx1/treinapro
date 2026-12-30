@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { HealthAutoSync } from '@/components/rank/health-sync';
+import { HealthAutoSync, HealthWelcome } from '@/components/rank/health-sync';
 import { UsagePing } from '@/components/usage-ping';
 import { AppScroll } from '@/components/app-scroll';
 import { AppNav } from '@/components/nav/app-nav';
@@ -19,22 +19,26 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
   if (!profile) redirect('/login');
   if (profile.role !== 'aluno') redirect('/personal/dashboard');
 
-  const [{ data: personal }, { count: unread }] = profile.personal_id
-    ? await Promise.all([
-        supabase.from('profiles').select('brand_color, brand_logo_url, full_name').eq('id', profile.personal_id).single(),
-        supabase
+  const [{ data: rank, error: rankError }, { data: personal }, { count: unread }] = await Promise.all([
+    supabase.from('rank_participants').select('health_consent_at').eq('profile_id', user.id).maybeSingle(),
+    profile.personal_id
+      ? supabase.from('profiles').select('brand_color, brand_logo_url, full_name').eq('id', profile.personal_id).single()
+      : { data: null },
+    profile.personal_id
+      ? supabase
           .from('messages')
           .select('id', { count: 'exact', head: true })
           .eq('receiver_id', user.id)
           .eq('sender_id', profile.personal_id)
-          .is('read_at', null),
-      ])
-    : [{ data: null }, { count: 0 }];
+          .is('read_at', null)
+      : { count: 0 },
+  ]);
 
   return (
     <WhoProvider who={profile.personal_id ? 'aluno' : 'solo'}>
       <div className="tp-shell flex min-h-screen bg-background" style={brandThemeVars(personal?.brand_color) as React.CSSProperties | undefined}>
-        <HealthAutoSync userId={user.id} />
+        <HealthAutoSync userId={user.id} joined={!!rank} consented={!!rank?.health_consent_at} />
+        {!rankError && <HealthWelcome userId={user.id} joined={!!rank} consented={!!rank?.health_consent_at} />}
         <UsagePing userId={user.id} />
         <AppNav avatar={profile.avatar_url} name={profile.full_name} brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} unread={unread ?? 0} />
         <AppScroll className="tp-scroll min-w-0 flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
