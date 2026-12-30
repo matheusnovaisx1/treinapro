@@ -348,7 +348,7 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['push_subscriptions']['Row']>;
         Relationships: [];
       };
-      // Treino com IA (ver migration 040): só o servidor grava
+      // Treino com IA (ver migration 043): só o servidor grava
       ai_access: {
         Row: { profile_id: string; until: string; created_at: string };
         Insert: { profile_id: string; until: string };
@@ -783,11 +783,16 @@ export type Database = {
       rank_group_update: { Args: { p_group: string; p_name: string; p_kind: GroupKind; p_goal: number }; Returns: undefined };
       rank_group_delete: { Args: { p_group: string }; Returns: undefined };
       rank_group_code: { Args: { p_group: string; p_renew?: boolean }; Returns: string | null };
+      rank_group_promote: { Args: { p_group: string; p_member: string }; Returns: undefined };
       rank_group_remove: { Args: { p_member: string }; Returns: undefined };
       rank_group_preview: {
         Args: { p_code: string };
         Returns: { id: string | null; name: string; kind: GroupKind; goal_days: number; owner_name: string }[];
       };
+      rank_group_candidates: { Args: { p_group: string }; Returns: { friendship: string; display_name: string; photo: string | null; pending: boolean }[] };
+      rank_group_invite_friend: { Args: { p_group: string; p_friendship: string }; Returns: undefined };
+      rank_group_inbox: { Args: Record<string, never>; Returns: { id: string; name: string; sender: string; goal_days: number }[] };
+      rank_group_respond: { Args: { p_invite: string; p_accept: boolean }; Returns: string | null };
       rank_group_join: { Args: { p_code: string }; Returns: string };
       rank_group_leave: { Args: { p_group: string }; Returns: undefined };
       rank_groups_mine: { Args: Record<string, never>; Returns: GroupSummary[] };
@@ -814,7 +819,7 @@ export type Database = {
         Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
       };
       rank_close_season: { Args: { p_season: string }; Returns: number };
-      // Treino com IA (ver migration 040): só service_role
+      // Treino com IA (ver migration 043): só service_role
       ai_start: { Args: { p_profile: string; p_kind: string; p_input: unknown; p_workout: string | null; p_daily_cap: number }; Returns: string };
       // Números de uso (ver migration 025)
       is_app_owner: { Args: Record<string, never>; Returns: boolean };

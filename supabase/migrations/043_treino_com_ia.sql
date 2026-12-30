@@ -1,5 +1,5 @@
 -- =========================================================
--- 040 — TREINO COM IA
+-- 043 — TREINO COM IA
 -- Para quem treina sem personal: a IA monta o treino e revisa a semana.
 -- ai_access diz até quando a pessoa tem o plano pago; ai_requests guarda cada pedido,
 -- com o resultado e o consumo. Quem grava nas duas é só o servidor.

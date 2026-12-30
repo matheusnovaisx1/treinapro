@@ -16,7 +16,7 @@ import {
 import { CreateGroupButton } from '@/components/groups/group-form';
 import { GroupList } from '@/components/groups/group-list';
 import { ManualEntryCard } from '@/components/rank/manual-entry';
-import { MedalGrid } from '@/components/rank/medal-grid';
+import { redirect } from 'next/navigation';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
 import { PersonalBoard } from '@/components/rank/personal-board';
 import { MyPersonalCard } from '@/components/rank/my-personal-card';
@@ -42,8 +42,9 @@ import { positionCard } from '@/lib/rank-card';
 import { cn, plural } from '@/lib/utils';
 import { AreaTabs } from '@/components/nav/area-tabs';
 
-export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string }> }) {
+export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string; aba?: string }> }) {
   const searchParams = await props.searchParams;
+  if (searchParams.aba === 'medalhas') redirect('/aluno/conta/medalhas');
   const supabase = createClient();
   const {
     data: { user },
@@ -368,15 +369,6 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
                 </Panel>
               )}
             </div>
-          ),
-          // Dia digitado não vale medalha, então o progresso não aparece para quem registrou à mão.
-          medalhas: (
-            <MedalGrid
-              earned={medals ?? []}
-              activeDays={isPast || mine?.manual ? null : (mine?.active_days ?? 0)}
-              name={me?.display_name ?? profile?.full_name?.split(' ')[0] ?? 'Eu'}
-              friendCode={friendCode}
-            />
           ),
           premio: prize?.length ? (
             <Panel title="Na disputa do prêmio" subtitle="Só quem se inscreveu para concorrer neste mês.">
