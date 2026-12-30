@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { PlanCard } from '@/components/plan-card';
-import { AI_PRICE, aiEnabled } from '@/lib/ai/config';
+import { AI_PRICE, aiVisible } from '@/lib/ai/config';
 import { offeredPlans, paidPlansOpen } from '@/lib/plan-offer';
 import { createClient } from '@/lib/supabase/server';
 
@@ -15,6 +15,7 @@ export default async function AlunoPlanosPage() {
   const { data: profile } = await supabase.from('profiles').select('personal_id').eq('id', user!.id).single();
   const solo = !profile?.personal_id;
   const paidOpen = paidPlansOpen();
+  const showAi = solo && (await aiVisible(supabase, user!.id));
 
   return (
     <div className="space-y-8">
@@ -22,7 +23,7 @@ export default async function AlunoPlanosPage() {
         <PageHeader
           title="Planos"
           back={{ href: '/aluno/mais', label: 'Mais' }}
-          text={<>{solo && aiEnabled() ? 'Treinar é grátis. Só o treino com IA é pago.' : 'Quem treina não paga pelo app.'}{!solo && ' As aulas você combina direto com seu personal.'}</>}
+          text={<>{showAi ? 'Treinar é grátis. Só o treino com IA é pago.' : 'Quem treina não paga pelo app.'}{!solo && ' As aulas você combina direto com seu personal.'}</>}
         />
         <PlanCard
           name="Para treinar"
@@ -34,7 +35,7 @@ export default async function AlunoPlanosPage() {
             'Rank do DF e grupos com amigos',
           ]}
         />
-        {solo && aiEnabled() && (
+        {showAi && (
           <PlanCard
             name="Treino com IA"
             price={AI_PRICE}

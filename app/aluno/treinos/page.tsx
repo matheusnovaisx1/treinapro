@@ -6,7 +6,7 @@ import { AreaTabs } from '@/components/nav/area-tabs';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DumbbellMascot } from '@/components/ui/mascot';
-import { aiEnabled } from '@/lib/ai/config';
+import { aiVisible } from '@/lib/ai/config';
 import { createClient } from '@/lib/supabase/server';
 import { cn, plural } from '@/lib/utils';
 import { splitWorkouts, upcomingDay } from '@/lib/workouts';
@@ -43,6 +43,8 @@ export default async function TreinosPage() {
     : { data: null };
   const next = routine && upcomingDay((routine.days as any[]) ?? [], lastLog?.day_key);
 
+  const showReview = solo && !!routine && (await aiVisible(supabase, user!.id));
+
   return (
     <div className="space-y-6">
       <AreaTabs />
@@ -57,7 +59,7 @@ export default async function TreinosPage() {
         </WorkoutHero>
       )}
 
-      {solo && routine && aiEnabled() && (
+      {showReview && (
         <LinkCard
           href="/aluno/rotina/ia/revisao"
           icon={<Sparkles className="h-5 w-5" />}

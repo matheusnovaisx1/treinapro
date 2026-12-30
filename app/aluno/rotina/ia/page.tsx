@@ -9,7 +9,7 @@ import { ExerciseHowTo } from '@/components/exercise-how-to';
 import { PageHeader } from '@/components/nav/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { aiEnabled } from '@/lib/ai/config';
+import { aiVisible } from '@/lib/ai/config';
 import { estimateMinutes, type AiPlan, type Answers } from '@/lib/ai/plan';
 import { createClient } from '@/lib/supabase/server';
 import { formatScheme } from '@/lib/workout-format';
@@ -19,11 +19,11 @@ export const metadata: Metadata = { title: 'Treino com IA | TreinaPro' };
 // Treino montado pela IA, para quem treina sem personal. O primeiro é grátis.
 export default async function TreinoComIaPage(props: { searchParams: Promise<{ refazer?: string }> }) {
   const { refazer } = await props.searchParams;
-  if (!aiEnabled()) redirect('/aluno/rotina');
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!(await aiVisible(supabase, user!.id))) redirect('/aluno/rotina');
 
   const [{ data: profile }, { data: access }, { data: requests }] = await Promise.all([
     supabase.from('profiles').select('personal_id').eq('id', user!.id).single(),

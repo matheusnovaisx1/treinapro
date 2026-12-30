@@ -9,7 +9,7 @@ import { AiReviewButton } from '@/components/aluno/ai-review-button';
 import { PageHeader } from '@/components/nav/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { aiEnabled } from '@/lib/ai/config';
+import { aiVisible } from '@/lib/ai/config';
 import { formatKg, REVIEW_MIN_LOGS, REVIEW_WINDOW_DAYS, type AiReview, type ReviewChange } from '@/lib/ai/plan';
 import { createClient } from '@/lib/supabase/server';
 import { formatDate, plural } from '@/lib/utils';
@@ -21,11 +21,11 @@ const WEEK = 7 * 86_400_000;
 
 // A IA olha o que a pessoa anotou e sugere ajustes no treino atual. Só no plano pago.
 export default async function RevisaoPage() {
-  if (!aiEnabled()) redirect('/aluno/treinos');
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!(await aiVisible(supabase, user!.id))) redirect('/aluno/treinos');
 
   const [{ data: profile }, { data: access }, { data: workout }] = await Promise.all([
     supabase.from('profiles').select('personal_id').eq('id', user!.id).single(),

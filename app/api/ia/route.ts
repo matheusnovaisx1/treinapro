@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { AI_DAILY_CAP, aiEnabled } from '@/lib/ai/config';
+import { AI_DAILY_CAP, aiVisible } from '@/lib/ai/config';
 import { askClaude } from '@/lib/ai/client';
 import {
   answersSchema, applyReview, buildPlan, buildReview, catalogFor, planPrompt, planSchema, PLAN_SYSTEM,
@@ -23,12 +23,12 @@ const KNOWN: Record<string, number> = { FORBIDDEN: 403, PAID_ONLY: 402, LIMIT_RE
 // Vai para a IA só o que está em planPrompt e reviewPrompt: sem nome, e-mail, comentário ou texto livre.
 export async function POST(request: Request) {
   if (isCrossOrigin(request)) return fail('CROSS_ORIGIN', 403);
-  if (!aiEnabled()) return fail('NOT_CONFIGURED', 503);
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return fail('UNAUTHENTICATED', 401);
+  if (!(await aiVisible(supabase, user.id))) return fail('NOT_CONFIGURED', 503);
   const body = await request.json().catch(() => ({}));
   const admin = createAdminClient();
 
