@@ -24,7 +24,8 @@ export type ExperienceLevel = 'iniciante' | 'intermediario' | 'avancado';
 export type CycleStatus = 'draft' | 'active' | 'completed' | 'paused';
 export type MesocycleFocus = 'adaptacao' | 'hipertrofia' | 'forca' | 'deload';
 // Rank regional (ver migration 016)
-export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea';
+export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea' | 'indicacao';
+export type CheerKind = 'fogo' | 'forca' | 'palmas' | 'foguete';
 export type FriendStatus = 'eu' | 'nenhum' | 'enviado' | 'recebido' | 'amigos';
 export type MicrocycleStatus = 'upcoming' | 'current' | 'done' | 'skipped';
 
@@ -416,6 +417,8 @@ export type Database = {
           friend_alerts: boolean;
           alert_pushed_at: string | null;
           show_photo: boolean;
+          cheer_alerts: boolean;
+          cheer_pushed_at: string | null;
         };
         Insert: never;
         Update: never;
@@ -613,6 +616,9 @@ export type Database = {
       rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
       rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
       rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
+      referral_claim: { Args: { p_code: string }; Returns: boolean };
+      referral_mine: { Args: Record<string, never>; Returns: { waiting: number; trained: number }[] };
+      referral_settle: { Args: { p_inviter?: string }; Returns: { inviter_id: string; friends: number; new_medal: boolean }[] };
       rank_friends: { Args: Record<string, never>; Returns: { id: string; display_name: string; status: FriendStatus }[] };
       rank_friends_rows: {
         Args: { p_season: string };
@@ -650,6 +656,30 @@ export type Database = {
       rank_alerts_seen: { Args: Record<string, never>; Returns: undefined };
       rank_set_friend_alerts: { Args: { p_on: boolean }; Returns: undefined };
       rank_claim_alert_pushes: { Args: { p_actor: string }; Returns: { recipient_id: string; actor_name: string }[] };
+      // Torcida entre amigos (ver migration 046)
+      rank_friends_recent: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          display_name: string;
+          photo: string | null;
+          profile_code: string;
+          day: string;
+          minutes: number;
+          my_kind: CheerKind | null;
+        }[];
+      };
+      rank_cheer: { Args: { p_friendship: string; p_day: string; p_kind: CheerKind | null }; Returns: string | null };
+      rank_cheers_mine: {
+        Args: Record<string, never>;
+        Returns: { id: string; display_name: string; photo: string | null; day: string; kind: CheerKind; seen: boolean }[];
+      };
+      rank_cheers_seen: { Args: { p_ids: string[] }; Returns: undefined };
+      rank_set_cheer_alerts: { Args: { p_on: boolean }; Returns: undefined };
+      rank_claim_cheer_push: {
+        Args: { p_actor: string; p_cheer: string };
+        Returns: { recipient_id: string; actor_name: string; day: string }[];
+      };
       // Lembretes no celular (ver migration 026)
       push_set_reminders: { Args: { p_on: boolean }; Returns: undefined };
       push_reminder_targets: { Args: Record<string, never>; Returns: { profile_id: string; days: string[] }[] };

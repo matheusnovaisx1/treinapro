@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, ClipboardList, Dumbbell, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
-import { createOwnProfile, firstScreen } from '@/lib/create-profile';
+import { createOwnProfile, firstScreen, inviterCode } from '@/lib/create-profile';
 import type { UserRole } from '@/lib/supabase/database.types';
 import { signupPersonalSchema, type SignupPersonalInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
@@ -73,7 +73,7 @@ function SignupForm() {
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
-      options: { data: { full_name: values.fullName, role } },
+      options: { data: { full_name: values.fullName, role, indicacao: inviterCode(document.cookie) } },
     });
 
     if (error || !data.user) {

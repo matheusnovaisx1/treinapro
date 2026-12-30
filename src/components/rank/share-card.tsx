@@ -36,7 +36,7 @@ function CardPreview({ card, path }: { card: RankCard; path: string }) {
       .then((blob) => {
         if (closed) return;
         url = URL.createObjectURL(blob);
-        setImage({ file: new File([blob], 'rank-treinapro.png', { type: 'image/png' }), url });
+        setImage({ file: new File([blob], 'card-treinapro.png', { type: 'image/png' }), url });
       })
       .catch(() => !closed && setFailed(true));
     return () => {

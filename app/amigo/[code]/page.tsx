@@ -5,7 +5,7 @@ import { RememberFriendCode } from '@/components/rank/remember-friend-code';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
-import { isFriendCode } from '@/lib/rank';
+import { isFriendCode, REFERRAL_DAYS } from '@/lib/rank';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
@@ -44,6 +44,9 @@ export default async function FriendLinkPage(props: { params: Promise<{ code: st
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             Depois de entrar, abra a aba Rank. O convite fica guardado neste aparelho por 30 dias.
+          </p>
+          <p className="text-center text-xs text-muted-foreground">
+            Conta nova? Quem convidou você ganha uma medalha quando você treinar em {REFERRAL_DAYS} dias.
           </p>
         </CardContent>
       </Card>
