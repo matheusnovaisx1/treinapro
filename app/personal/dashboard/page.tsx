@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ClipboardList, Medal } from 'lucide-react';
+import { ClipboardList, Crown, Medal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
@@ -7,7 +7,7 @@ import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { TodayList } from '@/components/personal/today-list';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { LinkNoticeCard } from '@/components/link-notice-card';
-import { LinkCard } from '@/components/link-card';
+import { LinkList } from '@/components/link-list';
 import { plural } from '@/lib/utils';
 import { todayItems, trainedLately, type TodayStudent } from '@/lib/today';
 import { weeklyStats } from '@/lib/weekly-stats';
@@ -147,53 +147,57 @@ export default async function PersonalDashboardPage() {
         <>
           <TodayList items={today} userId={user!.id} />
 
-          <div className="grid gap-4 lg:grid-cols-5">
-            <section className="relative isolate overflow-hidden rounded-3xl bg-accent p-6 text-accent-foreground lg:col-span-2">
-              <h2 className="text-sm font-bold">Treinos feitos esta semana</h2>
-              <p className="mt-6 font-display text-[6rem] font-black leading-[0.85] tracking-tight tabular-nums">{thisWeek.trainings}</p>
-              <p className="mt-4 text-sm font-semibold">
-                {lastWeek.trainings > 0
-                  ? `Na semana passada inteira foram ${lastWeek.trainings}.`
-                  : `De ${plural(base.length, 'aluno')}.`}
-                {thisWeek.avgPse !== null && ` Esforço médio de ${thisWeek.avgPse.toLocaleString('pt-BR')} em 10.`}
+          <section className="rounded-3xl border bg-card p-5">
+            <div className="flex items-center gap-4">
+              <p className="shrink-0 font-display text-5xl font-black leading-none tracking-tight text-accent tabular-nums">
+                {thisWeek.trainings}
               </p>
-            </section>
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-bold leading-tight">
+                  {thisWeek.trainings === 1 ? 'Treino feito esta semana' : 'Treinos feitos esta semana'}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {lastWeek.trainings > 0 ? `Na semana passada foram ${lastWeek.trainings}.` : `De ${plural(base.length, 'aluno')}.`}
+                  {thisWeek.avgPse !== null && ` Esforço médio: ${thisWeek.avgPse.toLocaleString('pt-BR')} de 10.`}
+                </p>
+              </div>
+            </div>
+            <OverviewPerformanceChart data={weeks} />
+          </section>
 
-            <section className="rounded-3xl border bg-card p-5 lg:col-span-3">
-              <h2 className="font-display text-lg font-bold">Treinos por semana</h2>
-              <OverviewPerformanceChart data={weeks} />
-            </section>
-          </div>
-
-          <LinkCard
-            href="/personal/rank"
-            icon={<Medal className="h-5 w-5" />}
-            title="Rank dos personais"
-            text="Seus alunos treinam e a sua turma sobe."
-            tone="gold"
+          <LinkList
+            label="Atalhos"
+            items={[
+              ...(pendingAnamneses
+                ? [
+                    {
+                      href: '/personal/anamneses',
+                      icon: <ClipboardList className="h-6 w-6" />,
+                      title: 'Anamneses sem resposta',
+                      text: plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam'),
+                    },
+                  ]
+                : []),
+              {
+                href: '/personal/rank',
+                icon: <Medal className="h-6 w-6" />,
+                title: 'Rank dos personais',
+                text: 'Veja como está a sua turma',
+              },
+              ...(tier.studentLimit !== null
+                ? [
+                    {
+                      href: '/personal/configuracoes/plano',
+                      icon: <Crown className="h-6 w-6" />,
+                      title: `Plano ${tier.name}`,
+                      text: `${base.length} de ${plural(tier.studentLimit, 'aluno')}`,
+                    },
+                  ]
+                : []),
+            ]}
           />
 
-          {!!pendingAnamneses && (
-            <LinkCard
-              href="/personal/anamneses"
-              icon={<ClipboardList className="h-5 w-5" />}
-              title="Anamneses sem resposta"
-              text={`${plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam')}`}
-            />
-          )}
-
           <EnableNotifications audience="personal" />
-
-          {tier.studentLimit !== null && (
-            <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-sm text-muted-foreground">
-              <span>
-                Plano {tier.name}: {base.length} de {plural(tier.studentLimit, 'aluno')}
-              </span>
-              <Link href="/personal/configuracoes/plano" className="font-bold text-accent hover:underline">
-                Ver planos
-              </Link>
-            </p>
-          )}
         </>
       )}
     </div>
