@@ -2,24 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Settings2, UserPlus } from 'lucide-react';
+import { LogOut, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { GroupForm } from '@/components/groups/group-form';
-import { shareLink } from '@/components/rank/share-link';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { groupError, type GroupMember, type GroupSummary } from '@/lib/groups';
 import { createClient } from '@/lib/supabase/client';
-import { plural } from '@/lib/utils';
-
-export function InviteToGroupButton({ group, code }: { group: GroupSummary; code: string }) {
-  const text = `Entra no meu grupo ${group.name} no TreinaPro! A meta é ${plural(group.goal_days, 'treino')} por semana para cada um. 💪`;
-  return (
-    <Button size="lg" variant="accent" className="w-full" onClick={() => shareLink(text, `/grupo/${code}`)}>
-      <UserPlus /> Chamar para o grupo
-    </Button>
-  );
-}
 
 type Confirm = { title: string; text: string; action: string; run: () => Promise<void> };
 
@@ -85,9 +74,20 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-11 w-full">
-          <Settings2 /> {group.is_owner ? 'Cuidar do grupo' : 'Sair do grupo'}
-        </Button>
+        {group.is_owner ? (
+          <button
+            type="button"
+            aria-label={`Editar grupo ${group.name}`}
+            className="tp-tap inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="min-w-0 break-words">{group.name}</span>
+            <Pencil aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
+        ) : (
+          <Button variant="ghost" className="h-11 w-full">
+            <LogOut /> Sair do grupo
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         {confirm ? (
