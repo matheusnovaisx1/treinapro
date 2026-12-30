@@ -19,7 +19,7 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 import { InviteExistingAccount } from '@/components/invite-existing-account';
 import type { InviteViewer } from '@/lib/invite-viewer';
 
-type InviteState = 'loading' | 'valid' | 'invalid';
+type InviteState = 'loading' | 'valid' | 'invalid' | 'full';
 
 export default function ConviteTokenPage() {
   const params = useParams<{ token: string }>();
@@ -49,6 +49,10 @@ export default function ConviteTokenPage() {
       }
 
       setPersonalName(body.personalName ?? null);
+      if (body.full && body.viewer !== 'ja-aluno') {
+        setState('full');
+        return;
+      }
       setViewer(body.viewer);
       if (body.email) setValue('email', body.email);
       setState('valid');
@@ -122,6 +126,26 @@ export default function ConviteTokenPage() {
     );
   }
 
+  if (state === 'full') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-sm">
+          <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+            <DumbbellMascot size={80} />
+            <CardTitle>As vagas acabaram por enquanto</CardTitle>
+            <CardDescription>
+              {personalName ?? 'Seu personal'} já usa todas as vagas do plano. Avise e abra este link de novo quando houver
+              vaga. O convite continua valendo.
+            </CardDescription>
+            <Button variant="outline" className="mt-2 w-full" asChild>
+              <Link href="/cadastro?tipo=aluno">Treinar sem personal por enquanto</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
   if (viewer !== 'visitante') {
     return <InviteExistingAccount token={params.token} viewer={viewer} personalName={personalName} />;
   }
@@ -138,12 +162,12 @@ export default function ConviteTokenPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="fullName">Nome completo</Label>
-              <Input id="fullName" placeholder="Seu nome" {...register('fullName')} />
+              <Input id="fullName" autoComplete="name" placeholder="Seu nome" {...register('fullName')} />
               {errors.fullName && <p className="text-xs text-destructive">{errors.fullName.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" placeholder="voce@exemplo.com" {...register('email')} />
+              <Input id="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" {...register('email')} />
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
@@ -152,12 +176,12 @@ export default function ConviteTokenPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" placeholder="••••••••" {...register('password')} />
+              <Input id="password" type="password" autoComplete="new-password" placeholder="Mínimo de 6 caracteres" {...register('password')} />
               {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Confirmar senha</Label>
-              <Input id="confirmPassword" type="password" placeholder="••••••••" {...register('confirmPassword')} />
+              <Input id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" {...register('confirmPassword')} />
               {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
             </div>
             <Button type="submit" variant="accent" className="w-full" disabled={loading}>

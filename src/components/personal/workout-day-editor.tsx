@@ -88,7 +88,7 @@ export function WorkoutDayEditor({
 
   function handleSubstituteSelect(ex: ExerciseRow) {
     if (!substitutingUid) return;
-    updateExercise(substitutingUid, { exercise_id: ex.id, name: ex.name, category: ex.category });
+    updateExercise(substitutingUid, { exercise_id: ex.id, name: ex.name, category: ex.category, file_name: undefined });
     setSubstitutingUid(null);
   }
 
@@ -99,11 +99,12 @@ export function WorkoutDayEditor({
       <CardHeader className="flex-row items-center gap-3 space-y-0">
         <Input
           className="max-w-xs font-medium"
+          aria-label="Nome do dia de treino"
           value={day.label}
           onChange={(e) => onChange({ ...day, label: e.target.value })}
           placeholder="Ex: Treino A - Peito/Tríceps"
         />
-        <Button size="icon" variant="ghost" className="ml-auto" onClick={onRemoveDay}>
+        <Button size="icon" variant="ghost" className="ml-auto" onClick={onRemoveDay} aria-label={`Apagar ${day.label || 'dia'}`}>
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </CardHeader>

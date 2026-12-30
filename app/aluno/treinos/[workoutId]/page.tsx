@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { WorkoutRunner } from '@/components/aluno/workout-runner';
+import { trainedDays } from '@/lib/streak';
 
 export default async function TreinoExecucaoPage(props: {
   params: Promise<{ workoutId: string }>;
@@ -53,6 +54,14 @@ export default async function TreinoExecucaoPage(props: {
     }
   }
 
+  // Para mostrar a sequência atualizada quando o treino terminar.
+  const [{ data: measured }, { data: manual }, { data: rankMe }, { data: manualOpen }] = await Promise.all([
+    supabase.from('rank_activities').select('started_at, ended_at').eq('profile_id', user!.id).order('started_at', { ascending: false }).limit(1000),
+    supabase.from('rank_manual_activities').select('day, minutes').eq('profile_id', user!.id).order('day', { ascending: false }).limit(1000),
+    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+    supabase.rpc('rank_manual_open'),
+  ]);
+
   return (
     <WorkoutRunner
       workoutId={workout.id}
@@ -62,6 +71,8 @@ export default async function TreinoExecucaoPage(props: {
       exercises={exercises}
       lastLoads={lastLoads}
       bestLoads={bestLoads}
+      activeDays={trainedDays(recentLogs, measured, manual)}
+      canLogInRank={!!rankMe && !!manualOpen}
     />
   );
 }

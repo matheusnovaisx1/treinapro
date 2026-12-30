@@ -1,0 +1,68 @@
+import type { createAdminClient } from '@/lib/supabase/server';
+import { getWebPush, type PushPayload } from '@/lib/push';
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+const firstName = (name: string | null | undefined, fallback: string) => name?.trim().split(/\s+/)[0] || fallback;
+
+export function newStudentNotice(name: string | null | undefined): PushPayload {
+  return {
+    title: `${firstName(name, 'Um aluno')} agora treina com você`,
+    body: 'Monte o primeiro treino para começar.',
+    url: '/personal/dashboard',
+  };
+}
+
+// O texto da mensagem fica de fora: o aviso aparece com a tela bloqueada.
+export function messageNotice(name: string | null | undefined, url: string): PushPayload {
+  return { title: `Mensagem de ${firstName(name, 'alguém')}`, body: 'Toque para ler e responder.', url };
+}
+
+export function newWorkoutNotice(personalName: string | null | undefined): PushPayload {
+  return { title: 'Seu treino novo chegou!', body: `${firstName(personalName, 'Seu personal')} montou um treino para você.`, url: '/aluno/dashboard' };
+}
+
+export function workoutDoneNotice(studentName: string | null | undefined, studentId: string): PushPayload {
+  return {
+    title: `${firstName(studentName, 'Seu aluno')} concluiu um treino`,
+    body: 'Veja como foi e mande um incentivo.',
+    url: `/personal/alunos/${studentId}`,
+  };
+}
+
+/**
+ * Avisa uma pessoa em todos os aparelhos dela, uma única vez por chave. Nunca lança
+ * erro: roda depois da resposta e não pode atrapalhar o que já foi salvo.
+ */
+export async function notifyOnce(admin: Admin, userId: string, key: string, payload: PushPayload): Promise<number> {
+  try {
+    if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
+    const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId);
+    if (!subs?.length) return 0;
+
+    const { data: claimed, error } = await admin.rpc('push_claim_once', { p_key: key });
+    if (error) throw new Error(error.message);
+    if (!claimed) return 0;
+
+    const webpush = getWebPush();
+    const stale: string[] = [];
+    let sent = 0;
+    await Promise.all(
+      subs.map(async (s) => {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload));
+          sent++;
+        } catch (err) {
+          const status = (err as { statusCode?: number }).statusCode;
+          if (status === 404 || status === 410) stale.push(s.endpoint);
+          else console.error('Falha ao enviar aviso:', status ?? err);
+        }
+      })
+    );
+    if (stale.length) await admin.from('push_subscriptions').delete().in('endpoint', stale);
+    return sent;
+  } catch (err) {
+    console.error('Falha ao avisar no celular:', err);
+    return 0;
+  }
+}

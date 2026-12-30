@@ -1,8 +1,11 @@
 import { cookies } from 'next/headers';
+import { Share2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { HealthConnect } from '@/components/rank/health-sync';
+import { DuelCard } from '@/components/rank/duel-card';
+import { OvertakenCard } from '@/components/rank/overtaken-card';
 import { RegionHeatMap } from '@/components/rank/heat-map';
 import {
   ChallengeFriendsButton,
@@ -11,21 +14,29 @@ import {
   ManageFriendsDialog,
   NoFriendsYet,
 } from '@/components/rank/friends';
+import { CreateGroupButton } from '@/components/groups/group-form';
+import { GroupList } from '@/components/groups/group-list';
+import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
+import { PersonalBoard } from '@/components/rank/personal-board';
+import { MyPersonalCard } from '@/components/rank/my-personal-card';
 import { RankList } from '@/components/rank/rank-list';
+import { ShareCardDialog } from '@/components/rank/share-card';
 import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
 import {
   daysLeftInSeason,
   formatPoints,
   FRIEND_COOKIE,
   isFriendCode,
+  lastDays,
   RANK_RULES,
   rankMessage,
   season,
   seasonLabel,
   type RegionRow,
 } from '@/lib/rank';
+import { positionCard } from '@/lib/rank-card';
 import { cn } from '@/lib/utils';
 
 export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string }> }) {
@@ -38,21 +49,32 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const isPast = searchParams.mes === 'anterior';
   const current = season(isPast ? -1 : 0);
 
+  const days = lastDays();
+
   const inviteCode = [searchParams.amigo, (await cookies()).get(FRIEND_COOKIE)?.value].find(isFriendCode);
 
-  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }] =
+  const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
-      supabase.from('rank_participants').select('region_id, display_name, health_consent_at').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts').eq('profile_id', user!.id).maybeSingle(),
       supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
-      supabase.rpc('rank_board', { p_season: current }),
+      supabase.rpc('rank_board_rows', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
-      supabase.rpc('rank_board', { p_season: current, p_prize_only: true }),
+      supabase.rpc('rank_board_rows', { p_season: current, p_prize_only: true }),
       // Mostra quem está inscrito hoje, então só vale para o mês atual.
       isPast ? { data: null } : supabase.rpc('rank_warm_regions'),
       supabase.rpc('rank_friends'),
       inviteCode ? supabase.rpc('rank_friend_preview', { p_code: inviteCode }) : { data: null },
+      supabase.rpc('rank_manual_open'),
+      supabase
+        .from('rank_manual_activities')
+        .select('id, kind, day, minutes')
+        .gte('day', days[days.length - 1].value)
+        .order('day', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabase.rpc('rank_personal_board', { p_season: current }),
+      supabase.rpc('rank_personal_mine', { p_season: current }),
     ]);
 
   if (error || !regions?.length) {
@@ -65,13 +87,19 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     );
   }
 
-  const [{ data: local }, { data: friendBoard }, { data: friendCode }] = me
+  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }, { data: groups }] = me
     ? await Promise.all([
-        supabase.rpc('rank_board', { p_season: current, p_region_id: me.region_id }),
-        supabase.rpc('rank_friends_board', { p_season: current }),
+        supabase.rpc('rank_board_rows', { p_season: current, p_region_id: me.region_id }),
+        supabase.rpc('rank_friends_rows', { p_season: current }),
         supabase.rpc('rank_friend_code', {}),
+        // O duelo é da semana, então só aparece junto do mês atual.
+        isPast ? { data: null } : supabase.rpc('rank_duel_board', {}),
+        isPast ? { data: null } : supabase.rpc('rank_duel_board', { p_last: true }),
+        supabase.rpc('rank_duel_me'),
+        supabase.rpc('rank_alerts'),
+        supabase.rpc('rank_groups_mine'),
       ])
-    : [{ data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
 
   const regionRows = (board ?? []) as RegionRow[];
   const ranked = regionRows.filter((r) => r.score !== null);
@@ -93,10 +121,12 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-3xl font-extrabold">Rank do DF</h1>
-        <RulesDialog />
+        <RulesDialog manualOpen={!!manualOpen} />
       </div>
 
       {me && invite && <FriendInviteCard code={inviteCode!} name={invite.display_name} received={invite.status === 'recebido'} />}
+
+      {!isPast && <OvertakenCard alerts={alerts ?? []} />}
 
       {me ? (
         <section className="rounded-lg bg-accent p-5 text-accent-foreground" aria-label="Seu placar">
@@ -130,6 +160,27 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
           )}
 
           {message && <p className="mt-3 font-bold">{message}</p>}
+
+          {mine && (
+            <ShareCardDialog
+              code={friendCode}
+              card={positionCard({
+                name: me.display_name,
+                region: myRegion?.name ?? 'DF',
+                season: current,
+                mine,
+                regionPlace: mineLocal && myRegionRow ? mineLocal.place : null,
+                medals: medals ?? [],
+              })}
+            >
+              <button
+                type="button"
+                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-foreground font-bold text-accent"
+              >
+                <Share2 className="h-5 w-5" aria-hidden /> Compartilhar nos Stories
+              </button>
+            </ShareCardDialog>
+          )}
         </section>
       ) : (
         <section className="rounded-lg bg-accent p-5 text-accent-foreground">
@@ -153,6 +204,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
           </div>
         </section>
       )}
+
+      {me && !isPast && manualOpen && <ManualEntryCard days={days} entries={manualEntries ?? []} />}
 
       {me && !isPast && (
         <Card>
@@ -187,40 +240,65 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             </Panel>
           ),
           amigos: (
-            <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
-              {me && friendCode ? (
-                <>
-                  <FriendRequests requests={requests} />
-                  {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
-                  <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
-                  <ManageFriendsDialog friends={friends} />
-                </>
-              ) : (
-                <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+            <div className="space-y-4">
+              <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
+                {me && friendCode ? (
+                  <>
+                    <FriendRequests requests={requests} />
+                    {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
+                    <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
+                    <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
+                  </>
+                ) : (
+                  <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
+                )}
+              </Panel>
+              {me && (
+                <Panel title="Seus grupos" subtitle="Academia, trabalho ou família, com uma meta por semana.">
+                  {!!groups?.length && <GroupList groups={groups} />}
+                  <CreateGroupButton variant="secondary" />
+                </Panel>
               )}
-            </Panel>
+            </div>
           ),
           regiao: myRegion ? (
-            <Panel
-              title={myRegion.name}
-              subtitle={
-                myRegionRow
-                  ? `${myRegionRow.place}º lugar entre as regiões · nota ${formatPoints(Math.round(Number(myRegionRow.score)))} · ${myRegionRow.participants} pessoas`
-                  : `A lista completa abre quando ${RANK_RULES.minRegionParticipants} pessoas pontuarem.`
-              }
-            >
-              <RankList
-                key={current}
-                rows={local ?? []}
-                source={{ p_season: current, p_region_id: me!.region_id }}
-                emptyText="Você ainda não pontuou neste mês."
+            <div className="space-y-4">
+              <DuelCard
+                duels={duels ?? []}
+                last={lastDuels ?? []}
+                me={duelMe?.[0]}
+                names={new Map(regions.map((r) => [r.id, r.name]))}
+                regionName={myRegion.name}
               />
-              <InviteButton regionName={myRegion.name} />
-            </Panel>
+              <Panel
+                title={myRegion.name}
+                subtitle={
+                  myRegionRow
+                    ? `${myRegionRow.place}º lugar entre as regiões · nota ${formatPoints(Math.round(Number(myRegionRow.score)))} · ${myRegionRow.participants} pessoas`
+                    : `A lista completa abre quando ${RANK_RULES.minRegionParticipants} pessoas pontuarem.`
+                }
+              >
+                <RankList
+                  key={current}
+                  rows={local ?? []}
+                  source={{ p_season: current, p_region_id: me!.region_id }}
+                  emptyText="Você ainda não pontuou neste mês."
+                />
+                {!duels?.length && <InviteButton regionName={myRegion.name} />}
+              </Panel>
+            </div>
           ) : (
             <Panel title="Rank da sua região">
               <RankList rows={[]} emptyText="Entre no rank e escolha sua região para ver quem está na frente nela." />
             </Panel>
+          ),
+          personais: (
+            <div className="space-y-4">
+              {!isPast && myPersonal?.[0] && <MyPersonalCard key={String(!!me)} joined={!!me} mine={myPersonal[0]} />}
+              <Panel title="Rank dos personais" subtitle="A média de pontos dos alunos de cada personal.">
+                <PersonalBoard rows={personals ?? []} mineLabel="seu personal" isPast={isPast} />
+              </Panel>
+            </div>
           ),
           mapa: (
             <div className="space-y-4">
@@ -287,7 +365,15 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
               )}
             </div>
           ),
-          medalhas: <MedalGrid earned={medals ?? []} activeDays={isPast ? null : (mine?.active_days ?? 0)} />,
+          // Dia digitado não vale medalha, então o progresso não aparece para quem registrou à mão.
+          medalhas: (
+            <MedalGrid
+              earned={medals ?? []}
+              activeDays={isPast || mine?.manual ? null : (mine?.active_days ?? 0)}
+              name={me?.display_name ?? profile?.full_name?.split(' ')[0] ?? 'Eu'}
+              friendCode={friendCode}
+            />
+          ),
           premio: prize?.length ? (
             <Panel title="Na disputa do prêmio" subtitle="Só quem se inscreveu para concorrer neste mês.">
               <RankList key={current} rows={prize} source={{ p_season: current, p_prize_only: true }} emptyText="" />

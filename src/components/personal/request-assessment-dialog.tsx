@@ -4,18 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ImagePlus, Loader2 } from 'lucide-react';
+import { ASSESSMENT_TYPES } from '@/lib/assessments';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-
-const TYPES = [
-  { value: 'morfologica', label: 'Morfológica (dobras/medidas)' },
-  { value: 'postural', label: 'Postural' },
-  { value: 'neuromotora', label: 'Neuromotora' },
-  { value: 'fotos', label: 'Fotos de progresso' },
-];
 
 export function RequestAssessmentDialog({ studentId }: { studentId: string }) {
   const router = useRouter();
@@ -68,7 +62,7 @@ export function RequestAssessmentDialog({ studentId }: { studentId: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {TYPES.map((t) => (
+              {ASSESSMENT_TYPES.map((t) => (
                 <SelectItem key={t.value} value={t.value}>
                   {t.label}
                 </SelectItem>

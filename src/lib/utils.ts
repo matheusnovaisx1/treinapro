@@ -5,10 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Data em dd/mm/aaaa. Horários viram o dia de Brasília, igual no servidor e no
+ * celular; datas sem hora ("2026-12-29") são mostradas como estão.
+ */
 export function formatDate(date: string | Date) {
-  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(
-    new Date(date)
-  );
+  const day = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dayInBrasilia(date);
+  return day.split('-').reverse().join('/');
 }
 
 export function formatCurrencyBRL(value: number) {
@@ -37,42 +40,6 @@ export function getYoutubeId(url?: string | null) {
 export function youtubeThumbnail(url?: string | null) {
   const id = getYoutubeId(url);
   return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
-}
-
-/**
- * Calcula a sequência (streak) de dias consecutivos com pelo menos um treino
- * concluído, terminando hoje ou ontem (permite 1 dia de folga sem quebrar a
- * sequência). Recebe uma lista de timestamps `completed_at` (mais recente
- * primeiro ou em qualquer ordem).
- */
-export function calculateStreak(completedAtList: string[]): number {
-  if (!completedAtList.length) return 0;
-
-  const uniqueDays = Array.from(
-    new Set(completedAtList.map((ts) => dayInBrasilia(ts)))
-  ).sort((a, b) => (a < b ? 1 : -1)); // desc
-
-  const today = new Date();
-  const toDateStr = (d: Date) => dayInBrasilia(d);
-
-  let cursor = new Date(today);
-  let streak = 0;
-
-  // Se não treinou hoje, permite começar a contagem a partir de ontem.
-  if (uniqueDays[0] !== toDateStr(today)) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  for (const day of uniqueDays) {
-    if (day === toDateStr(cursor)) {
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    } else if (day < toDateStr(cursor)) {
-      break;
-    }
-  }
-
-  return streak;
 }
 
 /** Dias corridos desde a data informada (para alertas de inatividade). */

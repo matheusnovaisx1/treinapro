@@ -1,11 +1,12 @@
 // Guarda o treino em andamento no aparelho. Sem isso, trocar de aba, bloquear a
-// tela ou recarregar apagava o cronômetro, os exercícios marcados e as cargas.
+// tela ou recarregar apagava o cronômetro, as séries marcadas e as cargas.
 
 export type SavedLoad = { weight?: string; reps?: string };
 
 export type WorkoutSession = {
   startAt: number;
-  done: string[];
+  /** Quantas séries de cada exercício já foram feitas. */
+  sets: Record<string, number>;
   loads: Record<string, SavedLoad>;
   restEndsAt: number | null;
 };
@@ -24,7 +25,10 @@ export function parseSession(raw: string | null, now: number): WorkoutSession | 
     if (typeof s?.startAt !== 'number' || s.startAt > now || now - s.startAt > SESSION_MAX_AGE_MS) return null;
     return {
       startAt: s.startAt,
-      done: Array.isArray(s.done) ? s.done.filter((k: unknown) => typeof k === 'string') : [],
+      sets:
+        s.sets && typeof s.sets === 'object'
+          ? Object.fromEntries(Object.entries(s.sets as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number'))
+          : {},
       loads: s.loads && typeof s.loads === 'object' ? s.loads : {},
       restEndsAt: typeof s.restEndsAt === 'number' && s.restEndsAt > now ? s.restEndsAt : null,
     };

@@ -1,22 +1,29 @@
+import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Camera, ChartNoAxesColumn, ClipboardList, Flame } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, MessageSquare, Swords } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
+import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { AchievementShelf } from '@/components/aluno/achievement-shelf';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
+import { OvertakenCard } from '@/components/rank/overtaken-card';
 import { RankHomeCard } from '@/components/rank/rank-home-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CelebrateOnce } from '@/components/celebrate-once';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
-import { calculateStreak, currentWeek, dayInBrasilia, plural } from '@/lib/utils';
+import { computeStreak, trainedDays } from '@/lib/streak';
+import { isPendingAssessment } from '@/lib/assessments';
+import { splitWorkouts } from '@/lib/workouts';
+import { currentWeek, dayInBrasilia, plural } from '@/lib/utils';
 import { computeAchievements, nextAchievement } from '@/lib/achievements';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
-import { season } from '@/lib/rank';
+import { GROUP_COOKIE, GROUP_KINDS, groupMessage } from '@/lib/groups';
+import { daysLeftInWeek, FRIEND_COOKIE, isFriendCode, season } from '@/lib/rank';
 import { medal } from '@/lib/challenges';
 
 export default async function AlunoDashboardPage() {
@@ -32,16 +39,15 @@ export default async function AlunoDashboardPage() {
 
   const { data: student } = await supabase.from('students').select('id').eq('profile_id', user!.id).single();
 
-  const { data: workout } = student
+  const { data: activeWorkouts } = student
     ? await supabase
         .from('workouts')
         .select('*')
         .eq('student_id', student.id)
         .eq('is_active', true)
         .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
     : { data: null };
+  const { routine: workout, extras } = splitWorkouts(activeWorkouts ?? []);
 
   let nextDay: any = null;
   if (workout) {
@@ -78,7 +84,7 @@ export default async function AlunoDashboardPage() {
       .from('challenge_participants')
       .select('challenge:challenges(id, name, start_date, end_date)')
       .eq('student_id', student.id);
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = dayInBrasilia(new Date());
     const active = (parts ?? [])
       .map((p: any) => p.challenge)
       .find((c: any) => c && c.start_date <= todayStr && c.end_date >= todayStr);
@@ -94,13 +100,10 @@ export default async function AlunoDashboardPage() {
     ? await supabase.from('anamneses').select('id', { count: 'exact', head: true }).eq('student_id', student.id).eq('status', 'pending')
     : { count: 0 };
 
-  const { count: pendingAssessments } = student
-    ? await supabase
-        .from('assessments')
-        .select('id', { count: 'exact', head: true })
-        .eq('student_id', student.id)
-        .eq('requested', true)
-    : { count: 0 };
+  const { data: requestedAssessments } = student
+    ? await supabase.from('assessments').select('requested, data, images').eq('student_id', student.id).eq('requested', true)
+    : { data: null };
+  const pendingAssessments = (requestedAssessments ?? []).filter(isPendingAssessment).length;
 
   const { data: recentLogs } = student
     ? await supabase.from('workout_logs').select('completed_at, loads').eq('student_id', student.id).order('completed_at', { ascending: false }).limit(90)
@@ -110,9 +113,17 @@ export default async function AlunoDashboardPage() {
     ? await supabase.from('workout_logs').select('id', { count: 'exact', head: true }).eq('student_id', student.id)
     : { count: 0 };
 
-  const streak = calculateStreak((recentLogs ?? []).map((l) => l.completed_at));
-
-  const trainedToday = !!recentLogs?.[0] && dayInBrasilia(recentLogs[0].completed_at) === dayInBrasilia(new Date());
+  // Sequência: treinos concluídos no app e dias que valeram ponto no rank.
+  const [{ data: logDates }, { data: measured }, { data: manual }] = await Promise.all([
+    student
+      ? supabase.from('workout_logs').select('completed_at').eq('student_id', student.id).order('completed_at', { ascending: false }).limit(1000)
+      : { data: null },
+    supabase.from('rank_activities').select('started_at, ended_at').eq('profile_id', user!.id).order('started_at', { ascending: false }).limit(1000),
+    supabase.from('rank_manual_activities').select('day, minutes').eq('profile_id', user!.id).order('day', { ascending: false }).limit(1000),
+  ]);
+  const activeDays = trainedDays(logDates, measured, manual);
+  const streak = computeStreak(activeDays);
+  const { trainedToday } = streak;
 
   // Meta da semana: um treino para cada dia da rotina ativa.
   const weeklyTarget = ((workout?.days as any[]) ?? []).length;
@@ -130,15 +141,34 @@ export default async function AlunoDashboardPage() {
   }
   const recordsCount = recordExerciseIds.size;
 
-  const achievements = computeAchievements(streak, totalWorkouts ?? 0, recordsCount);
-  const upNext = nextAchievement(streak, totalWorkouts ?? 0, recordsCount);
+  const achievements = computeAchievements(streak.best, totalWorkouts ?? 0, recordsCount);
+  const upNext = nextAchievement(streak.best, totalWorkouts ?? 0, recordsCount, streak.current);
 
   // Os três primeiros do mês mais a própria pessoa e quem ela precisa passar.
-  const [{ data: rankRows }, { data: rankMe }] = await Promise.all([
-    supabase.rpc('rank_board', { p_season: season(), p_limit: 3 }),
-    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
-  ]);
+  const jar = await cookies();
+  const groupCode = jar.get(GROUP_COOKIE)?.value;
+  const friendCode = jar.get(FRIEND_COOKIE)?.value;
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }] =
+    await Promise.all([
+      supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
+      supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+      supabase.rpc('rank_alerts'),
+      supabase.rpc('rank_groups_mine'),
+      isFriendCode(groupCode) ? supabase.rpc('rank_group_preview', { p_code: groupCode }) : { data: null },
+      isFriendCode(friendCode) ? supabase.rpc('rank_friend_preview', { p_code: friendCode }) : { data: null },
+      supabase.rpc('link_notices_mine'),
+      profile?.personal_id
+        ? supabase
+            .from('messages')
+            .select('id', { count: 'exact', head: true })
+            .eq('receiver_id', user!.id)
+            .eq('sender_id', profile.personal_id)
+            .is('read_at', null)
+        : { count: 0 },
+    ]);
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
+  const groupInvite = groupInvites?.find((g) => !g.id);
+  const friendInvite = friendInvites?.find((i) => i.status === 'nenhum' || i.status === 'recebido');
   // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
   const rankFirst = !!rankMe && !workout;
 
@@ -150,18 +180,51 @@ export default async function AlunoDashboardPage() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'aluno'}</h1>
           <p className="text-muted-foreground">
-            {trainedToday ? 'Treino de hoje feito. Mandou bem!' : 'Bora treinar hoje?'}
+            {trainedToday ? 'Treino de hoje feito. Mandou bem!' : streak.shouldRest ? 'Hoje pode ser dia de descanso.' : 'Bora treinar hoje?'}
           </p>
         </div>
-        {streak > 0 && (
+        {streak.current > 0 && (
           <p
             className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card py-1.5 pl-2.5 pr-3.5 font-display text-lg font-extrabold"
-            aria-label={`Sequência de ${plural(streak, 'dia')}`}
+            aria-label={`Sequência de ${plural(streak.current, 'dia')}`}
           >
-            <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak}
+            <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak.current}
           </p>
         )}
       </header>
+
+      <LinkNoticeCard notices={isSolo ? (linkNotices ?? []) : []} to="aluno" />
+
+      {!!unread && (
+        <LinkCard
+          href="/aluno/chat"
+          icon={<MessageSquare className="h-5 w-5" />}
+          title={unread === 1 ? 'Nova mensagem' : `${unread} mensagens novas`}
+          text="Do seu personal. Toque para ler e responder."
+        />
+      )}
+
+      {groupInvite && (
+        <LinkCard
+          href="/aluno/grupos"
+          tone="gold"
+          icon={<span className="text-2xl">{GROUP_KINDS[groupInvite.kind].emoji}</span>}
+          title="Convite de grupo"
+          text={`${groupInvite.owner_name} chamou você para ${groupInvite.name}. Toque para responder.`}
+        />
+      )}
+
+      {friendInvite && (
+        <LinkCard
+          href="/aluno/rank?aba=amigos"
+          tone="gold"
+          icon={<Swords className="h-5 w-5" />}
+          title={`${friendInvite.display_name} desafiou você`}
+          text="Toque para responder e ver quem treina mais."
+        />
+      )}
+
+      <OvertakenCard alerts={rankAlerts ?? []} />
 
       {rankFirst && rankCard}
 
@@ -210,8 +273,6 @@ export default async function AlunoDashboardPage() {
         </EmptyState>
       )}
 
-      {!rankFirst && rankCard}
-
       {!!pendingAnamnese && (
         <LinkCard
           href="/aluno/anamnese"
@@ -229,7 +290,28 @@ export default async function AlunoDashboardPage() {
         />
       )}
 
-      <WeekStrip week={week} target={weeklyTarget} />
+      {!!extras.length && (
+        <LinkCard
+          href="/aluno/treinos"
+          icon={<Dumbbell className="h-5 w-5" />}
+          title={extras.length === 1 ? extras[0].name : `${extras.length} treinos extras`}
+          text={extras.length === 1 ? 'Treino extra, para fazer quando quiser.' : extras.map((w) => w.name).join(', ')}
+        />
+      )}
+
+      <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
+
+      {!rankFirst && rankCard}
+
+      {groups?.slice(0, 2).map((g) => (
+        <LinkCard
+          key={g.id}
+          href={`/aluno/grupos/${g.id}`}
+          icon={<span className="text-2xl">{GROUP_KINDS[g.kind].emoji}</span>}
+          title={g.name}
+          text={`${g.team_days} de ${plural(g.team_goal, 'treino')} na semana. ${groupMessage(g, daysLeftInWeek())}`}
+        />
+      ))}
 
       {activeChallenge && (
         <LinkCard
@@ -250,15 +332,6 @@ export default async function AlunoDashboardPage() {
       <AchievementShelf achievements={achievements} next={upNext} />
 
       <EnableNotifications />
-
-      {!!totalWorkouts && (
-        <LinkCard
-          href="/aluno/treinos"
-          icon={<ChartNoAxesColumn className="h-5 w-5" />}
-          title="Minha evolução"
-          text={`${plural(totalWorkouts, 'treino concluído', 'treinos concluídos')} até agora`}
-        />
-      )}
     </div>
   );
 }

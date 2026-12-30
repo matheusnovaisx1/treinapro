@@ -112,7 +112,7 @@ create table assessments (
   data jsonb not null default '{}', -- medidas, dobras, %gordura, etc.
   images text[] not null default '{}', -- paths no Storage
   requested boolean not null default false, -- true = personal pediu upload ao aluno
-  created_by uuid references profiles(id),
+  created_by uuid references profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -754,6 +754,30 @@ create policy "push_subscriptions_own"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+-- ---------- CONSENTIMENTOS (ver migration 018) ----------
+create table user_consents (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  kind text not null check (kind in ('termos', 'dados_saude')),
+  version text not null,
+  accepted_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+
+-- No máximo um consentimento vigente por usuário, tipo e versão.
+create unique index uniq_user_consents_active
+  on user_consents(user_id, kind, version) where revoked_at is null;
+
+alter table user_consents enable row level security;
+
+create policy "user_consents_select_own"
+  on user_consents for select
+  using (user_id = auth.uid());
+
+-- Só o servidor grava (service role, em /api/consents): assim o usuário não altera datas nem versões.
+revoke all on user_consents from anon, authenticated;
+grant select on user_consents to authenticated;
+
 create or replace function create_challenge(
   p_name text, p_description text, p_start date, p_end date
 ) returns uuid as $$
@@ -783,7 +807,7 @@ returns table (student_id uuid, full_name text, avatar_url text, score bigint, p
   join profiles p on p.id = s.profile_id
   left join workout_logs wl
     on wl.student_id = cp.student_id
-    and wl.completed_at::date between c.start_date and c.end_date
+    and (wl.completed_at at time zone 'America/Sao_Paulo')::date between c.start_date and c.end_date
   where cp.challenge_id = p_challenge_id
     and (
       c.personal_id = auth.uid()
@@ -795,7 +819,7 @@ returns table (student_id uuid, full_name text, avatar_url text, score bigint, p
     )
   group by cp.student_id, p.full_name, p.avatar_url
   order by score desc, p.full_name;
-$$ language sql security definer stable;
+$$ language sql security definer set search_path = public stable;
 
 -- =========================================================
 -- RANK POR REGIÃO (ver migration 016 para detalhes/comentários)
@@ -1352,6 +1376,865 @@ grant execute on function
   rank_friends(), rank_friends_board(date)
 to authenticated;
 
+-- ---------- DUELO DA SEMANA ----------
+-- Toda semana (seg-dom, Brasília) as 35 regiões entram em algum duelo:
+--   * região com 5 ou mais inscritos enfrenta outra, por sorteio (duelo 1, 2, 3...);
+--   * as demais, e a que sobrar no sorteio, formam dois times (duelo 0). Assim dá
+--     para jogar desde o começo, com pouca gente em cada região.
+-- Nota do lado: pontos da semana divididos pelos inscritos, com o mesmo ajuste da
+-- nota mensal para lado pequeno não levar vantagem. Quem treina sempre ajuda.
+-- O placar só abre com 5 pessoas pontuando em cada lado (privacidade).
+create table rank_duels (
+  week date not null, -- segunda-feira
+  duel smallint not null,
+  score_1 numeric,
+  score_2 numeric,
+  winner smallint check (winner between 0 and 2), -- 0 = empate; nulo = sem placar
+  closed_at timestamptz,
+  primary key (week, duel)
+);
+
+create table rank_duel_regions (
+  week date not null,
+  region_id smallint not null references rank_regions(id),
+  duel smallint not null,
+  side smallint not null check (side in (1, 2)),
+  primary key (week, region_id),
+  foreign key (week, duel) references rank_duels(week, duel) on delete cascade
+);
+
+-- Pontos de cada pessoa na semana: os 5 melhores dias, como no rank do mês.
+create or replace function rank_week_scores(p_week date)
+returns table (profile_id uuid, region_id smallint, points integer) as $$
+  with daily as (
+    select a.profile_id, a.region_id, (a.started_at at time zone 'America/Sao_Paulo')::date as day,
+      rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at))) as total
+    from rank_activities a
+    where a.started_at >= p_week::timestamp at time zone 'America/Sao_Paulo'
+      and a.started_at < (p_week + 7)::timestamp at time zone 'America/Sao_Paulo'
+    group by 1, 2, 3
+  ), scored as (
+    select d.*, row_number() over (partition by d.profile_id order by d.total desc, d.day) as pos
+    from daily d where d.total >= 20
+  )
+  select s.profile_id, s.region_id, sum(40 + least(s.total, 60))::integer
+  from scored s where s.pos <= 5
+  group by s.profile_id, s.region_id;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_duel_scores(p_week date)
+returns table (duel smallint, side smallint, scorers integer, score numeric) as $$
+  with people as (
+    select p.profile_id, p.region_id, 0 as points from rank_participants p
+    where p.consent_at < p_week::timestamp at time zone 'America/Sao_Paulo'
+    union all
+    select s.profile_id, s.region_id, s.points from rank_week_scores(p_week) s
+  ), sides as (
+    select r.duel, r.side,
+      count(distinct x.profile_id)::numeric as n,
+      (count(distinct x.profile_id) filter (where x.points > 0))::integer as scorers,
+      coalesce(sum(x.points), 0)::numeric as pts
+    from rank_duel_regions r
+    left join people x on x.region_id = r.region_id
+    where r.week = p_week
+    group by r.duel, r.side
+  ), averaged as (
+    select s.*, coalesce(sum(s.pts) over (partition by s.duel) / nullif(sum(s.n) over (partition by s.duel), 0), 0) as mean
+    from sides s
+  )
+  select a.duel, a.side, a.scorers, round((a.pts + 10 * a.mean) / (a.n + 10), 1) from averaged a;
+$$ language sql security definer stable set search_path = public;
+
+-- Sorteia a semana atual na primeira consulta e fecha as que já passaram. O
+-- resultado fecha na quarta-feira, para entrar o treino de quem abriu o app depois.
+create or replace function rank_duel_prepare()
+returns void as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_week date := date_trunc('week', v_today::timestamp)::date;
+  v_open date;
+begin
+  if exists (select 1 from rank_duels where week = v_week)
+    and not exists (select 1 from rank_duels where closed_at is null and week + 9 <= v_today) then
+    return;
+  end if;
+  perform pg_advisory_xact_lock(hashtext('rank_duel_prepare'));
+
+  if not exists (select 1 from rank_duels where week = v_week) then
+    create temp table _duel on commit drop as
+    with sized as (
+      select r.id, (select count(*) from rank_participants p where p.region_id = r.id) as n from rank_regions r
+    ), drawn as (
+      select s.id, row_number() over (order by random()) as pos, count(*) over () as total from sized s where s.n >= 5
+    ), paired as (
+      select d.id, ((d.pos + 1) / 2)::smallint as duel, (2 - d.pos % 2)::smallint as side
+      from drawn d where d.pos <= d.total - d.total % 2
+    ), rest as (
+      select s.id, row_number() over (order by s.n desc, random()) as pos from sized s
+      where s.id not in (select id from paired)
+    )
+    select id, duel, side from paired
+    union all
+    -- 1, 2, 2, 1, 1, 2, 2, 1...: equilibra quantos inscritos cada time tem
+    select id, 0::smallint, (case when pos % 4 in (0, 1) then 1 else 2 end)::smallint from rest;
+
+    insert into rank_duels (week, duel) select distinct v_week, duel from _duel;
+    insert into rank_duel_regions (week, region_id, duel, side) select v_week, id, duel, side from _duel;
+    drop table _duel;
+  end if;
+
+  for v_open in select distinct week from rank_duels where closed_at is null and week + 9 <= v_today loop
+    update rank_duels d
+    set closed_at = now(),
+      score_1 = case when s.open then s.score_1 end,
+      score_2 = case when s.open then s.score_2 end,
+      winner = case when s.open then case when s.score_1 > s.score_2 then 1 when s.score_2 > s.score_1 then 2 else 0 end end
+    from (
+      select x.duel, min(x.scorers) >= 5 and count(*) = 2 as open,
+        max(x.score) filter (where x.side = 1) as score_1, max(x.score) filter (where x.side = 2) as score_2
+      from rank_duel_scores(v_open) x group by x.duel
+    ) s
+    where d.week = v_open and d.duel = s.duel and d.closed_at is null;
+  end loop;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+-- Duelos desta semana, ou da passada (p_last). side_1 e side_2 são ids de região.
+create or replace function rank_duel_board(p_last boolean default false)
+returns table (
+  duel smallint, side_1 smallint[], side_2 smallint[], score_1 numeric, score_2 numeric,
+  winner smallint, closed boolean, my_side smallint
+) as $$
+declare
+  v_week date := date_trunc('week', now() at time zone 'America/Sao_Paulo')::date - case when p_last then 7 else 0 end;
+begin
+  if auth.uid() is null then return; end if;
+  perform rank_duel_prepare();
+
+  return query
+  with sides as (
+    select r.duel as d, r.side as s, array_agg(r.region_id order by r.region_id) as ids,
+      bool_or(r.region_id = (select p.region_id from rank_participants p where p.profile_id = auth.uid())) as mine
+    from rank_duel_regions r where r.week = v_week group by r.duel, r.side
+  ), live as (
+    select x.duel as d, x.side as s,
+      case when min(x.scorers) over (partition by x.duel) >= 5 then x.score end as score
+    from rank_duel_scores(v_week) x
+  )
+  select k.duel, a.ids, b.ids,
+    case when k.closed_at is null then la.score else k.score_1 end,
+    case when k.closed_at is null then lb.score else k.score_2 end,
+    k.winner, k.closed_at is not null,
+    case when a.mine then 1 when b.mine then 2 end::smallint
+  from rank_duels k
+  join sides a on a.d = k.duel and a.s = 1
+  join sides b on b.d = k.duel and b.s = 2
+  left join live la on la.d = k.duel and la.s = 1
+  left join live lb on lb.d = k.duel and lb.s = 2
+  where k.week = v_week
+  order by k.duel;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Meus pontos na semana e o retrospecto da minha região nos duelos já fechados.
+create or replace function rank_duel_me()
+returns table (points integer, wins integer, duels integer) as $$
+  select
+    coalesce((
+      select sum(s.points) from rank_week_scores(date_trunc('week', now() at time zone 'America/Sao_Paulo')::date) s
+      where s.profile_id = p.profile_id
+    ), 0)::integer,
+    (select count(*) from rank_duel_regions r join rank_duels d using (week, duel)
+      where r.region_id = p.region_id and d.winner = r.side)::integer,
+    (select count(*) from rank_duel_regions r join rank_duels d using (week, duel)
+      where r.region_id = p.region_id and d.winner is not null)::integer
+  from rank_participants p where p.profile_id = auth.uid();
+$$ language sql security definer stable set search_path = public;
+
+-- ---------- AVISO: UM AMIGO PASSOU VOCÊ ----------
+alter table rank_participants
+  add column friend_alerts boolean not null default true,
+  add column alert_pushed_at timestamptz; -- último aviso no celular: no máximo um por dia
+
+-- Quem estava na frente na última conta. Sem isso não há como saber que alguém passou.
+alter table rank_friendships
+  add column leader_id uuid,
+  add column leader_season date;
+
+-- No máximo um aviso por amigo; some quando a amizade acaba ou a pessoa retoma a frente.
+create table rank_friend_alerts (
+  friendship_id uuid not null references rank_friendships(id) on delete cascade,
+  recipient_id uuid not null references rank_participants(profile_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  seen_at timestamptz,
+  pushed_at timestamptz,
+  primary key (friendship_id, recipient_id)
+);
+create index idx_rank_friend_alerts_recipient on rank_friend_alerts(recipient_id);
+
+-- Refaz a comparação de uma pessoa com cada amigo, depois que ela pontua ou aceita alguém.
+create or replace function rank_refresh_friends(p_profile uuid)
+returns void as $$
+declare
+  v_season date := date_trunc('month', now() at time zone 'America/Sao_Paulo')::date;
+  v_leader uuid;
+  r record;
+begin
+  for r in
+    select f.id, f.leader_id, f.leader_season, o.profile_id as other, o.friend_alerts,
+      coalesce(mine.points, 0) as my_points, coalesce(theirs.points, 0) as their_points
+    from rank_friendships f
+    join rank_participants o
+      on o.profile_id = case when f.requester_id = p_profile then f.addressee_id else f.requester_id end
+    left join rank_scores(v_season) mine on mine.profile_id = p_profile
+    left join rank_scores(v_season) theirs on theirs.profile_id = o.profile_id
+    where p_profile in (f.requester_id, f.addressee_id) and f.accepted_at is not null
+    order by f.id
+    for update of f
+  loop
+    -- Empate não muda quem estava na frente.
+    v_leader := case
+      when r.my_points > r.their_points then p_profile
+      when r.their_points > r.my_points then r.other
+      when r.leader_season = v_season then r.leader_id end;
+
+    if v_leader = p_profile then
+      delete from rank_friend_alerts where friendship_id = r.id and recipient_id = p_profile;
+      if r.leader_season = v_season and r.leader_id = r.other and r.friend_alerts then
+        insert into rank_friend_alerts (friendship_id, recipient_id) values (r.id, r.other)
+        on conflict (friendship_id, recipient_id) do update set created_at = now(), seen_at = null, pushed_at = null;
+      end if;
+    end if;
+
+    update rank_friendships set leader_id = v_leader, leader_season = v_season
+    where id = r.id and (leader_id is distinct from v_leader or leader_season is distinct from v_season);
+  end loop;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Aceitar também marca quem está na frente, para o primeiro aviso já sair certo.
+create or replace function rank_friendship_accepted()
+returns trigger as $$
+begin
+  perform rank_refresh_friends(new.requester_id);
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create trigger trg_rank_friendship_accepted
+  after update of accepted_at on rank_friendships
+  for each row when (old.accepted_at is null and new.accepted_at is not null)
+  execute function rank_friendship_accepted();
+
+-- Atividade nova no rank refaz a comparação uma vez por envio.
+create or replace function rank_activities_added()
+returns trigger as $$
+declare
+  v_profile uuid;
+begin
+  for v_profile in select distinct profile_id from added loop
+    perform rank_refresh_friends(v_profile);
+  end loop;
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create trigger trg_rank_activities_added
+  after insert on rank_activities
+  referencing new table as added
+  for each statement execute function rank_activities_added();
+
+-- Avisos que ainda não vi, de amigos que continuam na minha frente neste mês.
+create or replace function rank_alerts()
+returns table (display_name text, gap integer) as $$
+  with season as (
+    select date_trunc('month', now() at time zone 'America/Sao_Paulo')::date as d
+  ), scores as (
+    select s.profile_id, s.points from season, rank_scores(season.d) s
+  )
+  select p.display_name, (theirs.points - coalesce(mine.points, 0) + 1)::integer
+  from rank_friend_alerts a
+  join rank_friendships f on f.id = a.friendship_id and f.accepted_at is not null
+  join rank_participants p
+    on p.profile_id = case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end
+  join scores theirs on theirs.profile_id = p.profile_id
+  left join scores mine on mine.profile_id = auth.uid()
+  where a.recipient_id = auth.uid() and a.seen_at is null
+    and a.created_at >= (select d from season)::timestamp at time zone 'America/Sao_Paulo'
+    and theirs.points > coalesce(mine.points, 0)
+  order by 2, 1;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_alerts_seen()
+returns void as $$
+  update rank_friend_alerts set seen_at = now() where recipient_id = auth.uid() and seen_at is null;
+$$ language sql security definer set search_path = public;
+
+create or replace function rank_set_friend_alerts(p_on boolean)
+returns void as $$
+  update rank_participants set friend_alerts = p_on where profile_id = auth.uid();
+  delete from rank_friend_alerts where recipient_id = auth.uid() and not p_on;
+$$ language sql security definer set search_path = public;
+
+-- Quem deve receber agora, no celular, o aviso de que p_actor passou. Reserva o
+-- envio: no máximo um por dia para cada pessoa, e só entre 8h e 21h de Brasília.
+create or replace function rank_claim_alert_pushes(p_actor uuid)
+returns table (recipient_id uuid, actor_name text) as $$
+declare
+  v_now timestamp := now() at time zone 'America/Sao_Paulo';
+begin
+  if extract(hour from v_now) not between 8 and 20 then return; end if;
+
+  return query
+  with due as (
+    update rank_participants p set alert_pushed_at = now()
+    where p.friend_alerts
+      and (p.alert_pushed_at is null or (p.alert_pushed_at at time zone 'America/Sao_Paulo')::date < v_now::date)
+      and exists (
+        select 1 from rank_friend_alerts a join rank_friendships f on f.id = a.friendship_id
+        where a.recipient_id = p.profile_id and a.pushed_at is null and a.seen_at is null
+          and a.created_at > now() - interval '1 hour'
+          and p_actor in (f.requester_id, f.addressee_id) and p_actor <> p.profile_id
+      )
+    returning p.profile_id
+  ), marked as (
+    update rank_friend_alerts a set pushed_at = now()
+    from due where a.recipient_id = due.profile_id and a.pushed_at is null
+  )
+  select due.profile_id, (select n.display_name from rank_participants n where n.profile_id = p_actor) from due;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- PERMISSÕES ----------
+-- Tabelas sem policy e sem grant: o app só chega nelas pelas funções.
+alter table rank_duels enable row level security;
+alter table rank_duel_regions enable row level security;
+alter table rank_friend_alerts enable row level security;
+revoke all on rank_duels, rank_duel_regions, rank_friend_alerts from anon, authenticated;
+
+revoke all on function
+  rank_week_scores(date), rank_duel_scores(date), rank_duel_prepare(), rank_duel_board(boolean), rank_duel_me(),
+  rank_refresh_friends(uuid), rank_friendship_accepted(), rank_activities_added(), rank_alerts(), rank_alerts_seen(),
+  rank_set_friend_alerts(boolean), rank_claim_alert_pushes(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  rank_duel_board(boolean), rank_duel_me(), rank_alerts(), rank_alerts_seen(), rank_set_friend_alerts(boolean)
+to authenticated;
+
+grant execute on function rank_claim_alert_pushes(uuid) to service_role;
+
+-- ---------- REGISTRO MANUAL (SÓ DURANTE OS TESTES) ----------
+-- Treino digitado pela própria pessoa. Fica em tabela separada do que os
+-- sensores mediram, conta pontos com o mesmo teto diário e aparece marcado no
+-- rank. Nunca vale medalha nem prêmio.
+-- Para desligar: update rank_settings set manual_open = false;
+-- O botão some e os pontos digitados saem de todos os ranks na hora.
+create table rank_settings (
+  id boolean primary key default true check (id),
+  manual_open boolean not null default false
+);
+insert into rank_settings (manual_open) values (true);
+
+create table rank_manual_activities (
+  id uuid primary key default uuid_generate_v4(),
+  profile_id uuid not null references rank_participants(profile_id) on delete cascade,
+  region_id smallint not null references rank_regions(id), -- região no momento do registro
+  kind text not null check (kind in ('musculacao', 'aerobico')),
+  day date not null,
+  minutes smallint not null check (minutes between 5 and 180),
+  created_at timestamptz not null default now()
+);
+
+create index idx_rank_manual_activities_day on rank_manual_activities(day, profile_id);
+
+alter table rank_settings enable row level security;
+alter table rank_manual_activities enable row level security;
+revoke all on rank_settings, rank_manual_activities from anon, authenticated;
+create policy "rank_manual_activities_select_own" on rank_manual_activities for select using (profile_id = auth.uid());
+grant select on rank_manual_activities to authenticated;
+
+create trigger trg_rank_manual_activities_added
+  after insert on rank_manual_activities
+  referencing new table as added
+  for each statement execute function rank_activities_added();
+
+create or replace function rank_manual_open()
+returns boolean as $$
+  select coalesce((select manual_open from rank_settings), false);
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_manual_add(p_kind text, p_day date, p_minutes integer)
+returns void as $$
+declare
+  v_me rank_participants;
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  if not rank_manual_open() then
+    raise exception 'MANUAL_CLOSED: o registro manual está desligado';
+  end if;
+  select * into v_me from rank_participants where profile_id = auth.uid() for update;
+  if v_me.profile_id is null then
+    raise exception 'NOT_JOINED: entre no rank primeiro';
+  end if;
+  if p_day is null or p_day > v_today or p_day < v_today - 6 or exists (
+    select 1 from rank_closed_seasons where season = date_trunc('month', p_day::timestamp)::date
+  ) then
+    raise exception 'INVALID_DAY: escolha um dos últimos 7 dias';
+  end if;
+  if (select count(*) from rank_manual_activities where profile_id = v_me.profile_id and day = p_day) >= 5 then
+    raise exception 'DAY_LIMIT: até 5 registros por dia';
+  end if;
+  insert into rank_manual_activities (profile_id, region_id, kind, day, minutes)
+  values (v_me.profile_id, v_me.region_id, p_kind, p_day, p_minutes);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_manual_remove(p_id uuid)
+returns void as $$
+begin
+  delete from rank_manual_activities where id = p_id and profile_id = auth.uid();
+  if found then perform rank_refresh_friends(auth.uid()); end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Minutos por pessoa e dia: o que foi medido e, se pedido e ligado, o digitado.
+create or replace function rank_daily(p_from date, p_to date, p_manual boolean)
+returns table (
+  profile_id uuid, region_id smallint, day date, total integer, aerobic integer, strength integer, manual boolean
+) as $$
+  -- range_agg une horários sobrepostos: relógio e celular registrando a mesma
+  -- corrida contam uma vez só.
+  with parts as (
+    select a.profile_id, a.region_id, (a.started_at at time zone 'America/Sao_Paulo')::date as day,
+      rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at))) as total,
+      rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at)) filter (where a.kind = 'aerobico')) as aerobic,
+      rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at)) filter (where a.kind = 'musculacao')) as strength,
+      false as manual
+    from rank_activities a
+    where a.started_at >= p_from::timestamp at time zone 'America/Sao_Paulo'
+      and a.started_at < p_to::timestamp at time zone 'America/Sao_Paulo'
+    group by 1, 2, 3
+    union all
+    select m.profile_id, m.region_id, m.day, m.minutes,
+      case when m.kind = 'aerobico' then m.minutes else 0 end,
+      case when m.kind = 'musculacao' then m.minutes else 0 end, true
+    from rank_manual_activities m
+    where p_manual and rank_manual_open() and m.day >= p_from and m.day < p_to
+  )
+  select p.profile_id, p.region_id, p.day, sum(p.total)::integer, sum(p.aerobic)::integer, sum(p.strength)::integer, bool_or(p.manual)
+  from parts p group by 1, 2, 3;
+$$ language sql security definer stable set search_path = public;
+
+-- Placar do mês. p_manual = false deixa só o que foi medido (medalhas e prêmio).
+create or replace function rank_scores_of(p_season date, p_manual boolean)
+returns table (
+  profile_id uuid, region_id smallint, points integer, active_days integer,
+  minutes integer, aerobic_minutes integer, strength_minutes integer, manual boolean
+) as $$
+  with scored as (
+    select d.*, 40 + least(d.total, 60) as day_points,
+      row_number() over (partition by d.profile_id, date_trunc('week', d.day::timestamp) order by d.total desc, d.day) as week_pos
+    from rank_daily(
+      date_trunc('month', p_season::timestamp)::date,
+      (date_trunc('month', p_season::timestamp) + interval '1 month')::date, p_manual
+    ) d
+    where d.total >= 20
+  )
+  select
+    profile_id, region_id,
+    coalesce(sum(day_points) filter (where week_pos <= 5), 0)::integer,
+    count(*)::integer,
+    sum(least(total, 60))::integer,
+    sum(least(aerobic, 60))::integer,
+    sum(least(strength, 60))::integer,
+    bool_or(manual)
+  from scored
+  group by profile_id, region_id;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_scores(p_season date)
+returns table (
+  profile_id uuid, region_id smallint, points integer, active_days integer,
+  minutes integer, aerobic_minutes integer, strength_minutes integer
+) as $$
+  select profile_id, region_id, points, active_days, minutes, aerobic_minutes, strength_minutes
+  from rank_scores_of(p_season, true);
+$$ language sql security definer stable set search_path = public;
+
+-- Mesma nota da 016, com a escolha de contar ou não o que foi digitado.
+create or replace function rank_region_scores_of(p_season date, p_manual boolean)
+returns table (region_id smallint, participants integer, score numeric, place integer) as $$
+  with totals as (
+    select s.region_id, count(*)::integer as n, sum(s.points)::numeric as pts
+    from rank_scores_of(p_season, p_manual) s group by s.region_id
+  ), df as (
+    select sum(pts) / sum(n) as avg_points from totals
+  )
+  select t.region_id, t.n, round((t.pts + 10 * df.avg_points) / (t.n + 10), 1),
+    (rank() over (order by round((t.pts + 10 * df.avg_points) / (t.n + 10), 1) desc))::integer
+  from totals t cross join df
+  where t.n >= 5;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_region_scores(p_season date)
+returns table (region_id smallint, participants integer, score numeric, place integer) as $$
+  select region_id, participants, score, place from rank_region_scores_of(p_season, true);
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_week_scores(p_week date)
+returns table (profile_id uuid, region_id smallint, points integer) as $$
+  with scored as (
+    select d.*, row_number() over (partition by d.profile_id order by d.total desc, d.day) as pos
+    from rank_daily(p_week, p_week + 7, true) d where d.total >= 20
+  )
+  select s.profile_id, s.region_id, sum(40 + least(s.total, 60))::integer
+  from scored s where s.pos <= 5
+  group by s.profile_id, s.region_id;
+$$ language sql security definer stable set search_path = public;
+
+-- Listas com a coluna "manual". As funções antigas viram atalhos para elas,
+-- para a versão anterior do site continuar funcionando.
+create or replace function rank_board_rows(
+  p_season date, p_region_id smallint default null, p_prize_only boolean default false,
+  p_offset integer default 0, p_limit integer default 50
+)
+returns table (
+  n integer, total integer, display_name text, points integer, active_days integer,
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+) as $$
+  with entries as (
+    select s.*, e.profile_id is not null as in_prize
+    from rank_scores_of(p_season, not p_prize_only) s
+    left join rank_prize_entries e
+      on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
+    where p_region_id is null or s.region_id = p_region_id
+  ), board as (
+    select x.*, p.display_name,
+      (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
+      (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer as line,
+      (count(*) over ())::integer as lines,
+      -- Região com menos de 5 participantes não é divulgada: cada um só vê a si.
+      p_region_id is null or (select count(*) from entries) >= 5 as open
+    from entries x
+    join rank_participants p on p.profile_id = x.profile_id
+    where not p_prize_only or x.in_prize
+  ), me as (
+    select b.line, (select max(a.line) from board a where a.points > b.points) as rival
+    from board b where b.profile_id = auth.uid()
+  )
+  select case when b.open then b.line else 1 end, case when b.open then b.lines else 1 end,
+    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual
+  from board b
+  left join me on true
+  where auth.uid() is not null
+    and (
+      (b.open and b.line > p_offset and b.line <= p_offset + least(p_limit, 100))
+      or (p_offset = 0 and b.profile_id = auth.uid())
+      or (p_offset = 0 and b.open and (b.line = me.rival or b.line between me.line - 1 and me.line + 1))
+    )
+  order by b.line;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_board(
+  p_season date, p_region_id smallint default null, p_prize_only boolean default false,
+  p_offset integer default 0, p_limit integer default 50
+)
+returns table (
+  n integer, total integer, display_name text, points integer, active_days integer,
+  minutes integer, place integer, is_me boolean, in_prize boolean
+) as $$
+  select n, total, display_name, points, active_days, minutes, place, is_me, in_prize
+  from rank_board_rows(p_season, p_region_id, p_prize_only, p_offset, p_limit);
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_friends_rows(p_season date)
+returns table (
+  n integer, total integer, display_name text, points integer, active_days integer,
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+) as $$
+  with people as (
+    select auth.uid() as id
+    union
+    select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end
+    from rank_friendships f
+    where auth.uid() in (f.requester_id, f.addressee_id) and f.accepted_at is not null
+  ), entries as (
+    select p.profile_id, p.display_name, coalesce(s.points, 0) as points,
+      coalesce(s.active_days, 0) as active_days, coalesce(s.minutes, 0) as minutes, e.profile_id is not null as in_prize,
+      coalesce(s.manual, false) as manual
+    from people
+    join rank_participants p on p.profile_id = people.id
+    left join rank_scores_of(p_season, true) s on s.profile_id = p.profile_id
+    left join rank_prize_entries e
+      on e.profile_id = p.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
+  )
+  select
+    (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, x.display_name, x.profile_id))::integer,
+    (count(*) over ())::integer, x.display_name, x.points, x.active_days, x.minutes,
+    (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
+    x.profile_id = auth.uid(), x.in_prize, x.manual
+  from entries x
+  order by 1;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_friends_board(p_season date)
+returns table (
+  n integer, total integer, display_name text, points integer, active_days integer,
+  minutes integer, place integer, is_me boolean, in_prize boolean
+) as $$
+  select n, total, display_name, points, active_days, minutes, place, is_me, in_prize
+  from rank_friends_rows(p_season);
+$$ language sql security definer stable set search_path = public;
+
+-- Medalhas e prêmio: só o que foi medido.
+create or replace function rank_close_season(p_season date)
+returns integer as $$
+declare
+  v_season date := date_trunc('month', p_season::timestamp)::date;
+  v_count integer;
+begin
+  if v_season >= date_trunc('month', now() at time zone 'America/Sao_Paulo')::date then
+    raise exception 'SEASON_OPEN: o mês ainda não terminou';
+  end if;
+
+  insert into rank_closed_seasons (season) values (v_season) on conflict do nothing;
+  if not found then return 0; end if;
+
+  insert into rank_medals (profile_id, season, kind, place, region_id)
+  with s as (
+    select *, count(*) over (partition by region_id) as region_total from rank_scores_of(v_season, false)
+  ), ranked as (
+    select profile_id, region_id, 'geral' as kind,
+      rank() over (order by points desc, active_days desc, minutes desc) as place from s
+    union all
+    select profile_id, region_id, 'regiao',
+      rank() over (partition by region_id order by points desc, active_days desc, minutes desc) from s where region_total >= 5
+    union all
+    select profile_id, region_id, 'aerobico', rank() over (order by aerobic_minutes desc) from s where aerobic_minutes > 0
+    union all
+    select profile_id, region_id, 'musculacao', rank() over (order by strength_minutes desc) from s where strength_minutes > 0
+    union all
+    select profile_id, region_id, 'constancia', 1 from s where active_days >= 12
+    union all
+    select s.profile_id, s.region_id, 'regiao_campea', 1
+      from s join rank_region_scores_of(v_season, false) r on r.region_id = s.region_id and r.place = 1
+  )
+  select profile_id, v_season, kind, place::smallint, region_id from ranked where place <= 3;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_prize_standings(p_season date)
+returns table (profile_id uuid, points integer, place integer) as $$
+  select s.profile_id, s.points,
+    (rank() over (order by s.points desc, s.active_days desc, s.minutes desc))::integer
+  from rank_scores_of(p_season, false) s
+  join rank_prize_entries e
+    on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
+  order by 3;
+$$ language sql security definer stable set search_path = public;
+
+-- Trocar de região também fica travado depois de um registro manual no mês.
+create or replace function rank_join(p_region_id smallint, p_display_name text)
+returns void as $$
+declare
+  v_name text := regexp_replace(btrim(p_display_name), '\s+', ' ', 'g');
+  v_current smallint;
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'aluno') then
+    raise exception 'NOT_AUTHORIZED: o rank é para alunos';
+  end if;
+
+  select region_id into v_current from rank_participants where profile_id = auth.uid() for update;
+
+  -- Trocar de região no meio do mês deixaria a pessoa escolher onde é mais fácil ganhar.
+  if v_current is distinct from p_region_id and (exists (
+    select 1 from rank_activities
+    where profile_id = auth.uid()
+      and started_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
+  ) or exists (
+    select 1 from rank_manual_activities
+    where profile_id = auth.uid()
+      and day >= date_trunc('month', now() at time zone 'America/Sao_Paulo')::date
+  )) then
+    raise exception 'REGION_LOCKED: você já treinou neste mês; a região pode ser trocada no mês que vem';
+  end if;
+
+  insert into rank_participants (profile_id, region_id, display_name)
+  values (auth.uid(), p_region_id, v_name)
+  on conflict (profile_id) do update
+    set region_id = excluded.region_id, display_name = excluded.display_name;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function
+  rank_manual_open(), rank_manual_add(text, date, integer), rank_manual_remove(uuid), rank_daily(date, date, boolean),
+  rank_scores_of(date, boolean), rank_region_scores_of(date, boolean),
+  rank_board_rows(date, smallint, boolean, integer, integer), rank_friends_rows(date)
+from public, anon, authenticated;
+
+grant execute on function
+  rank_manual_open(), rank_manual_add(text, date, integer), rank_manual_remove(uuid),
+  rank_board_rows(date, smallint, boolean, integer, integer), rank_friends_rows(date)
+to authenticated;
+
+-- ---------- RANK DOS PERSONAIS ----------
+-- Os alunos que estão no rank somam para o personal deles. Espelhado em
+-- PERSONAL_RULES (src/lib/rank.ts).
+--   * Conta o aluno com 3 dias ou mais de treino no mês, para um treino solto não
+--     derrubar a turma.
+--   * A nota é a média de pontos desses alunos, puxada para a média de todas as
+--     turmas como se houvesse mais 3 alunos medianos. Turma grande não ganha só
+--     pelo tamanho, e turma pequena não ganha só por ter um aluno muito ativo.
+--   * Com menos de 3 alunos contando, a turma não aparece: a média revelaria os
+--     pontos de cada um. Três é também o que cabe no plano gratuito novo.
+-- O personal só aparece se quiser. Nomes de alunos nunca saem daqui.
+create table rank_personals (
+  profile_id uuid primary key references profiles(id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 2 and 40),
+  consent_at timestamptz not null default now()
+);
+
+alter table rank_personals enable row level security;
+revoke all on rank_personals from anon, authenticated;
+create policy "rank_personals_select_own" on rank_personals for select using (profile_id = auth.uid());
+grant select on rank_personals to authenticated;
+
+-- O aluno pode ficar no rank sem somar para a turma.
+alter table rank_participants add column count_for_personal boolean not null default true;
+
+-- Desde quando o aluno está com o personal atual: treino anterior não conta para
+-- ele. created_at não serve, porque quem treinava sozinho mantém a mesma linha.
+alter table students add column linked_at timestamptz not null default now();
+update students set linked_at = created_at;
+
+create or replace function students_mark_linked()
+returns trigger as $$
+begin
+  new.linked_at := now();
+  return new;
+end;
+$$ language plpgsql set search_path = public;
+
+create trigger trg_students_mark_linked
+  before update of personal_id on students
+  for each row when (old.personal_id is distinct from new.personal_id)
+  execute function students_mark_linked();
+
+create or replace function rank_personal_join(p_display_name text)
+returns void as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'personal') then
+    raise exception 'NOT_AUTHORIZED: só personais entram neste rank';
+  end if;
+  insert into rank_personals (profile_id, display_name)
+  values (auth.uid(), regexp_replace(btrim(p_display_name), '\s+', ' ', 'g'))
+  on conflict (profile_id) do update set display_name = excluded.display_name;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_personal_leave()
+returns void as $$
+  delete from rank_personals where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+create or replace function rank_set_personal_share(p_on boolean)
+returns void as $$
+  update rank_participants set count_for_personal = p_on where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- Interna: pontos do mês de cada aluno pelo personal atual (mesma regra da rank_scores_of).
+create or replace function rank_personal_students(p_season date)
+returns table (personal_id uuid, profile_id uuid, points integer, active_days integer, manual boolean) as $$
+  with month as (
+    select date_trunc('month', p_season::timestamp)::date as first,
+      (date_trunc('month', p_season::timestamp) + interval '1 month')::date as next
+  ), scored as (
+    select s.personal_id, d.profile_id, d.manual, 40 + least(d.total, 60) as day_points,
+      row_number() over (partition by d.profile_id, date_trunc('week', d.day::timestamp) order by d.total desc, d.day) as week_pos
+    from month
+    cross join lateral rank_daily(month.first, month.next, true) d
+    join rank_participants p on p.profile_id = d.profile_id and p.count_for_personal
+    join profiles a on a.id = d.profile_id
+    join students s on s.profile_id = a.id and s.personal_id = a.personal_id
+    where d.total >= 20 and d.day >= (s.linked_at at time zone 'America/Sao_Paulo')::date
+  )
+  select personal_id, profile_id, coalesce(sum(day_points) filter (where week_pos <= 5), 0)::integer,
+    count(*)::integer, bool_or(manual)
+  from scored
+  group by personal_id, profile_id;
+$$ language sql security definer stable set search_path = public;
+
+-- As turmas que aparecem. slug vem só de quem ligou a página pública.
+create or replace function rank_personal_board(p_season date)
+returns table (
+  place integer, total integer, display_name text, slug text, score numeric, students integer, is_mine boolean, manual boolean
+) as $$
+  with classes as (
+    select r.profile_id, r.display_name, count(*)::integer as n, sum(s.points)::numeric as pts, bool_or(s.manual) as manual
+    from rank_personal_students(p_season) s
+    join rank_personals r on r.profile_id = s.personal_id
+    where s.active_days >= 3
+      -- quem entrou depois não aparece em mês que já acabou
+      and r.consent_at < (date_trunc('month', p_season::timestamp) + interval '1 month') at time zone 'America/Sao_Paulo'
+    group by r.profile_id, r.display_name
+    having count(*) >= 3
+  ), overall as (
+    select sum(pts) / sum(n) as mean from classes
+  ), scored as (
+    select c.*, round((c.pts + 3 * o.mean) / (c.n + 3), 1) as score from classes c cross join overall o
+  ), board as (
+    select x.*, (rank() over (order by x.score desc, x.n desc))::integer as pos, (count(*) over ())::integer as lines,
+      x.profile_id = auth.uid()
+        or x.profile_id = (select a.personal_id from profiles a where a.id = auth.uid()) as mine
+    from scored x
+  )
+  select b.pos, b.lines, b.display_name, v.public_slug, b.score, b.n, coalesce(b.mine, false), b.manual
+  from board b
+  left join public_personal_profiles v on v.id = b.profile_id
+  where auth.uid() is not null and (b.pos <= 100 or b.mine)
+  order by b.pos, b.display_name;
+$$ language sql security definer stable set search_path = public;
+
+-- Para o personal: quantos alunos já contam. Só quantidades, sem dizer quem.
+create or replace function rank_personal_progress(p_season date)
+returns table (students integer, joined integer, counting integer) as $$
+  select
+    (select count(*) from students s where s.personal_id = p.id)::integer,
+    (select count(*) from students s
+      join profiles a on a.id = s.profile_id and a.personal_id = p.id
+      join rank_participants r on r.profile_id = a.id and r.count_for_personal
+      where s.personal_id = p.id)::integer,
+    (select count(*) from rank_personal_students(p_season) x where x.personal_id = p.id and x.active_days >= 3)::integer
+  from profiles p where p.id = auth.uid() and p.role = 'personal';
+$$ language sql security definer stable set search_path = public;
+
+-- Para o aluno com personal: nome da turma no rank (nulo se o personal não entrou)
+-- quantos dias dele já valem para ela neste mês e se ele deixa os pontos somarem.
+create or replace function rank_personal_mine(p_season date)
+returns table (display_name text, my_days integer, counts boolean) as $$
+  select r.display_name,
+    coalesce((select x.active_days from rank_personal_students(p_season) x where x.profile_id = a.id), 0),
+    coalesce(p.count_for_personal, false)
+  from profiles a
+  left join rank_personals r on r.profile_id = a.personal_id
+  left join rank_participants p on p.profile_id = a.id
+  where a.id = auth.uid() and a.personal_id is not null;
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function
+  students_mark_linked(), rank_personal_join(text), rank_personal_leave(), rank_set_personal_share(boolean),
+  rank_personal_students(date), rank_personal_board(date), rank_personal_progress(date), rank_personal_mine(date)
+from public, anon, authenticated;
+
+grant execute on function
+  rank_personal_join(text), rank_personal_leave(), rank_set_personal_share(boolean),
+  rank_personal_board(date), rank_personal_progress(date), rank_personal_mine(date)
+to authenticated;
+
 -- =========================================================
 -- TEMPLATE PADRÃO PAR-Q (seed)
 -- =========================================================
@@ -1369,6 +2252,318 @@ insert into anamnese_templates (personal_id, name, questions, is_default) values
   ]'::jsonb,
   true
 );
+
+-- ---------- GRUPOS COM META DA SEMANA (ver migration 023) ----------
+-- Como funciona:
+--   * só entra quem recebe o link do grupo e aceita; não há busca de grupos;
+--   * só quem está no grupo vê a lista de pessoas, os pontos e a meta;
+--   * a meta é "cada um treina N dias na semana" (seg-dom, Brasília). O grupo soma
+--     os dias de todos, até 5 por pessoa: quem treina a mais cobre quem faltou.
+--     Dia que vale é o mesmo do rank: 20 minutos ou mais.
+create table rank_groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 40),
+  kind text not null check (kind in ('academia', 'trabalho', 'familia', 'amigos')),
+  code text not null unique default left(replace(gen_random_uuid()::text, '-', ''), 12),
+  goal_days smallint not null check (goal_days between 1 and 5),
+  -- Trocar a meta vale a partir de goal_week (segunda-feira). A anterior fica
+  -- guardada para o resultado da semana passada não mudar depois.
+  goal_week date not null,
+  prev_goal_days smallint check (prev_goal_days between 1 and 5),
+  created_at timestamptz not null default now()
+);
+
+create table rank_group_members (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references rank_groups(id) on delete cascade,
+  profile_id uuid not null references rank_participants(profile_id) on delete cascade,
+  is_owner boolean not null default false,
+  joined_at timestamptz not null default now(),
+  unique (group_id, profile_id)
+);
+
+create index idx_rank_group_members_profile on rank_group_members(profile_id);
+create unique index idx_rank_group_members_owner on rank_group_members(group_id) where is_owner;
+
+-- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
+alter table rank_groups enable row level security;
+alter table rank_group_members enable row level security;
+revoke all on rank_groups, rank_group_members from anon, authenticated;
+
+-- Quando alguém sai, é removido, deixa o rank ou exclui a conta: se era quem
+-- cuidava do grupo, passa para quem está há mais tempo; grupo vazio é apagado.
+create or replace function rank_group_member_gone()
+returns trigger as $$
+begin
+  perform 1 from rank_groups where id = old.group_id for update;
+  if not found then return null; end if; -- o grupo inteiro está sendo apagado
+
+  if not exists (select 1 from rank_group_members where group_id = old.group_id) then
+    delete from rank_groups where id = old.group_id;
+  elsif not exists (select 1 from rank_group_members where group_id = old.group_id and is_owner) then
+    update rank_group_members set is_owner = true
+    where id = (select id from rank_group_members where group_id = old.group_id order by joined_at, id limit 1);
+  end if;
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create trigger trg_rank_group_member_gone
+  after delete on rank_group_members
+  for each row execute function rank_group_member_gone();
+
+-- ---------- INTERNAS ----------
+create or replace function rank_this_week()
+returns date as $$
+  select date_trunc('week', now() at time zone 'America/Sao_Paulo')::date;
+$$ language sql stable set search_path = public;
+
+create or replace function rank_in_group(p_group uuid, p_owner boolean default false)
+returns boolean as $$
+  select exists (
+    select 1 from rank_group_members
+    where group_id = p_group and profile_id = auth.uid() and (is_owner or not p_owner)
+  );
+$$ language sql security definer stable set search_path = public;
+
+-- A semana de cada pessoa em cada grupo pedido: dias que valeram, pontos (5
+-- melhores dias) e a parte dela na meta. Quem entra no meio da semana só deve
+-- os dias que ainda cabem nela.
+create or replace function rank_group_week(p_groups uuid[], p_week date)
+returns table (
+  group_id uuid, member_id uuid, profile_id uuid, days integer, points integer,
+  minutes integer, goal integer, manual boolean
+) as $$
+  with scored as (
+    select d.profile_id, least(d.total, 60) as minutes, d.manual,
+      row_number() over (partition by d.profile_id order by d.total desc, d.day) as pos
+    from rank_daily(p_week, p_week + 7, true) d where d.total >= 20
+  ), weekly as (
+    select s.profile_id, count(*)::integer as days, sum(s.minutes)::integer as minutes,
+      (sum(40 + s.minutes) filter (where s.pos <= 5))::integer as points, bool_or(s.manual) as manual
+    from scored s group by s.profile_id
+  )
+  select m.group_id, m.id, m.profile_id, coalesce(w.days, 0), coalesce(w.points, 0), coalesce(w.minutes, 0),
+    least(
+      case when g.goal_week > p_week then coalesce(g.prev_goal_days, g.goal_days) else g.goal_days end,
+      p_week + 7 - (m.joined_at at time zone 'America/Sao_Paulo')::date
+    )::integer,
+    coalesce(w.manual, false)
+  from rank_group_members m
+  join rank_groups g on g.id = m.group_id
+  left join weekly w on w.profile_id = m.profile_id
+  where m.group_id = any(p_groups)
+    and (m.joined_at at time zone 'America/Sao_Paulo')::date < p_week + 7;
+$$ language sql security definer stable set search_path = public;
+
+-- ---------- CRIAR E CUIDAR ----------
+create or replace function rank_group_create(p_name text, p_kind text, p_goal integer)
+returns uuid as $$
+declare
+  v_id uuid;
+begin
+  -- A trava na própria linha impede passar do limite com dois envios juntos.
+  perform 1 from rank_participants where profile_id = auth.uid() for update;
+  if not found then
+    raise exception 'NOT_PARTICIPANT: entre no rank primeiro';
+  end if;
+  if (select count(*) from rank_group_members where profile_id = auth.uid()) >= 10 then
+    raise exception 'TOO_MANY_GROUPS: limite de 10 grupos';
+  end if;
+
+  insert into rank_groups (name, kind, goal_days, goal_week)
+  values (regexp_replace(btrim(p_name), '\s+', ' ', 'g'), p_kind, p_goal, rank_this_week())
+  returning id into v_id;
+  insert into rank_group_members (group_id, profile_id, is_owner) values (v_id, auth.uid(), true);
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_group_update(p_group uuid, p_name text, p_kind text, p_goal integer)
+returns void as $$
+begin
+  if not rank_in_group(p_group, true) then
+    raise exception 'NOT_OWNER: só quem cuida do grupo pode mudar';
+  end if;
+  update rank_groups g
+  set name = regexp_replace(btrim(p_name), '\s+', ' ', 'g'),
+    kind = p_kind,
+    prev_goal_days = case when g.goal_days <> p_goal and g.goal_week < rank_this_week() then g.goal_days else g.prev_goal_days end,
+    goal_week = case when g.goal_days <> p_goal then rank_this_week() else g.goal_week end,
+    goal_days = p_goal
+  where g.id = p_group;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_group_delete(p_group uuid)
+returns void as $$
+begin
+  if not rank_in_group(p_group, true) then
+    raise exception 'NOT_OWNER: só quem cuida do grupo pode apagar';
+  end if;
+  delete from rank_groups where id = p_group;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Código do convite. Todo membro pode convidar; só quem cuida do grupo troca o código.
+create or replace function rank_group_code(p_group uuid, p_renew boolean default false)
+returns text as $$
+begin
+  if not rank_in_group(p_group, p_renew) then return null; end if;
+  if p_renew then
+    update rank_groups set code = left(replace(gen_random_uuid()::text, '-', ''), 12) where id = p_group;
+  end if;
+  return (select code from rank_groups where id = p_group);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Tirar alguém também troca o código, senão a pessoa voltaria pelo mesmo link.
+create or replace function rank_group_remove(p_member uuid)
+returns void as $$
+declare
+  v_group uuid;
+begin
+  select group_id into v_group from rank_group_members where id = p_member and profile_id <> auth.uid();
+  if v_group is null or not rank_in_group(v_group, true) then
+    raise exception 'NOT_OWNER: só quem cuida do grupo pode tirar alguém';
+  end if;
+  delete from rank_group_members where id = p_member;
+  perform rank_group_code(v_group, true);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- CONVITE E SAÍDA ----------
+-- O que o convidado vê antes de aceitar: nome, meta e quem cuida. Nunca a lista
+-- de pessoas. O id só vem para quem já está no grupo.
+create or replace function rank_group_preview(p_code text)
+returns table (id uuid, name text, kind text, goal_days smallint, owner_name text) as $$
+  select case when rank_in_group(g.id) then g.id end, g.name, g.kind, g.goal_days, p.display_name
+  from rank_groups g
+  join rank_group_members m on m.group_id = g.id and m.is_owner
+  join rank_participants p on p.profile_id = m.profile_id
+  where g.code = p_code and auth.uid() is not null;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function rank_group_join(p_code text)
+returns uuid as $$
+declare
+  v_group uuid;
+begin
+  perform 1 from rank_participants where profile_id = auth.uid() for update;
+  if not found then
+    raise exception 'NOT_PARTICIPANT: entre no rank primeiro';
+  end if;
+  select id into v_group from rank_groups where code = p_code for update;
+  if v_group is null then
+    raise exception 'INVALID_CODE: este link não vale';
+  end if;
+  if rank_in_group(v_group) then return v_group; end if;
+  if (select count(*) from rank_group_members where profile_id = auth.uid()) >= 10 then
+    raise exception 'TOO_MANY_GROUPS: limite de 10 grupos';
+  end if;
+  if (select count(*) from rank_group_members where group_id = v_group) >= 100 then
+    raise exception 'GROUP_FULL: limite de 100 pessoas';
+  end if;
+  insert into rank_group_members (group_id, profile_id) values (v_group, auth.uid());
+  return v_group;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function rank_group_leave(p_group uuid)
+returns void as $$
+  delete from rank_group_members where group_id = p_group and profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- ---------- LEITURA ----------
+-- Meus grupos, com o andamento da semana.
+create or replace function rank_groups_mine()
+returns table (
+  id uuid, name text, kind text, goal_days smallint, is_owner boolean, members integer,
+  my_days integer, my_goal integer, team_days integer, team_goal integer
+) as $$
+  with mine as (
+    select m.group_id, m.is_owner from rank_group_members m where m.profile_id = auth.uid()
+  )
+  select g.id, g.name, g.kind, g.goal_days, mine.is_owner, count(*)::integer,
+    (max(w.days) filter (where w.profile_id = auth.uid()))::integer,
+    (max(w.goal) filter (where w.profile_id = auth.uid()))::integer,
+    sum(least(w.days, 5))::integer, sum(w.goal)::integer
+  from mine
+  join rank_groups g on g.id = mine.group_id
+  join rank_group_week(array(select group_id from mine), rank_this_week()) w on w.group_id = g.id
+  group by g.id, mine.is_owner
+  order by g.name, g.id;
+$$ language sql security definer stable set search_path = public;
+
+-- Placar do grupo: da semana ou do mês (p_month). Quem ainda não pontuou aparece com zero.
+create or replace function rank_group_rows(p_group uuid, p_month boolean default false)
+returns table (
+  n integer, total integer, display_name text, points integer, active_days integer,
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+) as $$
+  with entries as (
+    select w.profile_id, w.points, w.days as active_days, w.minutes, w.manual
+    from rank_group_week(array[p_group], rank_this_week()) w
+    where not p_month
+    union all
+    select m.profile_id, coalesce(s.points, 0), coalesce(s.active_days, 0), coalesce(s.minutes, 0), coalesce(s.manual, false)
+    from rank_group_members m
+    left join rank_scores_of((now() at time zone 'America/Sao_Paulo')::date, true) s on s.profile_id = m.profile_id
+    where p_month and m.group_id = p_group
+  )
+  select
+    (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer,
+    (count(*) over ())::integer, p.display_name, x.points, x.active_days, x.minutes,
+    (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
+    x.profile_id = auth.uid(), false, x.manual
+  from entries x
+  join rank_participants p on p.profile_id = x.profile_id
+  where rank_in_group(p_group)
+  order by 1;
+$$ language sql security definer stable set search_path = public;
+
+-- Quem está no grupo e como vai na meta. O id é o da participação, não o da pessoa.
+create or replace function rank_group_members_list(p_group uuid)
+returns table (id uuid, display_name text, is_owner boolean, is_me boolean, days integer, goal integer) as $$
+  select m.id, p.display_name, m.is_owner, m.profile_id = auth.uid(), w.days, w.goal
+  from rank_group_week(array[p_group], rank_this_week()) w
+  join rank_group_members m on m.id = w.member_id
+  join rank_participants p on p.profile_id = m.profile_id
+  where rank_in_group(p_group)
+  order by p.display_name, m.id;
+$$ language sql security definer stable set search_path = public;
+
+-- Como foi a semana passada, para quem já estava no grupo. Sem linha = não havia grupo.
+create or replace function rank_group_last_week(p_group uuid)
+returns table (team_days integer, team_goal integer, best_name text, best_points integer) as $$
+  with w as (
+    select x.*, p.display_name from rank_group_week(array[p_group], rank_this_week() - 7) x
+    join rank_participants p on p.profile_id = x.profile_id
+    where rank_in_group(p_group)
+  ), best as (
+    select display_name, points from w where points > 0
+    order by points desc, days desc, minutes desc, display_name limit 1
+  )
+  select sum(least(w.days, 5))::integer, sum(w.goal)::integer,
+    (select display_name from best), (select points from best)
+  from w having count(*) > 0;
+$$ language sql security definer stable set search_path = public;
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  rank_group_member_gone(), rank_this_week(), rank_in_group(uuid, boolean), rank_group_week(uuid[], date),
+  rank_group_create(text, text, integer), rank_group_update(uuid, text, text, integer), rank_group_delete(uuid),
+  rank_group_code(uuid, boolean), rank_group_remove(uuid), rank_group_preview(text), rank_group_join(text),
+  rank_group_leave(uuid), rank_groups_mine(), rank_group_rows(uuid, boolean), rank_group_members_list(uuid),
+  rank_group_last_week(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  rank_group_create(text, text, integer), rank_group_update(uuid, text, text, integer), rank_group_delete(uuid),
+  rank_group_code(uuid, boolean), rank_group_remove(uuid), rank_group_preview(text), rank_group_join(text),
+  rank_group_leave(uuid), rank_groups_mine(), rank_group_rows(uuid, boolean), rank_group_members_list(uuid),
+  rank_group_last_week(uuid)
+to authenticated;
 
 -- =========================================================
 -- STORAGE BUCKETS (execute também via Dashboard > Storage se preferir)
@@ -1437,3 +2632,405 @@ create policy "brand_logos_update_own"
 -- =========================================================
 alter publication supabase_realtime add table messages;
 alter table messages replica identity full;
+
+-- =========================================================
+-- NÚMEROS DE USO (ver migration 025 para detalhes/comentários)
+-- =========================================================
+create table app_owners (
+  profile_id uuid primary key references profiles(id) on delete cascade
+);
+
+create table usage_days (
+  profile_id uuid not null references profiles(id) on delete cascade,
+  day date not null,
+  primary key (profile_id, day)
+);
+create index idx_usage_days_day on usage_days(day);
+
+create table usage_visits (
+  day date not null,
+  page text not null check (page in ('inicio', 'cadastro')),
+  visits integer not null default 0,
+  primary key (day, page)
+);
+
+-- Sem policy: ninguém lê nem grava direto, só as funções abaixo.
+alter table app_owners enable row level security;
+alter table usage_days enable row level security;
+alter table usage_visits enable row level security;
+revoke all on app_owners, usage_days, usage_visits from anon, authenticated;
+
+create or replace function is_app_owner()
+returns boolean as $$
+  select exists (select 1 from app_owners where profile_id = auth.uid());
+$$ language sql security definer stable set search_path = public;
+
+-- Chamada só pelo servidor (/api/uso). Com conta: marca o dia. Sem conta: soma uma visita.
+create or replace function usage_track(p_profile_id uuid, p_page text)
+returns void as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  if p_profile_id is not null then
+    insert into usage_days (profile_id, day)
+    select id, v_today from profiles
+    where id = p_profile_id and id not in (select profile_id from app_owners)
+    on conflict do nothing;
+  elsif p_page is not null then
+    insert into usage_visits (day, page, visits) values (v_today, p_page, 1)
+    on conflict (day, page) do update set visits = usage_visits.visits + 1;
+  end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Tudo o que a tela mostra, só em totais. p_days: contas criadas nos últimos N dias
+-- (nulo = todas). As contas da dona ficam fora de todos os números.
+create or replace function usage_report(p_days integer default 30)
+returns jsonb as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_from date := coalesce(v_today - p_days + 1, '2000-01-01'::date);
+  v_since date := least((select min(day) from usage_days), (select min(day) from usage_visits));
+begin
+  if not is_app_owner() then
+    raise exception 'NOT_AUTHORIZED: só a dona do app vê os números';
+  end if;
+
+  return (
+    with people as (
+      select p.id, p.role, p.personal_id, (p.created_at at time zone 'America/Sao_Paulo')::date as born
+      from profiles p where p.id not in (select profile_id from app_owners)
+    ), visits as (
+      -- bloco 0 = últimos 7 dias, contando hoje; bloco 1 = os 7 anteriores...
+      select distinct u.profile_id, (v_today - u.day) / 7 as block
+      from usage_days u join people on people.id = u.profile_id
+      where u.day > v_today - 56
+    ), done as (
+      select s.profile_id, l.workout_id, (l.completed_at at time zone 'America/Sao_Paulo')::date as day
+      from workout_logs l join students s on s.id = l.student_id
+      join people on people.id = s.profile_id
+    ), trainees as (
+      select p.id, p.personal_id is null as solo,
+        (select count(distinct d.day) from done d where d.profile_id = p.id) as days,
+        exists (select 1 from workouts w join students s on s.id = w.student_id where s.profile_id = p.id) as has_workout
+      from people p where p.role = 'aluno' and p.born >= v_from
+    ), coaches as (
+      select p.id,
+        exists (select 1 from invites i where i.personal_id = p.id) as invited,
+        exists (select 1 from profiles a where a.personal_id = p.id) as has_student,
+        exists (select 1 from workouts w where w.personal_id = p.id) as has_workout,
+        exists (select 1 from workouts w join workout_logs l on l.workout_id = w.id where w.personal_id = p.id) as trained
+      from people p where p.role = 'personal' and p.born >= v_from
+    )
+    select jsonb_build_object(
+      'today', v_today,
+      'since', v_since,
+      'totals', (select jsonb_build_object(
+        'solo', count(*) filter (where role = 'aluno' and personal_id is null),
+        'students', count(*) filter (where role = 'aluno' and personal_id is not null),
+        'personals', count(*) filter (where role = 'personal')) from people),
+      'active', (select jsonb_build_array(
+        count(*) filter (where block = 0), count(*) filter (where block = 1)) from visits),
+      'returned', (select count(*) from visits a join visits b using (profile_id) where a.block = 0 and b.block = 1),
+      'accounts', (select jsonb_build_array(
+        count(*) filter (where born > v_today - 7),
+        count(*) filter (where born > v_today - 14 and born <= v_today - 7)) from people),
+      'workouts', (select jsonb_build_array(
+        count(*) filter (where day > v_today - 7),
+        count(*) filter (where day > v_today - 14 and day <= v_today - 7)) from done),
+      'weeks', (select jsonb_agg(jsonb_build_object(
+          'from', v_today - g * 7 - 6, 'to', v_today - g * 7,
+          'people', (select count(*) from visits where block = g)) order by g desc)
+        -- semana medida pela metade pareceria queda; só a atual aparece incompleta
+        from generate_series(0, 7) g where v_today - g * 7 - 6 >= v_since or (g = 0 and v_since is not null)),
+      'before', jsonb_build_object(
+        'home', (select coalesce(sum(visits), 0) from usage_visits where page = 'inicio' and day >= v_from),
+        'signup', (select coalesce(sum(visits), 0) from usage_visits where page = 'cadastro' and day >= v_from),
+        -- mesmo período das visitas, para a comparação ser justa
+        'accounts', (select count(*) from people where born >= greatest(v_from, v_since)),
+        'unfinished', (select count(*) from auth.users u
+          where not exists (select 1 from profiles p where p.id = u.id)
+            and (u.created_at at time zone 'America/Sao_Paulo')::date >= v_from)),
+      'solo', (select jsonb_build_array(count(*), count(*) filter (where has_workout),
+        count(*) filter (where has_workout and days >= 1), count(*) filter (where has_workout and days >= 2))
+        from trainees where solo),
+      'students', (select jsonb_build_array(count(*), count(*) filter (where has_workout),
+        count(*) filter (where has_workout and days >= 1), count(*) filter (where has_workout and days >= 2))
+        from trainees where not solo),
+      'personals', (select jsonb_build_array(count(*), count(*) filter (where invited or has_student),
+        count(*) filter (where has_student), count(*) filter (where has_student and has_workout),
+        count(*) filter (where has_student and trained)) from coaches)
+    )
+  );
+end;
+$$ language plpgsql security definer stable set search_path = public;
+
+revoke all on function is_app_owner(), usage_track(uuid, text), usage_report(integer) from public, anon, authenticated;
+grant execute on function is_app_owner(), usage_report(integer) to authenticated;
+grant execute on function usage_track(uuid, text) to service_role;
+
+-- ---------- AVISOS NO CELULAR ----------
+-- No máximo um aviso por dia por pessoa, somando lembretes e avisos de amigo.
+-- Os lembretes podem ser desligados em Minha conta.
+create table push_prefs (
+  profile_id uuid primary key references profiles(id) on delete cascade,
+  reminders boolean not null default true,
+  last_sent_on date -- dia (Brasília) do último aviso, de qualquer tipo
+);
+
+alter table push_prefs enable row level security;
+revoke all on push_prefs from anon, authenticated;
+create policy "push_prefs_select_own" on push_prefs for select using (profile_id = auth.uid());
+grant select on push_prefs to authenticated;
+
+create or replace function push_set_reminders(p_on boolean)
+returns void as $$
+  insert into push_prefs (profile_id, reminders) values (auth.uid(), p_on)
+  on conflict (profile_id) do update set reminders = excluded.reminders;
+$$ language sql security definer set search_path = public;
+
+-- Quem pode receber lembrete hoje e os dias em que treinou, com a mesma regra de
+-- trainedDays (src/lib/streak.ts): treino concluído no app ou 20 minutos no rank,
+-- somando o medido e o digitado. A sequência em si é calculada no servidor do app.
+create or replace function push_reminder_targets()
+returns table (profile_id uuid, days date[]) as $$
+  with targets as (
+    select distinct s.profile_id
+    from students s
+    left join push_prefs p on p.profile_id = s.profile_id
+    where s.status = 'active'
+      and exists (select 1 from push_subscriptions u where u.user_id = s.profile_id)
+      and coalesce(p.reminders, true)
+      and p.last_sent_on is distinct from (now() at time zone 'America/Sao_Paulo')::date
+  ), minutes as (
+    select a.profile_id, (a.started_at at time zone 'America/Sao_Paulo')::date as day,
+      rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at))) as total
+    from rank_activities a join targets t on t.profile_id = a.profile_id
+    group by 1, 2
+    union all
+    select m.profile_id, m.day, m.minutes
+    from rank_manual_activities m join targets t on t.profile_id = m.profile_id
+  ), trained as (
+    select s.profile_id, (l.completed_at at time zone 'America/Sao_Paulo')::date as day
+    from workout_logs l
+    join students s on s.id = l.student_id
+    join targets t on t.profile_id = s.profile_id
+    union
+    select m.profile_id, m.day from minutes m group by 1, 2 having sum(m.total) >= 20
+  )
+  select t.profile_id, coalesce(array_agg(d.day order by d.day) filter (where d.day is not null), '{}')
+  from targets t left join trained d on d.profile_id = t.profile_id
+  group by t.profile_id;
+$$ language sql security definer stable set search_path = public;
+
+-- Reserva o aviso do dia. Devolve só quem ainda não recebeu nenhum hoje.
+create or replace function push_claim_day(p_ids uuid[])
+returns table (profile_id uuid) as $$
+  insert into push_prefs as p (profile_id, last_sent_on)
+  select distinct i, (now() at time zone 'America/Sao_Paulo')::date from unnest(p_ids) i
+  on conflict (profile_id) do update set last_sent_on = excluded.last_sent_on
+    where p.last_sent_on is distinct from excluded.last_sent_on
+  returning p.profile_id;
+$$ language sql security definer set search_path = public;
+
+-- Igual à da 020, mas respeitando o limite somado com os lembretes.
+create or replace function rank_claim_alert_pushes(p_actor uuid)
+returns table (recipient_id uuid, actor_name text) as $$
+declare
+  v_now timestamp := now() at time zone 'America/Sao_Paulo';
+begin
+  if extract(hour from v_now) not between 8 and 20 then return; end if;
+
+  return query
+  with due as (
+    update rank_participants p set alert_pushed_at = now()
+    where p.friend_alerts
+      and (p.alert_pushed_at is null or (p.alert_pushed_at at time zone 'America/Sao_Paulo')::date < v_now::date)
+      and not exists (select 1 from push_prefs d where d.profile_id = p.profile_id and d.last_sent_on = v_now::date)
+      and exists (
+        select 1 from rank_friend_alerts a join rank_friendships f on f.id = a.friendship_id
+        where a.recipient_id = p.profile_id and a.pushed_at is null and a.seen_at is null
+          and a.created_at > now() - interval '1 hour'
+          and p_actor in (f.requester_id, f.addressee_id) and p_actor <> p.profile_id
+      )
+    returning p.profile_id
+  ), marked as (
+    update rank_friend_alerts a set pushed_at = now()
+    from due where a.recipient_id = due.profile_id and a.pushed_at is null
+  )
+  select c.profile_id, (select n.display_name from rank_participants n where n.profile_id = p_actor)
+  from push_claim_day(array(select due.profile_id from due)) c;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function push_set_reminders(boolean), push_reminder_targets(), push_claim_day(uuid[]) from public, anon, authenticated;
+grant execute on function push_set_reminders(boolean) to authenticated;
+grant execute on function push_reminder_targets(), push_claim_day(uuid[]) to service_role;
+
+-- =========================================================
+-- DESVINCULAR ALUNO, TROCAR DE PERSONAL E AVISOS NA HORA (ver migration 028)
+-- =========================================================
+
+-- ---------- AVISO DE VÍNCULO ENCERRADO ----------
+-- Mostrado uma vez, na tela inicial de quem não pediu o encerramento.
+create table if not exists link_notices (
+  id uuid primary key default uuid_generate_v4(),
+  recipient_id uuid not null references profiles(id) on delete cascade,
+  other_name text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_link_notices_recipient on link_notices(recipient_id);
+
+-- Sem policy e sem grant: o app só chega na tabela pelas funções.
+alter table link_notices enable row level security;
+revoke all on link_notices from anon, authenticated;
+
+create or replace function link_notices_mine()
+returns table (other_name text) as $$
+  select n.other_name from link_notices n where n.recipient_id = auth.uid() order by n.created_at desc;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function link_notices_seen()
+returns void as $$
+  delete from link_notices where recipient_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- ---------- ENCERRAR O VÍNCULO ----------
+-- Pode ser chamada pelo aluno ou pelo personal dele. A linha de students continua a
+-- mesma e volta a ser da própria pessoa, como em /api/solo, então treinos, cargas,
+-- sequência, medalhas, avaliações e grupos seguem com ela.
+create or replace function end_personal_link(p_student_id uuid)
+returns void as $$
+declare
+  v_student uuid;
+  v_personal uuid;
+  v_me uuid := auth.uid();
+begin
+  select s.profile_id, s.personal_id into v_student, v_personal
+  from students s where s.id = p_student_id for update;
+
+  if v_me is null or v_student is null or v_me not in (v_student, v_personal) then
+    raise exception 'NOT_AUTHORIZED: este vínculo não é seu';
+  end if;
+  if v_student = v_personal then
+    raise exception 'NOT_LINKED: este aluno já treina sem personal';
+  end if;
+
+  -- As anotações eram do personal; o próximo não deve recebê-las.
+  update students set personal_id = v_student, notes = null where id = p_student_id;
+  update profiles set personal_id = null where id = v_student and personal_id = v_personal;
+  update workouts set personal_id = v_student where student_id = p_student_id;
+  update training_plans
+    set personal_id = v_student, status = case when status = 'active' then 'completed'::cycle_status else status end
+    where student_id = p_student_id;
+
+  -- Pedidos sem resposta perdem o sentido.
+  delete from anamneses where student_id = p_student_id and status = 'pending';
+  delete from assessments
+    where student_id = p_student_id and requested and data = '{}'::jsonb and cardinality(images) = 0;
+
+  -- Sai dos desafios em andamento; os encerrados guardam o resultado.
+  delete from challenge_participants cp using challenges c
+    where c.id = cp.challenge_id and cp.student_id = p_student_id and c.personal_id = v_personal
+      and c.end_date >= (now() at time zone 'America/Sao_Paulo')::date;
+
+  -- Senão o contador de não lidas ficaria preso numa conversa que não abre mais.
+  update messages set read_at = now()
+    where read_at is null
+      and ((sender_id = v_student and receiver_id = v_personal) or (sender_id = v_personal and receiver_id = v_student));
+
+  -- O próximo personal pede a própria autorização para dados de saúde.
+  update user_consents set revoked_at = now()
+    where user_id = v_student and kind = 'dados_saude' and revoked_at is null;
+
+  insert into link_notices (recipient_id, other_name)
+  select case when v_me = v_student then v_personal else v_student end, p.full_name
+  from profiles p where p.id = v_me;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- TROCAR DE PERSONAL ----------
+-- Encerra o vínculo atual e aceita o convite na mesma transação: se algo falhar, o
+-- aluno continua com o personal de antes.
+create or replace function switch_personal(p_token text)
+returns void as $$
+declare
+  v_me uuid := auth.uid();
+  v_invite invites%rowtype;
+  v_student uuid;
+begin
+  select * into v_invite from invites where token = p_token for update;
+  if v_invite.id is null or v_invite.status <> 'pending' or v_invite.expires_at < now() then
+    raise exception 'INVITE_INVALID';
+  end if;
+
+  select s.id into v_student
+  from students s join profiles p on p.id = s.profile_id and p.personal_id = s.personal_id
+  where p.id = v_me and p.role = 'aluno' and s.personal_id <> v_invite.personal_id;
+  if v_student is null then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  perform end_personal_link(v_student);
+  update students set personal_id = v_invite.personal_id where id = v_student; -- confere a vaga (trigger abaixo)
+  update workouts set personal_id = v_invite.personal_id where student_id = v_student;
+  update training_plans set personal_id = v_invite.personal_id where student_id = v_student;
+  update profiles set personal_id = v_invite.personal_id where id = v_me;
+  update invites set status = 'accepted' where id = v_invite.id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- O limite de alunos do plano só era conferido ao criar a linha, não ao trocar o personal.
+create or replace trigger trg_enforce_student_plan_limit_on_change
+  before update of personal_id on students
+  for each row when (old.personal_id is distinct from new.personal_id and new.personal_id <> new.profile_id)
+  execute function enforce_student_plan_limit();
+
+-- ---------- QUEM NÃO É MAIS O PERSONAL ----------
+-- Apagar a linha de students levava junto treinos e histórico do aluno. Agora o
+-- personal encerra o vínculo pela função acima.
+revoke delete on students from anon, authenticated;
+
+-- Antes bastava conhecer o id do aluno para gravar um treino na conta dele.
+alter policy "workouts_personal_full_access" on workouts
+  using (personal_id = auth.uid())
+  with check (personal_id = auth.uid() and is_personal_of_student(student_id));
+
+-- Antes qualquer conta podia mandar mensagem para qualquer outra.
+alter policy "messages_sender_insert" on messages
+  with check (
+    sender_id = auth.uid()
+    and exists (
+      select 1 from profiles p
+      where p.id = receiver_id and (p.personal_id = auth.uid() or p.id = my_personal_id())
+    )
+  );
+
+-- Quem recebe só marca como lida; antes podia reescrever o texto.
+revoke update on messages from anon, authenticated;
+grant update (read_at) on messages to authenticated;
+
+-- ---------- AVISOS NA HORA ----------
+-- Cada acontecimento tem uma chave e só avisa uma vez, mesmo que o app peça de novo.
+create table if not exists push_sent (
+  key text primary key,
+  sent_at timestamptz not null default now()
+);
+alter table push_sent enable row level security;
+revoke all on push_sent from anon, authenticated;
+
+create or replace function push_claim_once(p_key text)
+returns boolean as $$
+begin
+  delete from push_sent where sent_at < now() - interval '7 days';
+  insert into push_sent (key) values (p_key) on conflict do nothing;
+  return found;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  link_notices_mine(), link_notices_seen(), end_personal_link(uuid), switch_personal(text), push_claim_once(text)
+from public, anon, authenticated;
+grant execute on function link_notices_mine(), link_notices_seen(), end_personal_link(uuid), switch_personal(text) to authenticated;
+grant execute on function push_claim_once(text) to service_role;

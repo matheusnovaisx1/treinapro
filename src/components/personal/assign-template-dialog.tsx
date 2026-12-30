@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, initials } from '@/lib/utils';
+import { endOtherRoutines } from '@/lib/workouts';
+import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 
 export type AssignStudent = { id: string; name: string; avatar: string | null };
@@ -73,7 +75,10 @@ export function AssignTemplateDialog({
       days: templateDays,
       is_active: true,
     }));
-    const { error } = await supabase.from('workouts').insert(rows);
+    const created = await supabase.from('workouts').insert(rows).select('id');
+    const { error } = created.error
+      ? created
+      : await endOtherRoutines(supabase, Array.from(selected), created.data.map((w) => w.id));
     setSaving(false);
 
     if (error) {
@@ -81,6 +86,7 @@ export function AssignTemplateDialog({
       return;
     }
 
+    notifyServer('treino', (created.data ?? []).map((w) => w.id));
     toast.success(`Treino atribuído a ${selected.size} aluno${selected.size === 1 ? '' : 's'}!`);
     setOpen(false);
     setSelected(new Set());
@@ -97,7 +103,7 @@ export function AssignTemplateDialog({
       <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Atribuir modelo</DialogTitle>
-          <DialogDescription>Cria uma rotina a partir de “{templateName}” para os alunos escolhidos.</DialogDescription>
+          <DialogDescription>Cria uma rotina a partir de “{templateName}” para os alunos escolhidos. Ela entra no lugar da rotina atual de cada um.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-1.5">

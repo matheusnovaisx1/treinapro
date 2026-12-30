@@ -17,7 +17,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }} position="top-right" richColors closeButton />
     </QueryClientProvider>
   );
 }

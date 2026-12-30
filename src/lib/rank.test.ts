@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, formatPoints, heatLevel, isFriendCode, nextRival, rankMessage, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, season, seasonLabel, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -46,7 +46,15 @@ describe('daysLeftInSeason', () => {
 });
 
 const row = (place: number, points: number, is_me = false): RankRow => ({
-  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false,
+  n: place, total: 99, display_name: `P${place}`, points, place, is_me, active_days: 1, minutes: 1, in_prize: false, manual: false,
+});
+
+describe('lastDays', () => {
+  it('começa em hoje no fuso de Brasília e volta 7 dias', () => {
+    const days = lastDays(new Date('2027-01-02T01:00:00Z'));
+    expect(days.map((d) => d.value)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30', '2026-12-29', '2026-12-28', '2026-12-27', '2026-12-26']);
+    expect(days.slice(0, 3).map((d) => d.label)).toEqual(['Hoje', 'Ontem', 'quarta-feira, 30/12']);
+  });
 });
 
 describe('nextRival', () => {
@@ -61,6 +69,20 @@ describe('nextRival', () => {
   it('não responde para quem lidera ou não participa', () => {
     expect(nextRival([row(1, 300, true), row(2, 200)])).toBeNull();
     expect(nextRival([row(1, 300)])).toBeNull();
+  });
+});
+
+describe('duelo da semana', () => {
+  it('conta os dias até domingo no fuso de Brasília', () => {
+    expect(daysLeftInWeek(new Date('2026-12-28T12:00:00Z'))).toBe(7); // segunda
+    expect(daysLeftInWeek(new Date('2027-01-03T12:00:00Z'))).toBe(1); // domingo
+    expect(daysLeftInWeek(new Date('2027-01-04T02:00:00Z'))).toBe(1); // ainda domingo em Brasília
+  });
+
+  it('usa o nome da região ou o do time', () => {
+    const duel = { duel: 0, side_1: [9], side_2: [1, 2], score_1: null, score_2: null, winner: null, closed: false, my_side: null };
+    const names = new Map([[9, 'Ceilândia']]);
+    expect([duelSide(duel, 1, names), duelSide(duel, 2, names)]).toEqual(['Ceilândia', 'Time Raio']);
   });
 });
 
@@ -92,5 +114,14 @@ describe('DF_MAP', () => {
 describe('formatPoints', () => {
   it('separa os milhares', () => {
     expect([0, 950, 1318, 12000].map(formatPoints)).toEqual(['0', '950', '1.318', '12.000']);
+  });
+});
+
+describe('personalNextStep', () => {
+  it('diz só o próximo passo que falta', () => {
+    expect(personalNextStep({ students: 1, joined: 1, counting: 1 })).toMatch('Faltam 2 alunos na sua turma');
+    expect(personalNextStep({ students: 5, joined: 2, counting: 0 })).toMatch('Falta 1 aluno entrar no rank');
+    expect(personalNextStep({ students: 5, joined: 4, counting: 2 })).toMatch('Falta 1 aluno completar 3 dias');
+    expect(personalNextStep({ students: 3, joined: 3, counting: 3 })).toBeNull();
   });
 });

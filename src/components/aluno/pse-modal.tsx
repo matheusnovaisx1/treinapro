@@ -3,12 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Loader2, PartyPopper, Share2 } from 'lucide-react';
+import { Flame, Loader2, PartyPopper, Share2, Trophy } from 'lucide-react';
+import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { shareWorkoutImage } from '@/lib/share';
+import { MANUAL_RULES } from '@/lib/rank';
+import { computeStreak } from '@/lib/streak';
+import { dayInBrasilia, plural } from '@/lib/utils';
 import { formatDurationLabel } from '@/lib/workout-format';
 import { fireConfetti } from '@/lib/confetti';
 import { playSuccessChime } from '@/lib/sound';
@@ -35,6 +39,8 @@ export function PseModal({
   durationSeconds,
   loads,
   records = [],
+  activeDays = [],
+  canLogInRank = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -47,6 +53,10 @@ export function PseModal({
   durationSeconds?: number;
   loads?: Record<string, { weight?: string; reps?: string }>;
   records?: { name: string; weight: number }[];
+  /** Dias já treinados, sem contar este treino. */
+  activeDays?: string[];
+  /** Está no rank e o registro manual está aberto. */
+  canLogInRank?: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -65,6 +75,11 @@ export function PseModal({
     }
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const streak = computeStreak([...activeDays, dayInBrasilia(new Date())]);
+
+  const minutes = Math.min(Math.round((durationSeconds ?? 0) / 60), MANUAL_RULES.maxMinutes);
+  const offerRank = canLogInRank && minutes >= MANUAL_RULES.minMinutes;
+
   function goToDashboard() {
     onOpenChange(false);
     router.push('/aluno/dashboard');
@@ -73,7 +88,7 @@ export function PseModal({
 
   async function handleSubmit() {
     setSaving(true);
-    const { error } = await supabase.from('workout_logs').insert({
+    const { data: log, error } = await supabase.from('workout_logs').insert({
       workout_id: workoutId,
       student_id: studentId,
       day_key: dayKey,
@@ -81,7 +96,7 @@ export function PseModal({
       comment: comment || null,
       duration_seconds: durationSeconds && durationSeconds > 0 ? durationSeconds : null,
       loads: loads && Object.keys(loads).length ? loads : {},
-    });
+    }).select('id').single();
     setSaving(false);
 
     if (error) {
@@ -89,6 +104,7 @@ export function PseModal({
       return;
     }
 
+    notifyServer('concluido', [log.id]);
     toast.success('Treino registrado! Bom trabalho 💪');
     onSaved?.();
     setStep('done');
@@ -122,8 +138,8 @@ export function PseModal({
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent">
                 <PartyPopper className="h-5 w-5" />
               </div>
-              <DialogTitle className="text-center">Treino concluído!</DialogTitle>
-              <DialogDescription className="text-center">De 0 a 10, quanto esse treino foi puxado?</DialogDescription>
+              <DialogTitle className="text-center">Como foi o treino?</DialogTitle>
+              <DialogDescription className="text-center">De 0 a 10, quanto foi puxado? Depois é só salvar.</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-2">
@@ -146,8 +162,9 @@ export function PseModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Comentário (opcional)</Label>
+              <Label htmlFor="pse-comment">Comentário (opcional)</Label>
               <textarea
+                id="pse-comment"
                 className="min-h-[80px] w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 placeholder="Como você se sentiu hoje?"
                 value={comment}
@@ -187,6 +204,22 @@ export function PseModal({
               ))}
             </dl>
 
+            <div className="flex items-center gap-3 rounded-2xl bg-accent/15 p-3">
+              <Flame className="tp-flame h-9 w-9 shrink-0 fill-accent text-accent" aria-hidden />
+              <div>
+                <p className="font-display text-lg font-extrabold leading-tight">
+                  {streak.current === 1 ? 'Sua sequência começou!' : `${plural(streak.current, 'dia')} em sequência`}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {streak.shouldRest
+                    ? 'Você treina há dias sem folga. Descanse amanhã: a sequência continua.'
+                    : streak.current > 1 && streak.current >= streak.best
+                      ? 'É o seu recorde!'
+                      : 'Até 2 dias de descanso não quebram a sequência.'}
+                </p>
+              </div>
+            </div>
+
             {records.length > 0 && (
               <div className="rounded-lg border border-gold/40 bg-gold/10 p-3">
                 <p className="text-center text-sm font-bold text-foreground">🏆 Novo recorde pessoal!</p>
@@ -202,7 +235,12 @@ export function PseModal({
             )}
 
             <div className="flex flex-col gap-2">
-              <Button variant="accent" onClick={handleShare} disabled={sharing}>
+              {offerRank && (
+                <Button variant="accent" onClick={() => router.push(`/aluno/rank?registrar=${minutes}`)}>
+                  <Trophy className="h-4 w-4" /> Contar {minutes} min no rank
+                </Button>
+              )}
+              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare} disabled={sharing}>
                 <Share2 className="h-4 w-4" /> {sharing ? 'Gerando imagem…' : 'Compartilhar treino'}
               </Button>
               <Button variant="ghost" onClick={goToDashboard}>

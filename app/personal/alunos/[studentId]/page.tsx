@@ -5,7 +5,9 @@ import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EndLinkCard } from '@/components/end-link-card';
 import { StudentTabs } from '@/components/personal/student-tabs';
+import { isPendingAssessment, measureNumber } from '@/lib/assessments';
 import { initials } from '@/lib/utils';
 import { hasPremiumFeatures } from '@/lib/plans';
 import { whatsappLink } from '@/lib/whatsapp';
@@ -41,8 +43,8 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
     : { data: [] as any[] };
 
   const evolutionData: EvolutionPoint[] = (assessments ?? [])
-    .filter((a) => a.type === 'morfologica' && a.data)
-    .map((a) => ({ date: a.created_at, weight: (a.data as any).peso ?? (a.data as any).weight, bodyFat: (a.data as any).gordura ?? (a.data as any).bodyFat }))
+    .filter((a) => a.type === 'morfologica' && !isPendingAssessment(a))
+    .map((a) => ({ date: a.created_at, weight: measureNumber((a.data as any).peso ?? (a.data as any).weight), bodyFat: measureNumber((a.data as any).gordura ?? (a.data as any).bodyFat) }))
     .reverse();
 
   const profile = student.profile as any;
@@ -99,6 +101,8 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
         evolutionData={evolutionData}
         canExportReport={hasPremiumFeatures(owner?.plan)}
       />
+
+      <EndLinkCard studentId={student.id} otherName={profile?.full_name ?? 'este aluno'} as="personal" />
     </div>
   );
 }

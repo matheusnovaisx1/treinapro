@@ -15,6 +15,15 @@ export const RANK_RULES = {
   consistencyDays: 12,
 } as const;
 
+/** Regras do rank dos personais, iguais às da migration 024. */
+export const PERSONAL_RULES = {
+  minStudents: 3, // alunos contando para a turma aparecer
+  minDays: 3, // dias de treino no mês para o aluno contar
+} as const;
+
+/** Limites do registro manual, iguais aos da tabela rank_manual_activities. */
+export const MANUAL_RULES = { minMinutes: 5, maxMinutes: 180 } as const;
+
 export type RegionRow = {
   region_id: number;
   name: string;
@@ -33,7 +42,53 @@ export type RankRow = {
   place: number;
   is_me: boolean;
   in_prize: boolean; // pagou a taxa do mês
+  manual: boolean; // tem treino digitado contando nos pontos
 };
+
+export type PersonalRow = {
+  place: number;
+  total: number;
+  display_name: string;
+  slug: string | null; // página pública, se o personal ligou
+  score: number; // média da turma, com ajuste para turma pequena
+  students: number; // alunos que contam
+  is_mine: boolean; // a turma do personal ou do aluno que está vendo
+  manual: boolean;
+};
+
+/** O que falta para a turma aparecer no rank dos personais. Nulo quando já aparece. */
+export function personalNextStep(p: { students: number; joined: number; counting: number }): string | null {
+  const { minStudents, minDays } = PERSONAL_RULES;
+  if (p.counting >= minStudents) return null;
+  const missing = (n: number) => (n === 1 ? 'Falta 1 aluno' : `Faltam ${n} alunos`);
+  if (p.students < minStudents) return `${missing(minStudents - p.students)} na sua turma. Convide pela tela inicial.`;
+  if (p.joined < minStudents) return `${missing(minStudents - p.joined)} entrar no rank. Mande o convite abaixo.`;
+  return `${missing(minStudents - p.counting)} completar ${minDays} dias de treino neste mês.`;
+}
+
+export type DuelRow = {
+  duel: number;
+  side_1: number[]; // ids de região
+  side_2: number[];
+  score_1: number | null; // nulo até 5 pessoas pontuarem em cada lado
+  score_2: number | null;
+  winner: 0 | 1 | 2 | null; // 0 = empate
+  closed: boolean;
+  my_side: 1 | 2 | null;
+};
+
+/** Nome de um lado do duelo: a região, ou o time quando várias jogam juntas. */
+export function duelSide(duel: DuelRow, side: 1 | 2, names: Map<number, string>): string {
+  const ids = side === 1 ? duel.side_1 : duel.side_2;
+  if (ids.length === 1) return names.get(ids[0]) ?? 'Região';
+  return side === 1 ? 'Time Fogo' : 'Time Raio';
+}
+
+/** Dias que faltam para a semana (seg a dom) acabar, contando hoje, no fuso de Brasília. */
+export function daysLeftInWeek(now = new Date()): number {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  return 7 - ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7);
+}
 
 export type Friend = { id: string; display_name: string; status: FriendStatus };
 
@@ -42,6 +97,18 @@ export const FRIEND_COOKIE = 'tp_amigo';
 
 export function isFriendCode(code: unknown): code is string {
   return typeof code === 'string' && /^[0-9a-f]{12}$/.test(code);
+}
+
+export type DayOption = { value: string; label: string };
+
+/** Hoje e os 6 dias anteriores no fuso de Brasília, para escolher quando foi o treino. */
+export function lastDays(now = new Date()): DayOption[] {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now).split('-').map(Number);
+  const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.UTC(y, m - 1, d - i));
+    return { value: date.toISOString().slice(0, 10), label: i === 0 ? 'Hoje' : i === 1 ? 'Ontem' : weekday.format(date) };
+  });
 }
 
 /** Pontos de um dia a partir dos minutos treinados. */
@@ -82,7 +149,7 @@ export function daysLeftInSeason(now = new Date()): number {
 
 /**
  * Quem está logo acima e quantos pontos faltam para passar. O banco sempre manda
- * essa pessoa junto com a primeira parte da lista (rank_board).
+ * essa pessoa junto com a primeira parte da lista (rank_board_rows).
  */
 export function nextRival(rows: RankRow[]): { name: string; gap: number } | null {
   const me = rows.find((r) => r.is_me);
@@ -92,7 +159,7 @@ export function nextRival(rows: RankRow[]): { name: string; gap: number } | null
   return { name: above.display_name, gap: above.points - me.points + 1 };
 }
 
-/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board. */
+/** O recado para a pessoa: o que falta para ela subir. `rows` vem da rank_board_rows. */
 export function rankMessage(rows: RankRow[], isPast = false): string | null {
   const me = rows.find((r) => r.is_me);
   if (!me) return isPast ? 'Você não pontuou neste mês.' : `Treine ${RANK_RULES.minMinutes} minutos hoje e entre na disputa.`;

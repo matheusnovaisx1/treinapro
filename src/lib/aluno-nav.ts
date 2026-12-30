@@ -1,12 +1,15 @@
 import {
   Camera,
   ClipboardList,
+  Crown,
   Dumbbell,
   House,
   MessageSquare,
   Repeat,
   Swords,
   Trophy,
+  UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -28,10 +31,13 @@ export const MAIN_NAV: AlunoNavItem[] = [
 
 // Ficam dentro de "Mais" no celular e no fim do menu lateral no computador.
 export const MORE_NAV: AlunoNavItem[] = [
+  { href: '/aluno/grupos', label: 'Grupos', icon: UsersRound },
   { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
   { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },
   { href: '/aluno/rotina', label: 'Trocar de treino', icon: Repeat, only: 'semPersonal' },
+  { href: '/aluno/planos', label: 'Planos', icon: Crown },
+  { href: '/aluno/conta', label: 'Minha conta', icon: UserRound },
 ];
 
 export function visibleTo(items: AlunoNavItem[], solo: boolean) {

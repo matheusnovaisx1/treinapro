@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
-import { createOwnProfile, FIRST_SCREEN } from '@/lib/create-profile';
+import { createOwnProfile, firstScreen } from '@/lib/create-profile';
 import { safePath } from '@/lib/safe-path';
 import { loginSchema, type LoginInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
@@ -71,7 +71,7 @@ function LoginForm() {
           toast.error('Não foi possível preparar sua conta', { description: createError.message });
           return;
         }
-        router.push(inviteUrl ?? FIRST_SCREEN[role]);
+        router.push(inviteUrl ?? firstScreen(role, document.cookie));
         router.refresh();
         return;
       }

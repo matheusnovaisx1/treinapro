@@ -1,15 +1,18 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, ClipboardList } from 'lucide-react';
+import { ArrowRight, ChevronRight, ClipboardList, Medal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
+import { EnableNotifications } from '@/components/aluno/enable-notifications';
+import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
 import { weeklyStats } from '@/lib/weekly-stats';
 import { getPlanTier } from '@/lib/plans';
+import { paidPlansOpen } from '@/lib/plan-offer';
 
 const DAY = 86_400_000;
 
@@ -30,10 +33,11 @@ export default async function PersonalDashboardPage() {
   const [
     { data: profile },
     { data: studentRows },
-    { count: totalWorkouts },
+    { data: workoutRows },
     { count: totalLogs },
     { count: pendingAnamneses },
     { data: recentLogs },
+    { data: linkNotices },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
     supabase
@@ -41,7 +45,7 @@ export default async function PersonalDashboardPage() {
       .select('id, created_at, profile:profiles!students_profile_id_fkey(full_name, avatar_url)')
       .eq('personal_id', user!.id)
       .order('created_at', { ascending: false }),
-    supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('personal_id', user!.id),
+    supabase.from('workouts').select('student_id, is_active').eq('personal_id', user!.id),
     supabase
       .from('workout_logs')
       .select('id, students!inner(personal_id)', { count: 'exact', head: true })
@@ -53,6 +57,7 @@ export default async function PersonalDashboardPage() {
       .eq('students.personal_id', user!.id)
       .gte('completed_at', eightWeeksAgo.toISOString())
       .order('completed_at', { ascending: false }),
+    supabase.rpc('link_notices_mine'),
   ]);
 
   const tier = getPlanTier(profile?.plan ?? 'free');
@@ -60,16 +65,18 @@ export default async function PersonalDashboardPage() {
   const weeks = weeklyStats(logs);
   const [lastWeek, thisWeek] = weeks.slice(-2);
 
+  const withWorkout = new Set((workoutRows ?? []).filter((w) => w.is_active).map((w) => w.student_id));
   const students = ((studentRows ?? []) as any[]).map((s) => {
     const status = lastWorkoutStatus(logs.find((l) => l.student_id === s.id)?.completed_at ?? null);
     // Quem acabou de entrar e ainda não treinou não conta como parado.
     const quiet = status.days >= 7 && Date.now() - Date.parse(s.created_at) >= 7 * DAY;
-    return { id: s.id as string, name: (s.profile?.full_name ?? 'Aluno') as string, avatar: s.profile?.avatar_url as string | null, quiet, ...status };
+    return { id: s.id as string, name: (s.profile?.full_name ?? 'Aluno') as string, avatar: s.profile?.avatar_url as string | null, quiet, noWorkout: !withWorkout.has(s.id), ...status };
   });
   const hasStudents = students.length > 0;
+  const waiting = students.filter((s) => s.noWorkout).length;
   const quiet = students.filter((s) => s.quiet).length;
-  // Quem está parado há mais tempo vem primeiro: é quem precisa de uma mensagem.
-  const shown = [...students].sort((a, b) => (a.days === b.days ? 0 : b.days - a.days)).slice(0, 5);
+  // Primeiro quem está sem treino montado, depois quem está parado há mais tempo.
+  const shown = [...students].sort((a, b) => Number(b.noWorkout) - Number(a.noWorkout) || (a.days === b.days ? 0 : b.days - a.days)).slice(0, 5);
   const newestStudentHref = hasStudents ? `/personal/alunos/${students[0].id}` : '/personal/alunos';
 
   return (
@@ -81,8 +88,10 @@ export default async function PersonalDashboardPage() {
             {hasStudents ? 'Veja como estão seus alunos.' : 'Vamos colocar seu primeiro aluno para treinar?'}
           </p>
         </div>
-        <InviteStudentDialog currentPlan={profile?.plan} />
+        <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
       </header>
+
+      <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 
       <FirstStepsCard
         steps={[
@@ -94,7 +103,7 @@ export default async function PersonalDashboardPage() {
           {
             title: 'Monte o treino dele',
             text: 'Escolha os exercícios, as séries e as repetições. O treino aparece na hora no celular do aluno.',
-            done: !!totalWorkouts,
+            done: !!workoutRows?.length,
             href: `${newestStudentHref}/treino/novo`,
             action: 'Montar treino',
           },
@@ -137,6 +146,11 @@ export default async function PersonalDashboardPage() {
                 </Link>
               </Button>
             </div>
+            {waiting > 0 && (
+              <p className="text-sm font-bold">
+                {waiting === 1 ? '1 aluno espera' : `${waiting} alunos esperam`} você montar o treino.
+              </p>
+            )}
             {quiet > 0 && (
               <p className="text-sm text-muted-foreground">
                 {quiet === 1 ? '1 aluno está' : `${quiet} alunos estão`} sem treinar há uma semana ou mais. Que tal mandar um oi?
@@ -145,14 +159,16 @@ export default async function PersonalDashboardPage() {
             <ul className="mt-2 divide-y">
               {shown.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/personal/alunos/${s.id}`} className="flex items-center gap-3 py-3">
+                  <Link href={`/personal/alunos/${s.id}${s.noWorkout ? '/treino/novo' : ''}`} className="flex items-center gap-3 py-3">
                     <Avatar className="h-11 w-11">
                       <AvatarImage src={s.avatar ?? undefined} alt="" />
                       <AvatarFallback>{initials(s.name)}</AvatarFallback>
                     </Avatar>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display font-bold">{s.name}</span>
-                      <span className={cn('block text-sm', s.days <= 1 ? 'text-success' : 'text-muted-foreground')}>{s.text}</span>
+                      <span className={cn('block text-sm', s.noWorkout ? 'font-bold text-accent' : s.days <= 1 ? 'text-success' : 'text-muted-foreground')}>
+                        {s.noWorkout ? 'Falta montar o treino' : s.text}
+                      </span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
                   </Link>
@@ -160,6 +176,14 @@ export default async function PersonalDashboardPage() {
               ))}
             </ul>
           </section>
+
+          <LinkCard
+            href="/personal/rank"
+            icon={<Medal className="h-5 w-5" />}
+            title="Rank dos personais"
+            text="Seus alunos treinam e a sua turma sobe."
+            tone="gold"
+          />
 
           {!!pendingAnamneses && (
             <LinkCard
@@ -169,6 +193,8 @@ export default async function PersonalDashboardPage() {
               text={`${plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam')}`}
             />
           )}
+
+          <EnableNotifications audience="personal" />
 
           {tier.studentLimit !== null && (
             <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-sm text-muted-foreground">
