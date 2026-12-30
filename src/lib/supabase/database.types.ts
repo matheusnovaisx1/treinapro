@@ -348,6 +348,31 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['push_subscriptions']['Row']>;
         Relationships: [];
       };
+      // Treino com IA (ver migration 043): só o servidor grava
+      ai_access: {
+        Row: { profile_id: string; until: string; created_at: string };
+        Insert: { profile_id: string; until: string };
+        Update: { until?: string };
+        Relationships: [];
+      };
+      ai_requests: {
+        Row: {
+          id: string;
+          profile_id: string;
+          kind: 'criar' | 'revisar';
+          status: 'pendente' | 'pronto' | 'usado' | 'falhou';
+          workout_id: string | null;
+          input: unknown;
+          result: unknown;
+          model: string | null;
+          input_tokens: number | null;
+          output_tokens: number | null;
+          created_at: string;
+        };
+        Insert: Partial<Database['public']['Tables']['ai_requests']['Row']> & { profile_id: string; kind: 'criar' | 'revisar' };
+        Update: Partial<Database['public']['Tables']['ai_requests']['Row']>;
+        Relationships: [];
+      };
       user_consents: {
         Row: {
           id: string;
@@ -842,6 +867,8 @@ export type Database = {
         Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
       };
       rank_close_season: { Args: { p_season: string }; Returns: number };
+      // Treino com IA (ver migration 043): só service_role
+      ai_start: { Args: { p_profile: string; p_kind: string; p_input: unknown; p_workout: string | null; p_daily_cap: number }; Returns: string };
       // Números de uso (ver migration 025)
       is_app_owner: { Args: Record<string, never>; Returns: boolean };
       usage_track: { Args: { p_profile_id: string | null; p_page: 'inicio' | 'cadastro' | null }; Returns: undefined };
