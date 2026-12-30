@@ -1,3 +1,4 @@
+import { GroupInbox } from '@/components/groups/group-inbox';
 import { Trophy } from 'lucide-react';
 import { AreaTabs } from '@/components/nav/area-tabs';
 import { LinkCard } from '@/components/link-card';
@@ -35,11 +36,12 @@ export default async function AmigosPage() {
   const requests = relations.data.filter(f => f.status === 'recebido');
   const managed = relations.data.filter(f => f.status !== 'recebido');
   const friends = board.data.filter(f => !f.is_me)
-    .sort((a, b) => a.display_name.localeCompare(b.display_name, 'pt-BR'));
+    .sort((a, b) => b.points - a.points);
 
   return (
     <div className="space-y-5">
       <AreaTabs />
+      <GroupInbox />
       <div className="rounded-3xl bg-card p-5">
         <FriendSearch key={JSON.stringify(relations.data)} />
       </div>
