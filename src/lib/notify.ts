@@ -62,6 +62,14 @@ export function contactAcceptedNotice(personalName: string | null | undefined): 
   return { title: `${firstName(personalName, 'O personal')} aceitou você!`, body: 'Toque para começar a treinar junto.', url: '/aluno/personais' };
 }
 
+export function referralNotice(friends: number, newMedal: boolean): PushPayload {
+  return {
+    title: friends === 1 ? 'Seu amigo pegou o ritmo!' : `${friends} amigos pegaram o ritmo!`,
+    body: newMedal ? 'Você ganhou a medalha “Trouxe um amigo”.' : 'Quem você trouxe já treinou em 3 dias.',
+    url: newMedal ? '/aluno/conta/medalhas' : '/aluno/amigos',
+  };
+}
+
 /**
  * Avisa uma pessoa em todos os aparelhos dela, uma única vez por chave. Nunca lança
  * erro: roda depois da resposta e não pode atrapalhar o que já foi salvo.

@@ -19,6 +19,9 @@ export const RANK_RULES = {
   consistencyDays: 12,
 } as const;
 
+/** Dias diferentes que a pessoa indicada precisa treinar, igual ao da migration 048. */
+export const REFERRAL_DAYS = 3;
+
 /** Regras do rank dos personais, iguais às da migration 024. */
 export const PERSONAL_RULES = {
   minStudents: 3, // alunos contando para a turma aparecer
@@ -198,6 +201,12 @@ export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: stri
     podium: false,
   },
   regiao_campea: { emoji: '🗺️', label: 'Região campeã', how: 'Todos que pontuaram na região vencedora', podium: false },
+  indicacao: {
+    emoji: '🤝',
+    label: 'Trouxe um amigo',
+    how: `Quem trouxer alguém que crie a conta e treine em ${REFERRAL_DAYS} dias`,
+    podium: false,
+  },
 };
 
 /** Medalhas juntas por tipo, na ordem em que o app as mostra. */
@@ -215,4 +224,13 @@ export function timeInApp(since: string, now = new Date()): { value: string; uni
   if (total < 12) return { value: String(total), unit: total === 1 ? 'mês' : 'meses' };
   const years = Math.floor(total / 12);
   return { value: String(years), unit: years === 1 ? 'ano' : 'anos' };
+}
+
+/** Quantas pessoas vieram pelo link. Nulo quando ninguém veio ainda. */
+export function referralStatus({ waiting, trained }: { waiting: number; trained: number }): string | null {
+  const parts = [
+    trained && (trained === 1 ? '1 amigo já treina com você no app' : `${trained} amigos já treinam com você no app`),
+    waiting && (waiting === 1 ? '1 criou a conta e está começando' : `${waiting} criaram a conta e estão começando`),
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(' e ')}.` : null;
 }

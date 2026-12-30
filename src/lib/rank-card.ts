@@ -27,6 +27,7 @@ export const MEDAL_POSE: Record<MedalKind, MascotPose> = {
   musculacao: 'peso',
   constancia: 'corda',
   regiao_campea: 'futebol',
+  indicacao: 'dupla',
 };
 
 const isMedalKind = (kind: string): kind is MedalKind => kind in MEDALS;
@@ -86,7 +87,7 @@ export function medalCard(name: string, medal: EarnedMedal & { kind: MedalKind }
     detail: `ganhou medalha em ${seasonLabel(medal.season)}`,
     pose: MEDAL_POSE[medal.kind],
     hero: info.label,
-    caption: info.podium ? `${medal.place}º lugar` : 'medalha do mês no rank do DF',
+    caption: info.podium ? `${medal.place}º lugar` : medal.kind === 'indicacao' ? 'e ganhou companhia no treino' : 'medalha do mês no rank do DF',
     stats: [],
     manual: false,
     seal: null,

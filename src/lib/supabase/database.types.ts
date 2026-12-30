@@ -24,7 +24,7 @@ export type ExperienceLevel = 'iniciante' | 'intermediario' | 'avancado';
 export type CycleStatus = 'draft' | 'active' | 'completed' | 'paused';
 export type MesocycleFocus = 'adaptacao' | 'hipertrofia' | 'forca' | 'deload';
 // Rank regional (ver migration 016)
-export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea';
+export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'constancia' | 'regiao_campea' | 'indicacao';
 export type FriendStatus = 'eu' | 'nenhum' | 'enviado' | 'recebido' | 'amigos';
 export type MicrocycleStatus = 'upcoming' | 'current' | 'done' | 'skipped';
 
@@ -613,6 +613,9 @@ export type Database = {
       rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
       rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
       rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
+      referral_claim: { Args: { p_code: string }; Returns: boolean };
+      referral_mine: { Args: Record<string, never>; Returns: { waiting: number; trained: number }[] };
+      referral_settle: { Args: { p_inviter?: string }; Returns: { inviter_id: string; friends: number; new_medal: boolean }[] };
       rank_friends: { Args: Record<string, never>; Returns: { id: string; display_name: string; status: FriendStatus }[] };
       rank_friends_rows: {
         Args: { p_season: string };
