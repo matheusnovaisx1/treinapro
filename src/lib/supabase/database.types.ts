@@ -369,6 +369,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      photo_reviews: {
+        Row: { photo_name: string; kept_at: string };
+        Insert: { photo_name: string };
+        Update: never;
+        Relationships: [];
+      };
       rank_participants: {
         Row: {
           profile_id: string;
@@ -541,6 +547,13 @@ export type Database = {
           medals: { season: string; kind: MedalKind; place: number }[];
           photo: string | null;
         }[];
+      };
+      // Denúncia de foto (ver migration 036)
+      rank_report_photo: { Args: { p_code: string }; Returns: undefined };
+      photo_hidden_mine: { Args: Record<string, never>; Returns: boolean };
+      photo_reports_pending: {
+        Args: Record<string, never>;
+        Returns: { photo: string; display_name: string; reports: number; hidden: boolean }[];
       };
       rank_set_photo: { Args: { p_on: boolean }; Returns: undefined };
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };

@@ -1,25 +1,25 @@
 import { Wallet } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
-import { brl, dueText, feeStatus } from '@/lib/fees';
+import { brl, dueText, feeStatus, type FeeCharge, type FeeMine } from '@/lib/fees';
 import { createClient } from '@/lib/supabase/server';
 import { dayInBrasilia, plural } from '@/lib/utils';
 
 const SOON_DAYS = 5;
 
-/** No início do aluno: a mensalidade mais antiga que está atrasada ou perto de vencer. */
-export async function StudentFeeCard() {
-  const { data: fee } = await createClient().rpc('fee_mine');
-  const now = new Date();
+/** A mensalidade mais antiga que está atrasada ou perto de vencer. */
+export function feeToPay(fee: FeeMine | null, now = new Date()) {
   const today = dayInBrasilia(now);
   const limit = dayInBrasilia(new Date(now.getTime() + SOON_DAYS * 86_400_000));
-  const next = fee?.charges.filter((c) => ['aberta', 'atrasada'].includes(feeStatus(c, today)) && c.due_on <= limit).at(-1);
-  if (!next) return null;
+  return fee?.charges.filter((c) => ['aberta', 'atrasada'].includes(feeStatus(c, today)) && c.due_on <= limit).at(-1);
+}
+
+export function StudentFeeCard({ charge }: { charge: FeeCharge }) {
   return (
     <LinkCard
       href="/aluno/mensalidade"
       icon={<Wallet className="h-5 w-5" />}
-      title={`Mensalidade de ${brl(next.amount_cents)}`}
-      text={`${dueText(next.due_on, today)}. Toque para pagar.`}
+      title={`Mensalidade de ${brl(charge.amount_cents)}`}
+      text={`${dueText(charge.due_on, dayInBrasilia(new Date()))}. Toque para pagar.`}
     />
   );
 }
