@@ -166,7 +166,7 @@ export function InstallSteps() {
 
   if (state !== 'site') {
     return (
-      <div className="rounded-3xl border bg-card p-6">
+      <div className="rounded-3xl bg-card p-6">
         <CheckCircle2 className="h-9 w-9 text-success" aria-hidden />
         <h2 className="mt-3 font-display text-xl font-bold">
           {state === 'app' ? 'Você já está no app' : 'Pronto, o TreinaPro está no seu aparelho'}
@@ -224,7 +224,7 @@ export function InstallSteps() {
 
       <ol className="mt-6 space-y-3">
         {STEPS[guide].map((step, i) => (
-          <li key={i} className="flex items-center gap-4 rounded-3xl border bg-card p-4">
+          <li key={i} className="flex items-center gap-4 rounded-3xl bg-card p-4">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent font-display font-extrabold text-accent-foreground">
               {i + 1}
             </span>

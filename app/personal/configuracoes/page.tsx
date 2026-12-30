@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import Link from 'next/link';
 import { Crown, ArrowRight, Palette } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -22,9 +23,7 @@ export default async function ConfiguracoesPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Configurações</h1>
-      </div>
+      <PageHeader title="Minha conta" back={{ href: '/personal/mais', label: 'Mais' }} />
 
       <Card>
         <CardHeader>
@@ -63,12 +62,14 @@ export default async function ConfiguracoesPage() {
         </CardContent>
       </Card>
 
+      <section id="avisos" aria-label="Avisos" className="scroll-mt-6 space-y-3">
       <EnableNotifications explainUnsupported audience="personal" />
       <ReminderSwitch
         initial={push?.reminders ?? true}
         title="Avisar quando um aluno treinar"
         text="Um aviso a cada treino concluído. Mensagens e alunos novos sempre avisam."
       />
+      </section>
 
       <OwnerNumbersLink />
 

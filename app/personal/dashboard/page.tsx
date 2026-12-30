@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import { CalendarDays, ClipboardList, Crown, Medal, UserSearch } from 'lucide-react';
+import { ArrowRight, CalendarClock, ClipboardList, Crown, Medal, UserSearch, Wallet } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { TodayList } from '@/components/personal/today-list';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
-import { PersonalFeeCard } from '@/components/fee-home-card';
+import { feesToSolve } from '@/components/fee-home-card';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { LinkList } from '@/components/link-list';
@@ -40,6 +40,7 @@ export default async function PersonalDashboardPage() {
     { data: sentMessages },
     { data: todayLessons },
     { count: lessonRequests },
+    { data: feeRows },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
     supabase
@@ -76,7 +77,7 @@ export default async function PersonalDashboardPage() {
       .order('created_at', { ascending: false }),
     supabase
       .from('lessons')
-      .select('starts_at')
+      .select('starts_at, student_id')
       .eq('personal_id', user!.id)
       .neq('status', 'cancelada')
       .gte('starts_at', dayStart(day))
@@ -88,6 +89,7 @@ export default async function PersonalDashboardPage() {
       .eq('personal_id', user!.id)
       .eq('status', 'remarcar')
       .gt('starts_at', new Date().toISOString()),
+    supabase.rpc('fee_overview'),
   ]);
 
   const newContacts = (contacts ?? []).filter((c) => c.status === 'novo').length;
@@ -129,10 +131,26 @@ export default async function PersonalDashboardPage() {
   const newestStudentHref = hasStudents ? `/personal/alunos/${base[0].id}` : '/personal/alunos';
   const nextLesson = (todayLessons ?? []).find((l) => Date.parse(l.starts_at) > Date.now());
 
+  const fees = feesToSolve(feeRows?.[0]);
+  const toSolve = (
+    <LinkList
+      title="Para resolver"
+      items={[
+        ...(newContacts > 0
+          ? [{ href: '/personal/novos-alunos', icon: <UserSearch />, title: plural(newContacts, 'novo pedido', 'novos pedidos'), text: 'Alguém quer treinar com você' }]
+          : []),
+        ...(lessonRequests
+          ? [{ href: '/personal/agenda', icon: <CalendarClock />, title: plural(lessonRequests, 'pedido para remarcar', 'pedidos para remarcar'), text: 'Aceite ou escolha outro horário' }]
+          : []),
+        ...(fees ? [{ href: '/personal/mensalidades', icon: <Wallet />, title: 'Mensalidades', text: fees }] : []),
+      ]}
+    />
+  );
+
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-1">
-        <div>
+    <div className="space-y-5">
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">Olá, {profile?.full_name?.split(' ')[0] ?? 'personal'}</h1>
           <p className="text-muted-foreground">
             {hasStudents ? 'Veja como estão seus alunos.' : 'Vamos colocar seu primeiro aluno para treinar?'}
@@ -143,17 +161,7 @@ export default async function PersonalDashboardPage() {
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 
-      {newContacts > 0 && (
-        <LinkCard
-          href="/personal/novos-alunos"
-          tone="gold"
-          icon={<UserSearch className="h-5 w-5" />}
-          title={plural(newContacts, 'novo pedido', 'novos pedidos')}
-          text="Quem procura personal escolheu você. Toque para responder."
-        />
-      )}
-
-      <PersonalFeeCard />
+      {!hasStudents && toSolve}
 
       <FirstStepsCard
         steps={[
@@ -192,18 +200,32 @@ export default async function PersonalDashboardPage() {
 
       {hasStudents && (
         <>
-          {!!lessonRequests && (
-            <LinkCard
-              href="/personal/agenda"
-              icon={<CalendarDays className="h-5 w-5" />}
-              title={plural(lessonRequests, 'pedido para remarcar', 'pedidos para remarcar')}
-              text="Toque para aceitar ou escolher outro horário."
-            />
-          )}
+          <Link href="/personal/agenda" className="tp-tap block rounded-3xl bg-accent p-5 text-accent-foreground">
+            <span className="flex items-center justify-between gap-3 text-sm font-bold">
+              {nextLesson ? 'Próxima aula hoje' : 'Agenda de hoje'} <ArrowRight className="h-5 w-5" aria-hidden />
+            </span>
+            {nextLesson ? (
+              <span className="mt-2 flex items-end justify-between gap-4">
+                <span className="font-display text-5xl font-black leading-none tracking-tight tabular-nums">{timeInBrasilia(nextLesson.starts_at)}</span>
+                <span className="min-w-0 text-right">
+                  <span className="block truncate font-display text-lg font-extrabold leading-tight">
+                    {base.find((s) => s.id === nextLesson.student_id)?.name ?? 'Aluno'}
+                  </span>
+                  <span className="block text-sm font-semibold">{lessonsSummary(todayLessons?.length ?? 0)} no dia</span>
+                </span>
+              </span>
+            ) : (
+              <span className="mt-2 block font-display text-2xl font-extrabold leading-tight">
+                {todayLessons?.length ? 'As aulas de hoje já foram' : 'Nenhuma aula marcada'}
+              </span>
+            )}
+          </Link>
+
+          {toSolve}
 
           <TodayList items={today} userId={user!.id} />
 
-          <section className="rounded-3xl border bg-card p-5">
+          <section className="rounded-3xl bg-card p-5">
             <div className="flex items-center gap-4">
               <p className="shrink-0 font-display text-5xl font-black leading-none tracking-tight text-accent tabular-nums">
                 {thisWeek.trainings}
@@ -222,19 +244,13 @@ export default async function PersonalDashboardPage() {
           </section>
 
           <LinkList
-            label="Atalhos"
+            title="Sua turma"
             items={[
-              {
-                href: '/personal/agenda',
-                icon: <CalendarDays className="h-6 w-6" />,
-                title: 'Agenda de hoje',
-                text: `${lessonsSummary(todayLessons?.length ?? 0)}${nextLesson ? `. A próxima é às ${timeInBrasilia(nextLesson.starts_at)}` : ''}`,
-              },
               ...(pendingAnamneses
                 ? [
                     {
-                      href: '/personal/anamneses',
-                      icon: <ClipboardList className="h-6 w-6" />,
+                      href: '/personal/alunos',
+                      icon: <ClipboardList />,
                       title: 'Anamneses sem resposta',
                       text: plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam'),
                     },
@@ -244,7 +260,7 @@ export default async function PersonalDashboardPage() {
                 ? [
                     {
                       href: '/personal/novos-alunos',
-                      icon: <UserSearch className="h-6 w-6" />,
+                      icon: <UserSearch />,
                       title: 'Receba novos alunos',
                       text: 'Apareça para quem procura personal',
                     },
@@ -252,7 +268,7 @@ export default async function PersonalDashboardPage() {
                 : []),
               {
                 href: '/personal/rank',
-                icon: <Medal className="h-6 w-6" />,
+                icon: <Medal />,
                 title: 'Rank dos personais',
                 text: 'Veja como está a sua turma',
               },
@@ -260,7 +276,7 @@ export default async function PersonalDashboardPage() {
                 ? [
                     {
                       href: '/personal/configuracoes/plano',
-                      icon: <Crown className="h-6 w-6" />,
+                      icon: <Crown />,
                       title: `Plano ${tier.name}`,
                       text: `${base.length} de ${plural(tier.studentLimit, 'aluno')}`,
                     },

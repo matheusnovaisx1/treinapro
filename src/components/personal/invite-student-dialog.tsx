@@ -68,7 +68,7 @@ export function InviteStudentDialog({ currentPlan = 'free', paidOpen }: { curren
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
           <Button variant="accent">
-            <UserPlus className="h-4 w-4" /> Convidar aluno
+            <UserPlus /> Convidar
           </Button>
         </DialogTrigger>
         <DialogContent>

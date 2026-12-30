@@ -65,8 +65,8 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-11 px-3">
-          <CircleHelp /> Como pontuar
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Como pontuar">
+          <CircleHelp />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">

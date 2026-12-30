@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { redirect } from 'next/navigation';
 import { CalendarDays } from 'lucide-react';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
@@ -33,7 +34,7 @@ export default async function AlunoAgendaPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-2xl font-bold">Agenda de aulas</h1>
+      <PageHeader title="Aulas" back={{ href: '/aluno/personal', label: 'Meu personal' }} />
       {lessons.length ? (
         <AlunoAgenda lessons={lessons} personalName={personal?.full_name?.split(' ')[0] ?? 'Seu personal'} />
       ) : (

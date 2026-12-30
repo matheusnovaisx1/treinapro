@@ -27,7 +27,7 @@ export function TodayList({ items, userId }: { items: TodayItem[]; userId: strin
   const shown = all ? items : items.slice(0, FIRST);
 
   return (
-    <section className="rounded-3xl border bg-card p-5">
+    <section className="rounded-3xl bg-card p-5">
       <div className="flex items-center justify-between gap-1">
         <h2 className="font-display text-lg font-bold">Quem precisa de você hoje</h2>
         <Button variant="ghost" size="sm" className="-mr-3 shrink-0 px-3" asChild>

@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { CreateGroupButton } from '@/components/groups/group-form';
@@ -47,10 +48,7 @@ export default async function GroupsPage(props: { searchParams: Promise<{ convit
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-3xl font-extrabold">Grupos</h1>
-        <p className="text-muted-foreground">Uma meta por semana e um rank só da sua turma.</p>
-      </div>
+      <AreaTabs />
 
       {/* Quem já estava logado não passou pela página do convite: guarda aqui, para ele não sumir se a pessoa sair. */}
       {convite && preview && !preview.id && <RememberFriendCode code={code!} cookie={GROUP_COOKIE} />}

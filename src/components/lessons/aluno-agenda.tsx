@@ -70,7 +70,7 @@ export function AlunoAgenda({ lessons, personalName }: { lessons: Lesson[]; pers
         </section>
       )}
 
-      <section className="rounded-3xl border bg-card p-5">
+      <section className="rounded-3xl bg-card p-5">
         <h2 className="font-display text-lg font-bold">Próximas aulas</h2>
         <ul className="divide-y">
           {shown.map((l) => (

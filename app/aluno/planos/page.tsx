@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { PlanCard } from '@/components/plan-card';
 import { offeredPlans, paidPlansOpen } from '@/lib/plan-offer';
@@ -17,12 +18,11 @@ export default async function AlunoPlanosPage() {
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Planos</h1>
-          <p className="mt-1 text-muted-foreground">
-            Quem treina não paga pelo app.{!solo && ' As aulas você combina direto com seu personal.'}
-          </p>
-        </div>
+        <PageHeader
+          title="Planos"
+          back={{ href: '/aluno/mais', label: 'Mais' }}
+          text={<>Quem treina não paga pelo app.{!solo && ' As aulas você combina direto com seu personal.'}</>}
+        />
         <PlanCard
           name="Para treinar"
           price={0}

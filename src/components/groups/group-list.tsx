@@ -12,7 +12,7 @@ export function GroupList({ groups }: { groups: GroupSummary[] }) {
         <li key={g.id}>
           <Link
             href={`/aluno/grupos/${g.id}`}
-            className="tp-tap flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-accent"
+            className="tp-tap flex items-center gap-4 rounded-3xl bg-card p-4 transition-colors hover:bg-secondary"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-2xl" aria-hidden>
               {GROUP_KINDS[g.kind].emoji}

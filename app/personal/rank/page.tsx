@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { CallClassButton, PersonalRankForm } from '@/components/personal/personal-rank-form';
 import { PersonalBoard } from '@/components/rank/personal-board';
 import { MonthSwitch } from '@/components/rank/rank-tabs';
@@ -37,10 +38,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Rank dos personais</h1>
-        <p className="text-muted-foreground">Seus alunos treinam, somam pontos e a sua turma sobe.</p>
-      </div>
+      <AreaTabs />
 
       {me ? (
         <section className="space-y-4 rounded-3xl bg-accent p-5 text-accent-foreground" aria-label="Sua turma">

@@ -1,11 +1,16 @@
-import { Dumbbell } from 'lucide-react';
 import { AchievementShelf } from '@/components/aluno/achievement-shelf';
+import { PseHistoryChart } from '@/components/aluno/pse-history-chart';
 import { WeekStrip } from '@/components/aluno/week-strip';
-import { LinkCard } from '@/components/link-card';
+import { LoadProgressChart } from '@/components/load-progress-chart';
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { PhaseProgress } from '@/components/periodization/phase-progress';
+import { RecordList } from '@/components/record-list';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { computeProgress, type MesocycleRow } from '@/lib/periodization';
 import { loadProgress } from '@/lib/student-progress';
 import { createClient } from '@/lib/supabase/server';
+import { formatDate } from '@/lib/utils';
+import { exerciseNames, loadRecords } from '@/lib/workout-history';
 import { splitWorkouts } from '@/lib/workouts';
 
 export default async function EvolucaoPage() {
@@ -15,11 +20,9 @@ export default async function EvolucaoPage() {
   } = await supabase.auth.getUser();
 
   const { data: student } = await supabase.from('students').select('id').eq('profile_id', user!.id).maybeSingle();
-  const [{ streak, activeDays, week, achievements, upNext }, { data: workouts }, { data: plan }] = await Promise.all([
+  const [{ streak, activeDays, week, achievements, upNext }, { data: workouts }, { data: plan }, { data: logs }] = await Promise.all([
     loadProgress(supabase, user!.id, student?.id),
-    student
-      ? supabase.from('workouts').select('*').eq('student_id', student.id).eq('is_active', true).order('created_at', { ascending: false })
-      : { data: null },
+    student ? supabase.from('workouts').select('*').eq('student_id', student.id).order('created_at', { ascending: false }) : { data: null },
     student
       ? supabase
           .from('training_plans')
@@ -28,28 +31,41 @@ export default async function EvolucaoPage() {
           .eq('status', 'active')
           .maybeSingle()
       : { data: null },
+    student
+      ? supabase.from('workout_logs').select('completed_at, pse, loads').eq('student_id', student.id).order('completed_at', { ascending: false })
+      : { data: null },
   ]);
 
   const { routine } = splitWorkouts(workouts ?? []);
   const mesocycles: MesocycleRow[] = (((plan as any)?.mesocycles as any[]) ?? []).sort((a, b) => a.ord - b.ord);
   const phase = computeProgress(mesocycles);
+  const names = exerciseNames(workouts ?? []);
+  const effort = (logs ?? [])
+    .slice(0, 15)
+    .reverse()
+    .map((l) => ({ date: formatDate(l.completed_at).slice(0, 5), pse: l.pse ?? 0 }));
 
   return (
     <div className="space-y-4">
-      <header className="pb-1">
-        <h1 className="font-display text-2xl font-bold">Minha evolução</h1>
-        <p className="text-muted-foreground">Sua sequência, sua semana e suas medalhas.</p>
-      </header>
-
+      <AreaTabs />
       <WeekStrip week={week} target={((routine?.days as any[]) ?? []).length} streak={streak} activeDays={activeDays} showStreak />
       <AchievementShelf achievements={achievements} next={upNext} />
-      {phase && <PhaseProgress progress={phase} className="rounded-3xl p-5" />}
-      <LinkCard
-        href="/aluno/treinos"
-        icon={<Dumbbell className="h-5 w-5" />}
-        title="Cargas e histórico"
-        text="Seus recordes e tudo o que você já treinou."
-      />
+      {phase && <PhaseProgress progress={phase} className="p-5" />}
+      <RecordList title="Seus recordes" records={loadRecords(logs ?? [], names)} />
+      {!!logs?.length && (
+        <>
+          <LoadProgressChart logs={logs as any} exerciseNameById={names} />
+          <Card>
+            <CardHeader>
+              <CardTitle>Esforço de cada treino</CardTitle>
+              <p className="text-sm text-muted-foreground">De 0, bem leve, a 10, no limite.</p>
+            </CardHeader>
+            <CardContent>
+              <PseHistoryChart data={effort} />
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { CalendarDays } from 'lucide-react';
 import { PersonalAgenda } from '@/components/lessons/personal-agenda';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
@@ -58,7 +59,7 @@ export default async function PersonalAgendaPage(props: { searchParams: Promise<
   if (!students.length) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-2xl font-bold">Agenda</h1>
+        <PageHeader title="Agenda" />
         <EmptyState
           illustration={<CalendarDays className="h-12 w-12 text-accent" />}
           title="Sua agenda começa com um aluno"

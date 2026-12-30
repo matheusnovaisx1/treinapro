@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { StarterWorkoutPicker } from '@/components/aluno/starter-workout-picker';
@@ -27,12 +28,11 @@ export default async function RotinaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{current ? 'Trocar de treino' : 'Escolha seu treino'}</h1>
-        <p className="text-sm text-muted-foreground">
-          {current ? 'Seu histórico continua salvo quando você troca.' : 'Dá para trocar ou editar quando quiser.'}
-        </p>
-      </div>
+      <PageHeader
+        title={current ? 'Trocar de treino' : 'Escolha seu treino'}
+        back={{ href: '/aluno/treinos', label: 'Treinos' }}
+        text={current ? 'Seu histórico continua salvo quando você troca.' : 'Dá para trocar ou editar quando quiser.'}
+      />
       <StarterWorkoutPicker
         userId={user!.id}
         exerciseIdByName={Object.fromEntries((exercises ?? []).map((e) => [e.name, e.id]))}

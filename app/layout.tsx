@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   // que arrastar de lado). Dá o comportamento app-like.
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#110f0e',
+  themeColor: '#0d0e12',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

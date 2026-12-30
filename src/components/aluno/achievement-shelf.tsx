@@ -13,7 +13,7 @@ function Medal({ id, label, locked = false }: { id: string; label: string; locke
           'relative flex h-20 w-20 items-center justify-center rounded-full border-4',
           locked
             ? 'border-dashed border-border text-muted-foreground'
-            : 'border-gold bg-gold/20 shadow-[0_4px_0_0_hsl(var(--gold-shadow))]'
+            : 'border-gold bg-gold/20 '
         )}
       >
         <StillMascot pose={POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
@@ -40,7 +40,7 @@ export function AchievementShelf({
   next: { id: string; label: string; remaining: number } | null;
 }) {
   return (
-    <section aria-label="Conquistas" className="rounded-3xl border bg-card p-5">
+    <section aria-label="Conquistas" className="rounded-3xl bg-card p-5">
       <h2 className="font-display text-lg font-bold">Conquistas</h2>
       <div className="-mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[...achievements].reverse().map((a) => (

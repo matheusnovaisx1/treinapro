@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
@@ -48,12 +49,11 @@ export default async function EditarTreinoPage(props: { params: Promise<{ studen
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Editar treino</h1>
-        <p className="text-sm text-muted-foreground">
-          Ajuste os exercícios, séries e repetições. Arraste para reordenar.
-        </p>
-      </div>
+      <PageHeader
+        title="Editar treino"
+        back={{ href: `/personal/alunos/${params.studentId}`, label: 'o aluno' }}
+        text="Ajuste os exercícios, séries e repetições. Arraste para reordenar."
+      />
       <WorkoutBuilder
         studentId={params.studentId}
         personalId={user!.id}

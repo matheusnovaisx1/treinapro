@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import type { Metadata } from 'next';
 import { ContactInbox } from '@/components/contacts/inbox';
 import { ListingForm } from '@/components/contacts/listing-form';
@@ -27,10 +28,7 @@ export default async function NovosAlunosPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Novos alunos</h1>
-        <p className="text-muted-foreground">Quem treina sem personal no app encontra você e pede contato.</p>
-      </div>
+      <AreaTabs />
 
       {error ? (
         <EmptyState emoji="🔌" title="Esta tela não abriu" description="Tente de novo daqui a pouco." />

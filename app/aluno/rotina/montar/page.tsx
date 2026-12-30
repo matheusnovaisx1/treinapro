@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound, redirect } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
@@ -46,10 +47,11 @@ export default async function MontarRotinaPage(props: { searchParams: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{initialWorkout ? 'Editar treino' : 'Montar meu treino'}</h1>
-        <p className="text-sm text-muted-foreground">Escolha os exercícios e ajuste séries, repetições e pausa.</p>
-      </div>
+      <PageHeader
+        title={initialWorkout ? 'Editar treino' : 'Montar meu treino'}
+        back={{ href: '/aluno/rotina', label: 'a escolha de treino' }}
+        text="Escolha os exercícios e ajuste séries, repetições e pausa."
+      />
       <WorkoutBuilder
         solo
         studentId={student.id}

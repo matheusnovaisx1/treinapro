@@ -41,7 +41,8 @@ import {
   type RegionRow,
 } from '@/lib/rank';
 import { positionCard } from '@/lib/rank-card';
-import { cn } from '@/lib/utils';
+import { cn, plural } from '@/lib/utils';
+import { AreaTabs } from '@/components/nav/area-tabs';
 
 export default async function RankPage(props: { searchParams: Promise<{ mes?: string; amigo?: string }> }) {
   const searchParams = await props.searchParams;
@@ -124,10 +125,9 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-3xl font-extrabold">Rank do DF</h1>
+      <AreaTabs>
         <RulesDialog manualOpen={!!manualOpen} />
-      </div>
+      </AreaTabs>
 
       {me && invite && <FriendInviteCard code={inviteCode!} name={invite.display_name} received={invite.status === 'recebido'} />}
 
@@ -136,65 +136,68 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
       {!isPast && <OvertakenCard alerts={alerts ?? []} />}
 
       {me ? (
-        <section className="rounded-lg bg-accent p-5 text-accent-foreground" aria-label="Seu placar">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate font-bold">
-                {me.display_name} · {myRegion?.name}
-              </p>
-              <p className="font-display text-6xl font-extrabold leading-tight tabular-nums">
-                {formatPoints(mine?.points ?? 0)}
-                <span className="ml-2 text-xl">pontos</span>
-              </p>
-            </div>
+        <section className="rounded-3xl bg-accent p-5 text-accent-foreground" aria-label="Seu placar">
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate font-bold">
+              {me.display_name}, {myRegion?.name}
+            </p>
             <EditDialog
               regions={regions}
               current={me}
               photo={{ url: profile?.avatar_url ?? null, uploaded: !!profile?.photo_name, name: me.display_name, shown: me.show_photo, hidden: !!photoHidden }}
             />
           </div>
-
+          <div className="mt-1 flex items-end justify-between gap-4">
+            <p className="font-display text-6xl font-black leading-none tracking-tight tabular-nums">
+              {mine ? `${formatPoints(mine.place)}º` : '–'}
+              <span className="ml-1.5 text-lg font-extrabold tracking-normal">no DF</span>
+            </p>
+            <p className="text-right font-display text-2xl font-extrabold leading-none tabular-nums">
+              {formatPoints(mine?.points ?? 0)}
+              <span className="mt-1 block font-sans text-sm font-bold">pontos</span>
+            </p>
+          </div>
           {mine && (
-            <dl className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+            <p className="mt-3 text-sm font-semibold">
               {[
-                { label: 'no DF', value: `${mine.place}º` },
-                { label: 'região', value: mineLocal && myRegionRow ? `${mineLocal.place}º` : '–' },
-                { label: mine.active_days === 1 ? 'dia' : 'dias', value: mine.active_days },
-                { label: 'minutos', value: formatPoints(mine.minutes) },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex flex-col items-center rounded-md bg-black/10 px-1 py-2">
-                  <dt className="order-last text-xs font-bold">{label}</dt>
-                  <dd className="font-display text-xl font-extrabold leading-tight tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
+                mineLocal && myRegionRow && `${mineLocal.place}º na sua região`,
+                plural(mine.active_days, 'dia'),
+                `${formatPoints(mine.minutes)} min`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
           )}
+          {message && <p className="mt-1 text-sm font-bold">{message}</p>}
 
-          {message && <p className="mt-3 font-bold">{message}</p>}
-
-          {mine && (
-            <ShareCardDialog
-              code={friendCode}
-              card={positionCard({
-                name: me.display_name,
-                region: myRegion?.name ?? 'DF',
-                season: current,
-                mine,
-                regionPlace: mineLocal && myRegionRow ? mineLocal.place : null,
-                medals: medals ?? [],
-              })}
-            >
-              <button
-                type="button"
-                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-foreground font-bold text-accent"
-              >
-                <Share2 className="h-5 w-5" aria-hidden /> Compartilhar nos Stories
-              </button>
-            </ShareCardDialog>
+          {(mine || (!isPast && manualOpen)) && (
+            <div className="mt-4 flex gap-2">
+              {!isPast && manualOpen && <ManualEntryCard days={days} entries={manualEntries ?? []} />}
+              {mine && (
+                <ShareCardDialog
+                  code={friendCode}
+                  card={positionCard({
+                    name: me.display_name,
+                    region: myRegion?.name ?? 'DF',
+                    season: current,
+                    mine,
+                    regionPlace: mineLocal && myRegionRow ? mineLocal.place : null,
+                    medals: medals ?? [],
+                  })}
+                >
+                  <button
+                    type="button"
+                    className="flex h-14 min-w-14 items-center justify-center gap-2 rounded-2xl bg-black/15 px-4 font-bold hover:bg-black/20 only:w-full"
+                  >
+                    <Share2 className="h-5 w-5" aria-hidden /> Postar
+                  </button>
+                </ShareCardDialog>
+              )}
+            </div>
           )}
         </section>
       ) : (
-        <section className="rounded-lg bg-accent p-5 text-accent-foreground">
+        <section className="rounded-3xl bg-accent p-5 text-accent-foreground">
           <div className="flex items-center gap-4">
             <span className="shrink-0 rounded-full bg-card">
               <DumbbellMascot size={76} />
@@ -216,28 +219,17 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         </section>
       )}
 
-      {me && !isPast && manualOpen && <ManualEntryCard days={days} entries={manualEntries ?? []} />}
-
-      {me && !isPast && (
-        <Card>
-          <CardContent className="px-4 py-3">
-            <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <MonthSwitch isPast={isPast} />
-        <p className="text-sm text-muted-foreground">
-          {isPast
-            ? `Resultado de ${seasonLabel(current)}`
-            : daysLeft === 1
-              ? 'Último dia do mês!'
-              : `Faltam ${daysLeft} dias`}
-        </p>
-      </div>
+      {me && !isPast && <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />}
 
       <RankTabs
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <MonthSwitch isPast={isPast} />
+            <p className="pr-1 text-sm text-muted-foreground">
+              {isPast ? `Resultado de ${seasonLabel(current)}` : daysLeft === 1 ? 'Último dia do mês!' : `Faltam ${daysLeft} dias`}
+            </p>
+          </div>
+        }
         friendRequests={requests.length}
         panels={{
           geral: (
@@ -317,7 +309,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
               {hottest ? (
                 <section
                   aria-label="Região mais quente"
-                  className="flex items-center gap-4 rounded-lg bg-gradient-to-r from-[#c4122f] to-[#b8480c] p-5 text-white"
+                  className="flex items-center gap-4 rounded-3xl bg-gradient-to-r from-[#c4122f] to-[#b8480c] p-5 text-white"
                 >
                   <span className="tp-flame text-4xl" aria-hidden>
                     🔥
@@ -337,7 +329,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
                 !isPast && (
                   <section
                     aria-label="Região mais quente"
-                    className="flex items-center gap-4 rounded-lg bg-gradient-to-r from-[#1f3f66] to-[#1c6663] p-5 text-white"
+                    className="flex items-center gap-4 rounded-3xl bg-gradient-to-r from-[#1f3f66] to-[#1c6663] p-5 text-white"
                   >
                     <span className="text-4xl" aria-hidden>
                       🧊
@@ -400,7 +392,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <Card>
-      <CardContent className="space-y-4 p-4 sm:p-6">
+      <CardContent className="space-y-4 p-4 sm:p-5">
         <div>
           <h2 className="font-display text-xl font-extrabold">{title}</h2>
           {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/nav/page-header';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -66,15 +67,11 @@ export function PersonalAgenda({
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-1">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Agenda</h1>
-          <p className="text-muted-foreground">{lessonsSummary(lessons.length)} nesta semana</p>
-        </div>
+      <PageHeader title="Agenda" text={`${lessonsSummary(lessons.length)} nesta semana`}>
         <Button variant="accent" onClick={() => setForm({})}>
           <CalendarPlus /> Marcar aula
         </Button>
-      </header>
+      </PageHeader>
 
       {requests.length > 0 && (
         <section aria-label="Pedidos para remarcar" className="space-y-3 rounded-3xl border border-gold/50 bg-card p-5">
@@ -118,7 +115,7 @@ export function PersonalAgenda({
         </section>
       )}
 
-      <section className="rounded-3xl border bg-card p-4 sm:p-5">
+      <section className="rounded-3xl bg-card p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <Button size="icon" variant="ghost" className="h-11 w-11" asChild>
             <Link href={`/personal/agenda?dia=${addDays(week, -7)}`} aria-label="Semana anterior">

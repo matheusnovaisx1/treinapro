@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { createClient } from '@/lib/supabase/server';
 import { ExerciseLibrary } from '@/components/personal/exercise-library';
 
@@ -14,12 +15,7 @@ export default async function ExerciciosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Biblioteca de exercícios</h1>
-        <p className="text-sm text-muted-foreground">
-          Exercícios públicos da plataforma + os que você cadastrou. Use-os no montador de treinos.
-        </p>
-      </div>
+      <AreaTabs />
       <ExerciseLibrary exercises={(exercises as any) ?? []} currentUserId={user!.id} />
     </div>
   );

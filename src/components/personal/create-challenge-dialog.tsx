@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Trophy } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -91,7 +91,7 @@ export function CreateChallengeDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button variant="accent">
-            <Trophy className="h-4 w-4" /> Novo desafio
+            <Plus /> Novo
           </Button>
         )}
       </DialogTrigger>

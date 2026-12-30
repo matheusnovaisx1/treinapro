@@ -3502,7 +3502,6 @@ grant execute on function
   personal_directory(integer), contact_request_send(uuid, text, text, integer, text, text), contact_request_cancel(uuid),
   contact_requests_mine(), contact_requests_inbox(), contact_request_answer(uuid, text)
 to authenticated;
-=======
 -- Aplicar após a 031, antes de publicar a busca por apelido.
 create or replace function public.rank_friend_search(p_query text)
 returns table (profile_code uuid, display_name text, photo text, status text)

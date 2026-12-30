@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Dumbbell, HeartPulse, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Dumbbell, HeartPulse, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -91,8 +91,8 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="accent" size="lg" className="w-full">
-          <Pencil /> Registrar treino
+        <Button className="h-14 flex-1 rounded-2xl bg-accent-foreground text-base font-extrabold text-accent">
+          <Plus /> Registrar treino
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">

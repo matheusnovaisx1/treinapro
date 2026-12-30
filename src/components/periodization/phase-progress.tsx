@@ -7,7 +7,7 @@ export function PhaseProgress({ progress, className }: { progress: PlanProgress;
   const { phaseMeta, weekInPhase, weeksInPhase, overallWeek, totalWeeks, overallPercent, finished } = progress;
 
   return (
-    <div className={cn('rounded-xl border bg-card p-4', className)}>
+    <div className={cn('rounded-3xl bg-card p-4', className)}>
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-xl" aria-hidden="true">
           {phaseMeta.emoji}

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ChatThread } from '@/components/chat/chat-thread';
@@ -23,12 +24,11 @@ export default async function PersonalChatPage(props: {
   const profile = student.profile as any;
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">Chat com {profile?.full_name}</h1>
+    <div className="space-y-4">
+      <PageHeader title={profile?.full_name ?? 'Aluno'} back={{ href: '/personal/chat', label: 'as conversas' }} />
       <ChatThread
         currentUserId={user!.id}
         otherUserId={profile.id}
-        otherName={profile?.full_name ?? 'Aluno'}
         initialText={typeof texto === 'string' ? texto.slice(0, 500) : ''}
       />
     </div>
