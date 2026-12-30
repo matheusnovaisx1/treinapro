@@ -176,7 +176,7 @@ function ProfileBody({ profile }: { profile: RankProfile }) {
           </ul>
         ) : (
           <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
-            {is_me ? 'Você ainda não tem medalha.' : 'Ainda sem medalha.'} Elas saem todo mês, no dia 3.
+            {is_me ? 'Você ainda não tem medalha.' : 'Ainda sem medalha.'} As do rank saem todo mês, no dia 3.
           </p>
         )}
       </section>

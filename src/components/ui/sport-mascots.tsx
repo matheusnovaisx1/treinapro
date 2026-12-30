@@ -238,6 +238,22 @@ function FlagBearer() {
   );
 }
 
+/** Dois amigos batendo a mão no alto. */
+function Duo() {
+  return (
+    <>
+      <Ground />
+      <path d="M60 6V15M46 10L51 18M74 10L69 18" className="stroke-gold" strokeWidth="4" strokeLinecap="round" />
+      <path d="M31 82L27 95V108H21M41 82L45 95V108H51M79 82L75 95V108H69M89 82L93 95V108H99" className="stroke-accent" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <Torso x1={36} y1={65} x2={36} y2={80} />
+      <Torso x1={84} y1={65} x2={84} y2={80} />
+      <path d="M32 66L18 76L24 86M88 66L102 76L96 86M41 65L56 54L59 28M79 65L64 54L61 28" className="stroke-accent" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <Head x={33} y={47} look="rabo" />
+      <Head x={87} y={47} look="curto" />
+    </>
+  );
+}
+
 // Bonecos parados para as medalhas. `at` é o instante da animação que vira a pose.
 const POSES = {
   campeao: { Drawing: Champion, at: 0 },
@@ -246,6 +262,7 @@ const POSES = {
   corrida: { Drawing: Running, at: 0 },
   corda: { Drawing: JumpRope, at: 0 },
   futebol: { Drawing: Football, at: 0 },
+  dupla: { Drawing: Duo, at: 0 },
 };
 
 export type MascotPose = keyof typeof POSES;

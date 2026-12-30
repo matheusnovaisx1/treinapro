@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, groupMedals, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, season, seasonLabel, timeInApp, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, groupMedals, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, referralStatus, season, seasonLabel, timeInApp, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -143,4 +143,10 @@ describe('perfil do rank', () => {
     ]);
     expect(groups.map((g) => [g.kind, g.items.length])).toEqual([['geral', 1], ['constancia', 2]]);
   });
+});
+
+it('referralStatus conta quem treinou e quem está começando', () => {
+  expect(referralStatus({ waiting: 0, trained: 0 })).toBeNull();
+  expect(referralStatus({ waiting: 1, trained: 0 })).toBe('1 criou a conta e está começando.');
+  expect(referralStatus({ waiting: 2, trained: 1 })).toBe('1 amigo já treina com você no app e 2 criaram a conta e estão começando.');
 });
