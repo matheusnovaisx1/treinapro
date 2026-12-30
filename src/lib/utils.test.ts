@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatCurrencyBRL, initials, getYoutubeId, youtubeThumbnail, cn, daysSince, hexToHslString, validateImageFile, brandThemeVars, currentWeek, normalizeText, formatDate } from './utils';
 
 describe('formatCurrencyBRL', () => {
@@ -88,6 +88,13 @@ describe('daysSince', () => {
     const d = new Date();
     d.setDate(d.getDate() - 5);
     expect(daysSince(d.toISOString())).toBe(5);
+  });
+
+  it('conta pelo dia de Brasília, não por blocos de 24 horas', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-30T11:00:00Z') });
+    expect(daysSince('2026-12-30T01:00:00Z')).toBe(1); // 22h de ontem
+    expect(daysSince('2026-12-30T04:00:00Z')).toBe(0); // 1h de hoje
+    vi.useRealTimers();
   });
 });
 
