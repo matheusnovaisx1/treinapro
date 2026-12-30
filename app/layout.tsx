@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             as medidas do relógio e da barra inferior. Navegador e app nativo não mudam. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add('tp-app');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
+            __html: `(function(){if(navigator.standalone!==true)return;var d=document.documentElement;d.classList.add('tp-app');d.style.setProperty('--tp-screen',Math.max(screen.width,screen.height)+'px');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
           }}
         />
         <NavProgress />
