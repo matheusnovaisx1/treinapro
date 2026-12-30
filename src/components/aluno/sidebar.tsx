@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Download, LogOut, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MAIN_NAV, MORE_NAV, visibleTo } from '@/lib/aluno-nav';
 import { cn } from '@/lib/utils';
@@ -94,6 +94,10 @@ export function AlunoSidebar({
                 <Icon className="h-5 w-5" /> {label}
               </Link>
             ))}
+            {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+            <a href="/baixar" className={cn(sheetItem, 'tp-browser-only')}>
+              <Download className="h-5 w-5" /> Baixar o app
+            </a>
             <div className="my-2 border-t" />
             <SoundToggle className={sheetItem} />
             <ThemeToggle className={sheetItem} />

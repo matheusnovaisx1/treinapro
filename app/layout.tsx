@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {/* App instalado (ícone na tela do celular ou app nativo) não mostra a página de
             divulgação: abre na área da pessoa, que leva ao login se ela ainda não entrou.
-            No navegador nada muda. A marca data-app serve ao InstalledAppRedirect. */}
+            No navegador nada muda. A marca data-app também serve ao InstalledAppRedirect e ao CSS. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var c=window.Capacitor,d=document.documentElement;if(!(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches||(c&&c.isNativePlatform&&c.isNativePlatform())))return;d.dataset.app='1';if(location.pathname==='/'){d.style.background='hsl(var(--background))';document.body.style.display='none';location.replace('/aluno/dashboard');}}catch(e){}})();`,

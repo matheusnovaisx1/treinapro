@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   Crown,
+  Download,
   Menu,
   X,
   PanelLeftClose,
@@ -125,6 +126,14 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
           <span className="flex-1">Planos</span>
           <Badge variant="accent">{tier.name}</Badge>
         </Link>
+
+        {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+        <a
+          href="/baixar"
+          className="tp-browser-only flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white lg:hidden"
+        >
+          <Download className="h-4 w-4" /> Baixar o app
+        </a>
 
         <ThemeToggle />
 
