@@ -1,6 +1,7 @@
 import {
   Camera,
   ClipboardList,
+  Crown,
   Dumbbell,
   House,
   MessageSquare,
@@ -35,6 +36,7 @@ export const MORE_NAV: AlunoNavItem[] = [
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
   { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },
   { href: '/aluno/rotina', label: 'Trocar de treino', icon: Repeat, only: 'semPersonal' },
+  { href: '/aluno/planos', label: 'Planos', icon: Crown },
   { href: '/aluno/conta', label: 'Minha conta', icon: UserRound },
 ];
 

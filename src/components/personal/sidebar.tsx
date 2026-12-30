@@ -116,22 +116,15 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
       </nav>
 
       <div className="space-y-3 border-t border-white/10 p-4">
-        {plan !== 'premium' ? (
-          <Link
-            href="/personal/configuracoes/plano"
-            onClick={() => setOpen(false)}
-            className="flex items-center justify-between rounded-md bg-white/10 px-3 py-2 text-sm hover:bg-white/15"
-          >
-            <span>Plano {tier.name}</span>
-            <Badge variant="accent" className="gap-1">
-              <Crown className="h-3 w-3" /> Upgrade
-            </Badge>
-          </Link>
-        ) : (
-          <div className="flex items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-sm">
-            <Crown className="h-4 w-4 text-accent" /> Plano Premium
-          </div>
-        )}
+        <Link
+          href="/personal/configuracoes/plano"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3 rounded-md bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/15"
+        >
+          <Crown className="h-4 w-4 text-accent" />
+          <span className="flex-1">Planos</span>
+          <Badge variant="accent">{tier.name}</Badge>
+        </Link>
 
         <ThemeToggle />
 

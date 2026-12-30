@@ -4,12 +4,14 @@ import { ArrowRight, Check, ClipboardList, Dumbbell, LineChart, MessageSquare } 
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { WorkoutHero } from '@/components/aluno/workout-hero';
 import { DemoCard } from '@/components/marketing/demo-card';
+import { InstalledAppRedirect } from '@/components/marketing/installed-app-redirect';
 import { RegionPicker } from '@/components/marketing/region-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MovingMascot, StillMascot } from '@/components/ui/sport-mascots';
 import { UsagePing } from '@/components/usage-ping';
 import { demoFor, EXERCISE_DEMOS } from '@/lib/exercise-demos';
+import { paidPlansOpen } from '@/lib/plan-offer';
 import { getPlanTier, PLAN_TIERS } from '@/lib/plans';
 import { RANK_RULES } from '@/lib/rank';
 import { formatCurrencyBRL, plural } from '@/lib/utils';
@@ -27,7 +29,7 @@ const signup = {
 
 const freeStudents = plural(getPlanTier('free').studentLimit ?? 1, 'aluno');
 // Sem o Stripe configurado ninguém consegue assinar, então a página só oferece o grátis.
-const paidPlansOpen = !!process.env.STRIPE_PRO_PRICE_ID;
+const showPaidPlans = paidPlansOpen();
 
 const duelRules = [
   {
@@ -121,6 +123,7 @@ const heading = 'font-display text-3xl font-extrabold leading-tight tracking-tig
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-background">
+      <InstalledAppRedirect />
       <UsagePing page="inicio" />
       <header className="container flex h-20 items-center justify-between gap-3">
         <span className="font-display text-xl font-extrabold tracking-tight">
@@ -265,7 +268,7 @@ export default function LandingPage() {
             ))}
           </ul>
 
-          {paidPlansOpen && <Plans />}
+          {showPaidPlans && <Plans />}
         </div>
       </section>
 

@@ -54,7 +54,7 @@ export default async function ConfiguracoesPage() {
           </div>
           <Button variant="ghost" size="sm" asChild>
             <Link href="/personal/configuracoes/plano">
-              Gerenciar <ArrowRight className="h-4 w-4" />
+              Ver planos <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
         </CardContent>

@@ -81,7 +81,7 @@ export function AlunoSidebar({
           <div
             role="dialog"
             aria-label="Mais opções"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t bg-card p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] duration-200 animate-in slide-in-from-bottom-8"
+            className="absolute inset-x-0 bottom-0 max-h-[92%] overflow-y-auto rounded-t-3xl border-t bg-card p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] duration-200 animate-in slide-in-from-bottom-8"
           >
             {more.map(({ href, label, icon: Icon }) => (
               <Link

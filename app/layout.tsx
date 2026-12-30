@@ -44,6 +44,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var t=localStorage.getItem('tp_theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light');}}catch(e){}})();`,
           }}
         />
+        {/* App instalado (ícone na tela do celular ou app nativo) não mostra a página de
+            divulgação: abre na área da pessoa, que leva ao login se ela ainda não entrou.
+            No navegador nada muda. A marca data-app serve ao InstalledAppRedirect. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=window.Capacitor,d=document.documentElement;if(!(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches||(c&&c.isNativePlatform&&c.isNativePlatform())))return;d.dataset.app='1';if(location.pathname==='/'){d.style.background='hsl(var(--background))';document.body.style.display='none';location.replace('/aluno/dashboard');}}catch(e){}})();`,
+          }}
+        />
         {/* App da Tela de Início do iPhone: liga o layout de html.tp-app (globals.css) e libera
             as medidas do relógio e da barra inferior. Navegador e app nativo não mudam. */}
         <script
