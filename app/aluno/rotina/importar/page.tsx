@@ -5,7 +5,8 @@ import { EnsureSoloAccount } from '@/components/aluno/ensure-solo-account';
 import { ImportWorkout } from '@/components/import-workout';
 
 // Importar o treino de outro app, para quem não tem personal.
-export default async function ImportarRotinaPage() {
+export default async function ImportarRotinaPage({ searchParams }: { searchParams: Promise<{ origem?: string }> }) {
+  const fromWorkouts = (await searchParams).origem === 'treinos';
   const supabase = createClient();
   const {
     data: { user },
@@ -26,7 +27,9 @@ export default async function ImportarRotinaPage() {
     <div className="space-y-6">
       <PageHeader
         title="Importar treino"
-        back={{ href: '/aluno/rotina', label: 'a escolha de treino' }}
+        back={fromWorkouts
+          ? { href: '/aluno/treinos', label: 'Treinos' }
+          : { href: '/aluno/rotina', label: 'a escolha de treino' }}
         text="Traga o treino que você já faz em outro app."
       />
       <ImportWorkout solo studentId={student.id} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} />

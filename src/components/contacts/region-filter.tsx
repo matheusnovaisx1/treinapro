@@ -8,8 +8,9 @@ import { REGIONS_BY_NAME } from '@/lib/contacts';
 export function RegionFilter({ value, query }: { value: number | null; query: string }) {
   return (
     <form action="/aluno/personais" method="get" className="space-y-3 rounded-3xl bg-card p-4">
-      <Label htmlFor="personal-search">Nome ou CREF do personal</Label>
-      <Input id="personal-search" name="busca" type="search" defaultValue={query} maxLength={60} placeholder="Buscar um personal" />
+      <Label htmlFor="personal-search">Nome ou CREF do personal (opcional)</Label>
+      <Input id="personal-search" name="busca" type="search" defaultValue={query} maxLength={60} placeholder="Buscar por nome ou CREF" />
+      <p className="text-sm text-muted-foreground">Deixe em branco para ver primeiro os mais bem avaliados.</p>
       <Label htmlFor="personal-region">Onde você quer treinar</Label>
       <select id="personal-region" name="regiao" defaultValue={value ?? 'todas'}
         className="h-12 w-full rounded-xl border-2 border-input bg-card px-3 text-base font-bold">
