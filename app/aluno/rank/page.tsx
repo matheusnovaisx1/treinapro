@@ -1,3 +1,4 @@
+import { FriendSearch } from '@/components/rank/friend-search';
 import { cookies } from 'next/headers';
 import { Share2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -254,6 +255,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
               <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
                 {me && friendCode ? (
                   <>
+                    <FriendSearch key={JSON.stringify(friendRows)} />
                     <FriendRequests requests={requests} />
                     {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
                     <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
