@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, ClipboardList, Medal } from 'lucide-react';
+import { ArrowRight, ChevronRight, ClipboardList, Medal, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -38,6 +38,8 @@ export default async function PersonalDashboardPage() {
     { count: pendingAnamneses },
     { data: recentLogs },
     { data: linkNotices },
+    { data: contacts },
+    { data: listing },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
     supabase
@@ -58,8 +60,11 @@ export default async function PersonalDashboardPage() {
       .gte('completed_at', eightWeeksAgo.toISOString())
       .order('completed_at', { ascending: false }),
     supabase.rpc('link_notices_mine'),
+    supabase.rpc('contact_requests_inbox'),
+    supabase.from('personal_listings').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
   ]);
 
+  const newContacts = (contacts ?? []).filter((c) => c.status === 'novo').length;
   const tier = getPlanTier(profile?.plan ?? 'free');
   const logs = (recentLogs ?? []) as unknown as { student_id: string; completed_at: string; pse: number | null }[];
   const weeks = weeklyStats(logs);
@@ -93,6 +98,16 @@ export default async function PersonalDashboardPage() {
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 
+      {newContacts > 0 && (
+        <LinkCard
+          href="/personal/novos-alunos"
+          tone="gold"
+          icon={<UserSearch className="h-5 w-5" />}
+          title={plural(newContacts, 'novo pedido', 'novos pedidos')}
+          text="Quem procura personal escolheu você. Toque para responder."
+        />
+      )}
+
       <FirstStepsCard
         steps={[
           {
@@ -118,6 +133,15 @@ export default async function PersonalDashboardPage() {
           },
         ]}
       />
+
+      {!listing && (
+        <LinkCard
+          href="/personal/novos-alunos"
+          icon={<UserSearch className="h-5 w-5" />}
+          title="Receba novos alunos"
+          text="Apareça para quem procura personal na sua região."
+        />
+      )}
 
       {hasStudents && (
         <>

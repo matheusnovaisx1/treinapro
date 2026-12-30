@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, MessageSquare, Swords } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardList, Dumbbell, Flame, MessageSquare, Swords, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { LinkNoticeCard } from '@/components/link-notice-card';
@@ -148,7 +148,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
@@ -165,10 +165,13 @@ export default async function AlunoDashboardPage() {
             .eq('sender_id', profile.personal_id)
             .is('read_at', null)
         : { count: 0 },
+      isSolo ? supabase.rpc('contact_requests_mine') : { data: null },
+      isSolo ? supabase.rpc('personal_directory', {}) : { data: null },
     ]);
   const rankCard = <RankHomeCard rows={rankRows} joined={!!rankMe} />;
   const groupInvite = groupInvites?.find((g) => !g.id);
   const friendInvite = friendInvites?.find((i) => i.status === 'nenhum' || i.status === 'recebido');
+  const accepted = contacts?.find((c) => c.invite_token);
   // Quem está no rank e não tem treino veio pelo rank: ele aparece primeiro.
   const rankFirst = !!rankMe && !workout;
 
@@ -194,6 +197,16 @@ export default async function AlunoDashboardPage() {
       </header>
 
       <LinkNoticeCard notices={isSolo ? (linkNotices ?? []) : []} to="aluno" />
+
+      {accepted && (
+        <LinkCard
+          href="/aluno/personais"
+          tone="gold"
+          icon={<UserSearch className="h-5 w-5" />}
+          title="Seu pedido foi aceito"
+          text={`${accepted.personal_name} quer treinar você. Toque para confirmar.`}
+        />
+      )}
 
       {!!unread && (
         <LinkCard
@@ -302,6 +315,15 @@ export default async function AlunoDashboardPage() {
       <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
 
       {!rankFirst && rankCard}
+
+      {!!personals?.length && !accepted && (
+        <LinkCard
+          href="/aluno/personais"
+          icon={<UserSearch className="h-5 w-5" />}
+          title="Quer um personal?"
+          text="Veja quem atende na sua região e peça contato."
+        />
+      )}
 
       {groups?.slice(0, 2).map((g) => (
         <LinkCard

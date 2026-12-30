@@ -9,6 +9,7 @@ import {
   Swords,
   Trophy,
   UserRound,
+  UserSearch,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ export const MORE_NAV: AlunoNavItem[] = [
   { href: '/aluno/desafios', label: 'Desafios', icon: Swords, only: 'comPersonal' },
   { href: '/aluno/avaliacoes', label: 'Avaliações', icon: Camera, only: 'comPersonal' },
   { href: '/aluno/anamnese', label: 'Anamnese', icon: ClipboardList, only: 'comPersonal' },
+  { href: '/aluno/personais', label: 'Encontrar personal', icon: UserSearch, only: 'semPersonal' },
   { href: '/aluno/rotina', label: 'Trocar de treino', icon: Repeat, only: 'semPersonal' },
   { href: '/aluno/planos', label: 'Planos', icon: Crown },
   { href: '/aluno/conta', label: 'Minha conta', icon: UserRound },
