@@ -1,6 +1,6 @@
 -- =========================================================
--- 037 — Mensalidades com Pix
--- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 036. Só cria
+-- 038 — Mensalidades com Pix
+-- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 037. Só cria
 -- coisas novas: a versão anterior do site continua funcionando. Pode ser aplicada mais
 -- de uma vez.
 --
