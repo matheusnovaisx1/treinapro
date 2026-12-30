@@ -62,7 +62,7 @@ export default function PrivacidadePage() {
             e apresentação. De quem pede contato, nome, WhatsApp, região e, se quiser, objetivo e recado.
           </li>
           <li>
-            <strong>Denúncias de foto:</strong> qual foto, quem denunciou e quando.
+            <strong>Denúncias de foto:</strong> qual foto, quem denunciou, quando e o que decidimos.
           </li>
           <li>
             <strong>Página e marca do personal:</strong> nome, foto, biografia, telefone, cor, logotipo e endereço da
