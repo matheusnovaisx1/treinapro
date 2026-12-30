@@ -1,15 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ManualTag } from '@/components/rank/manual-tag';
 import { Podium } from '@/components/rank/podium';
+import { ProfileButton } from '@/components/rank/profile-dialog';
 import { Button } from '@/components/ui/button';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
-import { formatPoints, type RankRow } from '@/lib/rank';
+import { formatPoints, PRIZE_ENABLED, type RankRow } from '@/lib/rank';
 
 const PREVIEW = 10;
 const PAGE = 50;
@@ -69,9 +70,11 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
                 ···
               </p>
             )}
-            <div
+            <ProfileButton
+              code={r.profile_code}
+              name={r.display_name}
               className={cn(
-                'flex items-center gap-3 rounded-md px-3 py-2.5',
+                'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left',
                 r.is_me ? 'bg-accent/15 ring-2 ring-accent' : 'bg-muted/60'
               )}
             >
@@ -83,7 +86,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
                   <span className="max-w-full truncate">{r.display_name}</span>
                   {r.is_me && <span className="shrink-0 text-xs font-semibold text-muted-foreground">você</span>}
                   {r.manual && <ManualTag />}
-                  {r.in_prize && (
+                  {PRIZE_ENABLED && r.in_prize && (
                     <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-gold-foreground">
                       🎁 Prêmio
                     </span>
@@ -96,7 +99,8 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
               <span className="shrink-0 font-display font-extrabold tabular-nums">
                 {formatPoints(r.points)} <span className="text-xs font-normal text-muted-foreground">pts</span>
               </span>
-            </div>
+              {r.profile_code && <ChevronRight className="-mx-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+            </ProfileButton>
           </li>
         ))}
       </ol>

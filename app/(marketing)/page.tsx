@@ -35,7 +35,7 @@ const showPaidPlans = paidPlansOpen();
 const duelRules = [
   {
     title: 'Toda segunda começa outro',
-    text: 'O app sorteia quem enfrenta quem. O duelo vai até domingo.',
+    text: 'O app escolhe quem enfrenta quem. O duelo vai até domingo.',
   },
   {
     title: 'Região pequena também ganha',
@@ -98,7 +98,7 @@ const sampleStudents = [
 const questions: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: 'Quanto custa para treinar?',
-    a: 'Nada. Treinos, sequência e rank são grátis para quem treina, e não pedimos cartão. O rank não tem taxa nem prêmio em dinheiro.',
+    a: 'Nada. Treinos, sequência e rank são grátis para quem treina, e não pedimos cartão.',
   },
   {
     q: 'Preciso ter personal?',

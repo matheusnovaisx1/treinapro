@@ -846,7 +846,8 @@ create table rank_participants (
   region_id smallint not null references rank_regions(id),
   display_name text not null check (char_length(display_name) between 2 and 24),
   consent_at timestamptz not null default now(),
-  health_consent_at timestamptz -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
+  health_consent_at timestamptz, -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
+  profile_code uuid not null default gen_random_uuid() -- abre o perfil do rank; não é o id da conta
 );
 
 create table rank_activities (
@@ -1901,7 +1902,7 @@ create or replace function rank_board_rows(
 )
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
 ) as $$
   with entries as (
     select s.*, e.profile_id is not null as in_prize
@@ -1910,7 +1911,7 @@ returns table (
       on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
     where p_region_id is null or s.region_id = p_region_id
   ), board as (
-    select x.*, p.display_name,
+    select x.*, p.display_name, p.profile_code,
       (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
       (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer as line,
       (count(*) over ())::integer as lines,
@@ -1924,7 +1925,7 @@ returns table (
     from board b where b.profile_id = auth.uid()
   )
   select case when b.open then b.line else 1 end, case when b.open then b.lines else 1 end,
-    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual
+    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual, b.profile_code
   from board b
   left join me on true
   where auth.uid() is not null
@@ -1951,7 +1952,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_friends_rows(p_season date)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
 ) as $$
   with people as (
     select auth.uid() as id
@@ -1960,7 +1961,7 @@ returns table (
     from rank_friendships f
     where auth.uid() in (f.requester_id, f.addressee_id) and f.accepted_at is not null
   ), entries as (
-    select p.profile_id, p.display_name, coalesce(s.points, 0) as points,
+    select p.profile_id, p.profile_code, p.display_name, coalesce(s.points, 0) as points,
       coalesce(s.active_days, 0) as active_days, coalesce(s.minutes, 0) as minutes, e.profile_id is not null as in_prize,
       coalesce(s.manual, false) as manual
     from people
@@ -1973,7 +1974,7 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, x.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, x.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), x.in_prize, x.manual
+    x.profile_id = auth.uid(), x.in_prize, x.manual, x.profile_code
   from entries x
   order by 1;
 $$ language sql security definer stable set search_path = public;
@@ -2499,7 +2500,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_group_rows(p_group uuid, p_month boolean default false)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
 ) as $$
   with entries as (
     select w.profile_id, w.points, w.days as active_days, w.minutes, w.manual
@@ -2515,7 +2516,7 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, p.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), false, x.manual
+    x.profile_id = auth.uid(), false, x.manual, p.profile_code
   from entries x
   join rank_participants p on p.profile_id = x.profile_id
   where rank_in_group(p_group)
@@ -2625,6 +2626,44 @@ create policy "brand_logos_insert_own"
 create policy "brand_logos_update_own"
   on storage.objects for update
   using (bucket_id = 'brand-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- =========================================================
+-- PERFIL DO RANK (ver migration 030)
+-- =========================================================
+create unique index idx_rank_participants_profile_code on rank_participants(profile_code);
+
+-- O que qualquer pessoa logada vê ao tocar em alguém no rank: apelido, região,
+-- mês em que criou a conta, dias que valeram ponto e medalhas. Nunca devolve id
+-- da conta, nome real, e-mail, data exata, treino ou medida.
+create or replace function rank_profile(p_code uuid)
+returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb) as $$
+  select p.display_name, r.name,
+    date_trunc('month', a.created_at at time zone 'America/Sao_Paulo')::date,
+    -- Mesma conta da rank_daily, só para esta pessoa: horário sobreposto conta uma
+    -- vez, e o dia vale a partir de 20 minutos.
+    (select count(*) from (
+      select d.day from (
+        select (x.started_at at time zone 'America/Sao_Paulo')::date as day,
+          rank_minutes(range_agg(tstzrange(x.started_at, x.ended_at))) as minutes
+        from rank_activities x where x.profile_id = p.profile_id group by 1
+        union all
+        select m.day, m.minutes from rank_manual_activities m
+        where m.profile_id = p.profile_id and rank_manual_open()
+      ) d group by d.day having sum(d.minutes) >= 20
+    ) days)::integer,
+    p.profile_id = auth.uid(),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
+      from rank_medals m where m.profile_id = p.profile_id
+    ), '[]'::jsonb)
+  from rank_participants p
+  join rank_regions r on r.id = p.region_id
+  join profiles a on a.id = p.profile_id
+  where p.profile_code = p_code and auth.uid() is not null;
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function rank_profile(uuid) from public, anon, authenticated;
+grant execute on function rank_profile(uuid) to authenticated;
 
 -- =========================================================
 -- REALTIME (ver migration 011)
@@ -3034,3 +3073,117 @@ revoke all on function
 from public, anon, authenticated;
 grant execute on function link_notices_mine(), link_notices_seen(), end_personal_link(uuid), switch_personal(text) to authenticated;
 grant execute on function push_claim_once(text) to service_role;
+
+-- =========================================================
+-- LINK DA TURMA E EXCLUSÃO DA CONTA DO PERSONAL (ver migration 029)
+-- =========================================================
+
+-- ---------- LINK DA TURMA ----------
+-- Convite comum vale para uma pessoa; o da turma continua aberto até o personal trocar.
+alter table invites add column if not exists reusable boolean not null default false;
+create unique index if not exists uniq_invites_reusable on invites(personal_id) where reusable and status = 'pending';
+
+-- ---------- ENCERRAR O VÍNCULO ----------
+-- Interna: devolve a linha de students à própria pessoa. p_actor é quem pediu; o outro
+-- lado recebe o aviso.
+create or replace function detach_student(p_student_id uuid, p_actor uuid)
+returns void as $$
+declare
+  v_student uuid;
+  v_personal uuid;
+begin
+  select s.profile_id, s.personal_id into v_student, v_personal
+  from students s where s.id = p_student_id for update;
+
+  if p_actor is null or v_student is null or p_actor not in (v_student, v_personal) then
+    raise exception 'NOT_AUTHORIZED: este vínculo não é seu';
+  end if;
+  if v_student = v_personal then
+    raise exception 'NOT_LINKED: este aluno já treina sem personal';
+  end if;
+
+  -- As anotações eram do personal; o próximo não deve recebê-las.
+  update students set personal_id = v_student, notes = null where id = p_student_id;
+  update profiles set personal_id = null where id = v_student and personal_id = v_personal;
+  update workouts set personal_id = v_student where student_id = p_student_id;
+  update training_plans
+    set personal_id = v_student, status = case when status = 'active' then 'completed'::cycle_status else status end
+    where student_id = p_student_id;
+
+  -- Pedidos sem resposta perdem o sentido.
+  delete from anamneses where student_id = p_student_id and status = 'pending';
+  delete from assessments
+    where student_id = p_student_id and requested and data = '{}'::jsonb and cardinality(images) = 0;
+
+  -- Sai dos desafios em andamento; os encerrados guardam o resultado.
+  delete from challenge_participants cp using challenges c
+    where c.id = cp.challenge_id and cp.student_id = p_student_id and c.personal_id = v_personal
+      and c.end_date >= (now() at time zone 'America/Sao_Paulo')::date;
+
+  -- Senão o contador de não lidas ficaria preso numa conversa que não abre mais.
+  update messages set read_at = now()
+    where read_at is null
+      and ((sender_id = v_student and receiver_id = v_personal) or (sender_id = v_personal and receiver_id = v_student));
+
+  -- O próximo personal pede a própria autorização para dados de saúde.
+  update user_consents set revoked_at = now()
+    where user_id = v_student and kind = 'dados_saude' and revoked_at is null;
+
+  insert into link_notices (recipient_id, other_name)
+  select case when p_actor = v_student then v_personal else v_student end, p.full_name
+  from profiles p where p.id = p_actor;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function end_personal_link(p_student_id uuid)
+returns void as $$
+  select detach_student(p_student_id, auth.uid());
+$$ language sql security definer set search_path = public;
+
+-- Antes de excluir a conta de um personal: sem isto, treinos e histórico de cada aluno
+-- seriam apagados junto. Sem efeito para quem não tem alunos.
+create or replace function release_students(p_personal uuid)
+returns integer as $$
+declare
+  v_id uuid;
+  v_count integer := 0;
+begin
+  for v_id in select id from students where personal_id = p_personal and profile_id <> p_personal order by id loop
+    perform detach_student(v_id, p_personal);
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Igual à da 028, mas o link da turma continua aberto.
+create or replace function switch_personal(p_token text)
+returns void as $$
+declare
+  v_me uuid := auth.uid();
+  v_invite invites%rowtype;
+  v_student uuid;
+begin
+  select * into v_invite from invites where token = p_token for update;
+  if v_invite.id is null or v_invite.status <> 'pending' or v_invite.expires_at < now() then
+    raise exception 'INVITE_INVALID';
+  end if;
+
+  select s.id into v_student
+  from students s join profiles p on p.id = s.profile_id and p.personal_id = s.personal_id
+  where p.id = v_me and p.role = 'aluno' and s.personal_id <> v_invite.personal_id;
+  if v_student is null then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  perform end_personal_link(v_student);
+  update students set personal_id = v_invite.personal_id where id = v_student; -- confere a vaga (trigger abaixo)
+  update workouts set personal_id = v_invite.personal_id where student_id = v_student;
+  update training_plans set personal_id = v_invite.personal_id where student_id = v_student;
+  update profiles set personal_id = v_invite.personal_id where id = v_me;
+  update invites set status = 'accepted' where id = v_invite.id and not v_invite.reusable;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function detach_student(uuid, uuid), release_students(uuid) from public, anon, authenticated;
+grant execute on function release_students(uuid) to service_role;

@@ -61,6 +61,7 @@ export type Database = {
           email: string | null;
           status: InviteStatus;
           expires_at: string;
+          reusable: boolean;
           created_at: string;
         };
         Insert: Partial<Database['public']['Tables']['invites']['Row']> & { personal_id: string; token: string };
@@ -513,6 +514,19 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
+        }[];
+      };
+      // Perfil que abre ao tocar em alguém (ver migration 030)
+      rank_profile: {
+        Args: { p_code: string };
+        Returns: {
+          display_name: string;
+          region: string;
+          member_since: string;
+          active_days: number;
+          is_me: boolean;
+          medals: { season: string; kind: MedalKind; place: number }[];
         }[];
       };
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
@@ -535,6 +549,7 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
         }[];
       };
       // Duelo semanal e aviso de amigo (ver migration 020)
@@ -565,6 +580,7 @@ export type Database = {
       switch_personal: { Args: { p_token: string }; Returns: undefined };
       link_notices_mine: { Args: Record<string, never>; Returns: { other_name: string | null }[] };
       link_notices_seen: { Args: Record<string, never>; Returns: undefined };
+      release_students: { Args: { p_personal: string }; Returns: number };
       push_claim_once: { Args: { p_key: string }; Returns: boolean };
       // Registro manual durante os testes (ver migration 022)
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
@@ -615,6 +631,7 @@ export type Database = {
           is_me: boolean;
           in_prize: boolean;
           manual: boolean;
+          profile_code: string;
         }[];
       };
       rank_group_members_list: { Args: { p_group: string }; Returns: GroupMember[] };

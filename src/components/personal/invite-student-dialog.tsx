@@ -3,66 +3,69 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { UserPlus, Loader2, Copy, Check, MessageCircle } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { UserPlus, Loader2, Copy, Check, MessageCircle, RefreshCw } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { UpgradeModal } from '@/components/personal/upgrade-modal';
 import type { PlanId } from '@/lib/plans';
 
+// O link é o mesmo para todos os alunos e já vem pronto ao abrir.
 export function InviteStudentDialog({ currentPlan = 'free', paidOpen }: { currentPlan?: PlanId; paidOpen: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [inviteUrl, setInviteUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
-  async function handleCreateInvite() {
-    setLoading(true);
+  async function load(trocar = false) {
+    setState('loading');
+    setConfirming(false);
     const res = await fetch('/api/invites', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email || undefined }),
-    });
-    const body = await res.json();
-    setLoading(false);
+      body: JSON.stringify(trocar ? { trocar: true } : {}),
+    }).catch(() => null);
 
-    if (res.status === 402) {
+    if (res?.status === 402) {
       setOpen(false);
       setUpgradeOpen(true);
       return;
     }
-    if (!res.ok) {
-      toast.error('Não foi possível gerar o convite', { description: body.error });
+    const body = await res?.json().catch(() => null);
+    if (!res?.ok || !body?.inviteUrl) {
+      setState('error');
       return;
     }
-
     setInviteUrl(body.inviteUrl);
+    setState('ready');
+    if (trocar) toast.success('Link novo pronto. O anterior não funciona mais.');
   }
 
-  function handleCopy() {
-    if (!inviteUrl) return;
-    navigator.clipboard.writeText(inviteUrl);
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+    } catch {
+      toast.error('Não foi possível copiar. Segure o link para copiar.');
+      return;
+    }
     setCopied(true);
     toast.success('Link copiado!');
     setTimeout(() => setCopied(false), 2000);
   }
 
-  function handleClose(v: boolean) {
+  function handleOpenChange(v: boolean) {
     setOpen(v);
-    if (!v) {
-      setInviteUrl(null);
-      setEmail('');
-      router.refresh();
-    }
+    if (v) load();
+    else router.refresh();
   }
+
+  const message = `Oi! Crie sua conta no TreinaPro para receber seus treinos: ${inviteUrl}`;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleClose}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
           <Button variant="accent">
             <UserPlus className="h-4 w-4" /> Convidar aluno
@@ -70,49 +73,56 @@ export function InviteStudentDialog({ currentPlan = 'free', paidOpen }: { curren
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Convidar novo aluno</DialogTitle>
+            <DialogTitle>Convidar alunos</DialogTitle>
             <DialogDescription>
-              Gere um link único de cadastro. O aluno usa o link para criar a própria conta,
-              já vinculada a você.
+              Este link serve para todos os seus alunos. Quem abrir cria a conta e já entra na sua lista.
             </DialogDescription>
           </DialogHeader>
 
-          {!inviteUrl ? (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-email">E-mail do aluno (opcional)</Label>
-                <Input id="invite-email" type="email" placeholder="aluno@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <DialogFooter>
-                <Button variant="accent" onClick={handleCreateInvite} disabled={loading}>
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Gerar link de convite
+          {state === 'loading' && (
+            <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+              <Loader2 className="h-5 w-5 animate-spin" /> Preparando seu link…
+            </p>
+          )}
+
+          {state === 'error' && (
+            <div className="space-y-3 py-6 text-center">
+              <p className="text-sm text-muted-foreground">Não foi possível abrir seu link. Verifique sua internet.</p>
+              <Button variant="accent" onClick={() => load()}>
+                Tentar de novo
+              </Button>
+            </div>
+          )}
+
+          {state === 'ready' && (
+            <div className="flex min-w-0 flex-col gap-3">
+              <p className="select-all break-all rounded-xl bg-muted px-4 py-3 text-sm">{inviteUrl}</p>
+              <Button variant="accent" size="lg" asChild>
+                <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
+                  <MessageCircle className="h-5 w-5" /> Enviar pelo WhatsApp
+                </a>
+              </Button>
+              <Button variant="outline" onClick={handleCopy}>
+                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />} Copiar link
+              </Button>
+              {confirming ? (
+                <div className="space-y-3 rounded-xl border p-4 text-sm">
+                  <p>O link atual para de funcionar. Quem já entrou continua com você.</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="destructive" onClick={() => load(true)}>
+                      Trocar link
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+                      Voltar
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+                  <RefreshCw className="h-4 w-4" /> O link caiu em mãos erradas? Trocar
                 </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2">
-                <span className="flex-1 truncate text-sm">{inviteUrl}</span>
-                <Button size="icon" variant="ghost" onClick={handleCopy} aria-label="Copiar link">
-                  {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">Vale por 7 dias. Seu aluno abre o link e cria a própria conta.</p>
-              <div className="flex flex-col gap-2">
-                <Button variant="accent" asChild>
-                  <a href={`https://wa.me/?text=${encodeURIComponent(`Oi! Crie sua conta no TreinaPro para receber seus treinos: ${inviteUrl}`)}`} target="_blank" rel="noreferrer">
-                    <MessageCircle className="h-4 w-4" /> Enviar pelo WhatsApp
-                  </a>
-                </Button>
-                <Button variant="outline" onClick={handleCopy}>
-                  {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />} Copiar link
-                </Button>
-                <Button variant="ghost" onClick={() => handleClose(false)}>
-                  Concluir
-                </Button>
-              </div>
-            </>
+              )}
+            </div>
           )}
         </DialogContent>
       </Dialog>

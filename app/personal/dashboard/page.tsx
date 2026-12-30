@@ -97,12 +97,14 @@ export default async function PersonalDashboardPage() {
         steps={[
           {
             title: 'Convide seu primeiro aluno',
-            text: 'Toque em "Convidar aluno" aqui em cima e mande o link pelo WhatsApp. Ele cria a conta e aparece na sua lista.',
+            text: 'Toque em "Convidar aluno" aqui em cima e mande o link pelo WhatsApp. O mesmo link serve para todos. Enquanto espera, deixe um treino modelo pronto.',
             done: hasStudents,
+            href: '/personal/templates/novo',
+            action: 'Montar um modelo',
           },
           {
             title: 'Monte o treino dele',
-            text: 'Escolha os exercícios, as séries e as repetições. O treino aparece na hora no celular do aluno.',
+            text: 'Comece de um treino pronto ou monte do zero. O treino aparece na hora no celular do aluno.',
             done: !!workoutRows?.length,
             href: `${newestStudentHref}/treino/novo`,
             action: 'Montar treino',

@@ -99,7 +99,7 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
         <DialogHeader>
           <DialogTitle>Registrar treino</DialogTitle>
           <DialogDescription>
-            Só durante os testes. Aparece no rank com a marca “manual” e não vale medalha nem prêmio.
+            Só durante os testes. Aparece no rank com a marca “manual” e não vale medalha.
           </DialogDescription>
         </DialogHeader>
 

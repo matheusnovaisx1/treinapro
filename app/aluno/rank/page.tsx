@@ -30,6 +30,7 @@ import {
   FRIEND_COOKIE,
   isFriendCode,
   lastDays,
+  PRIZE_ENABLED,
   RANK_RULES,
   rankMessage,
   season,
@@ -61,7 +62,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_board_rows', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
-      supabase.rpc('rank_board_rows', { p_season: current, p_prize_only: true }),
+      PRIZE_ENABLED ? supabase.rpc('rank_board_rows', { p_season: current, p_prize_only: true }) : { data: null },
       // Mostra quem está inscrito hoje, então só vale para o mês atual.
       isPast ? { data: null } : supabase.rpc('rank_warm_regions'),
       supabase.rpc('rank_friends'),
