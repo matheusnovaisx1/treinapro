@@ -440,6 +440,7 @@ export type Database = {
           cref: string;
           about: string | null;
           region_ids: number[];
+          main_region: number | null;
           online: boolean;
           consent_at: string;
         };
@@ -767,6 +768,36 @@ export type Database = {
           is_mine: boolean;
           manual: boolean;
         }[];
+      };
+      rank_personal_profiles: {
+        Args: { p_season: string };
+        Returns: {
+          place: number;
+          total: number;
+          display_name: string;
+          slug: string | null;
+          score: number;
+          students: number;
+          is_mine: boolean;
+          manual: boolean;
+          rating: number | null;
+          reviews: number;
+          student_total: number;
+          main_region: number | null;
+          regions: number[];
+          online: boolean;
+          linked: boolean;
+          can_rate: boolean;
+          my_stars: number | null;
+          contact_id: string | null;
+          request_id: string | null;
+          declined: boolean;
+        }[];
+      };
+      personal_rate: { Args: { p_personal: string; p_stars: number }; Returns: undefined };
+      personal_listing_regions: {
+        Args: { p_display_name: string; p_cref: string; p_about: string; p_region_ids: number[]; p_online: boolean; p_main: number | null };
+        Returns: undefined;
       };
       rank_personal_progress: { Args: { p_season: string }; Returns: { students: number; joined: number; counting: number }[] };
       rank_personal_mine: { Args: { p_season: string }; Returns: { display_name: string | null; my_days: number; counts: boolean }[] };

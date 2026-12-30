@@ -22,10 +22,12 @@ export function RequestDialog({
   personal,
   regionId,
   suggestedName,
+  messageRequired = false,
 }: {
   personal: { id: string; name: string };
   regionId: number | null;
   suggestedName: string;
+  messageRequired?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -35,8 +37,14 @@ export function RequestDialog({
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const title = messageRequired ? 'Enviar mensagem' : 'Chamar personal';
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (messageRequired && !message.trim()) {
+      toast.error('Escreva uma mensagem para iniciar a conversa.');
+      return;
+    }
     setSending(true);
     const res = await fetch('/api/contatos', {
       method: 'POST',
@@ -65,12 +73,12 @@ export function RequestDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="accent" className="h-11 w-full">
-          <MessageCircle /> Chamar personal
+          <MessageCircle /> {title}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Chamar personal</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{personal.name} receberá sua consulta aqui no TreinaPro. Acompanhe em Seus pedidos.</DialogDescription>
         </DialogHeader>
         <form onSubmit={send} className="space-y-4">
@@ -95,9 +103,10 @@ export function RequestDialog({
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-message">Mensagem inicial (opcional)</Label>
+            <Label htmlFor="contact-message">Mensagem inicial{!messageRequired && ' (opcional)'}</Label>
             <textarea
               id="contact-message"
+              required={messageRequired}
               maxLength={300}
               rows={2}
               placeholder="Ex.: posso treinar cedo, três vezes por semana."
@@ -120,7 +129,7 @@ export function RequestDialog({
             </span>
           </label>
           <Button type="submit" variant="accent" size="lg" className="w-full" disabled={sending}>
-            {sending && <Loader2 className="h-4 w-4 animate-spin" />} Enviar consulta
+            {sending && <Loader2 className="h-4 w-4 animate-spin" />} {messageRequired ? 'Enviar mensagem' : 'Enviar consulta'}
           </Button>
         </form>
       </DialogContent>

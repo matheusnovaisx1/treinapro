@@ -17,7 +17,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
   const [{ data: profile }, { data: me, error }, { data: rows }, { data: progressRows }] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
     supabase.from('rank_personals').select('display_name').eq('profile_id', user!.id).maybeSingle(),
-    supabase.rpc('rank_personal_board', { p_season: current }),
+    supabase.rpc('rank_personal_profiles', { p_season: current }),
     // O passo a passo é sempre sobre o mês atual.
     supabase.rpc('rank_personal_progress', { p_season: season() }),
   ]);

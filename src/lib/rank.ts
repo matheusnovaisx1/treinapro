@@ -1,7 +1,7 @@
 // Regras e textos do rank regional. A pontuação que vale é a do banco
 // (rank_scores em supabase/migrations/016_rank_regional.sql); se mudar um número
 // aqui, mude lá também.
-import type { FriendStatus, MedalKind } from '@/lib/supabase/database.types';
+import type { Database, FriendStatus, MedalKind } from '@/lib/supabase/database.types';
 
 /**
  * Sorteio, taxa e prêmio estão fora do rank por decisão de quem é dono do app
@@ -71,16 +71,7 @@ export type RankProfile = {
   photo?: string | null;
 };
 
-export type PersonalRow = {
-  place: number;
-  total: number;
-  display_name: string;
-  slug: string | null; // página pública, se o personal ligou
-  score: number; // média da turma, com ajuste para turma pequena
-  students: number; // alunos que contam
-  is_mine: boolean; // a turma do personal ou do aluno que está vendo
-  manual: boolean;
-};
+export type PersonalRow = Database['public']['Functions']['rank_personal_profiles']['Returns'][number];
 
 /** O que falta para a turma aparecer no rank dos personais. Nulo quando já aparece. */
 export function personalNextStep(p: { students: number; joined: number; counting: number }): string | null {

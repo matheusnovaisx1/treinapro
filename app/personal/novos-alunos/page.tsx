@@ -20,7 +20,7 @@ export default async function NovosAlunosPage() {
     supabase.from('profiles').select('full_name, bio, plan').eq('id', user!.id).single(),
     supabase
       .from('personal_listings')
-      .select('display_name, cref, about, region_ids, online')
+      .select('display_name, cref, about, region_ids, online, main_region')
       .eq('profile_id', user!.id)
       .maybeSingle(),
     supabase.rpc('contact_requests_inbox'),
