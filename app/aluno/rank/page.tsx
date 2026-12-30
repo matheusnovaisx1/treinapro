@@ -1,4 +1,4 @@
-import { FriendSearch } from '@/components/rank/friend-search';
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { Share2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -11,8 +11,6 @@ import { RegionHeatMap } from '@/components/rank/heat-map';
 import {
   ChallengeFriendsButton,
   FriendInviteCard,
-  FriendRequests,
-  ManageFriendsDialog,
   NoFriendsYet,
 } from '@/components/rank/friends';
 import { CreateGroupButton } from '@/components/groups/group-form';
@@ -60,7 +58,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }, { data: photoHidden }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
-      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts, consent_at, show_photo').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, consent_at, show_photo').eq('profile_id', user!.id).maybeSingle(),
       supabase.from('profiles').select('full_name, avatar_url, photo_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_board_rows', { p_season: current }),
@@ -255,11 +253,13 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
               <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
                 {me && friendCode ? (
                   <>
-                    <FriendSearch key={JSON.stringify(friendRows)} />
-                    <FriendRequests requests={requests} />
+                    {requests.length > 0 && (
+                      <Link href="/aluno/amigos" className="block py-2 text-sm font-bold underline">
+                        {requests.length === 1 ? 'Ver pedido de amizade' : `Ver ${requests.length} pedidos de amizade`}
+                      </Link>
+                    )}
                     {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
                     <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
-                    <ManageFriendsDialog friends={friends} alertsOn={me.friend_alerts} />
                   </>
                 ) : (
                   <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />

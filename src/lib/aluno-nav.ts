@@ -11,6 +11,7 @@ import {
   Swords,
   Trophy,
   UserRound,
+  Users,
   UserSearch,
   UsersRound,
   Wallet,
@@ -25,9 +26,10 @@ export type AlunoNavItem = {
   only?: 'comPersonal' | 'semPersonal';
 };
 
-// Barra de baixo do celular: no máximo 4 itens, porque "Mais" ocupa o quinto lugar.
+// Barra de baixo do celular: até cinco atalhos e o botão Mais.
 export const MAIN_NAV: AlunoNavItem[] = [
   { href: '/aluno/dashboard', label: 'Início', icon: House },
+  { href: '/aluno/amigos', label: 'Amigos', icon: Users },
   { href: '/aluno/treinos', label: 'Treinos', icon: Dumbbell },
   { href: '/aluno/rank', label: 'Rank', icon: Trophy },
   { href: '/aluno/chat', label: 'Chat', icon: MessageSquare, only: 'comPersonal' },
