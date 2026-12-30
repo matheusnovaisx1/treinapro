@@ -20,6 +20,7 @@ import {
   MessageSquare,
   LayoutTemplate,
   Medal,
+  UserSearch,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ import { getPlanTier, type PlanId } from '@/lib/plans';
 const links = [
   { href: '/personal/dashboard', label: 'Início', icon: LayoutDashboard },
   { href: '/personal/alunos', label: 'Alunos', icon: Users },
+  { href: '/personal/novos-alunos', label: 'Novos alunos', icon: UserSearch },
   { href: '/personal/chat', label: 'Chat', icon: MessageSquare },
   { href: '/personal/exercicios', label: 'Exercícios', icon: Dumbbell },
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },

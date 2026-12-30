@@ -30,6 +30,15 @@ export function workoutDoneNotice(studentName: string | null | undefined, studen
   };
 }
 
+// Sem nome nem objetivo: o aviso aparece com a tela bloqueada.
+export function contactRequestNotice(): PushPayload {
+  return { title: 'Alguém quer treinar com você!', body: 'Toque para ver o contato e responder.', url: '/personal/novos-alunos' };
+}
+
+export function contactAcceptedNotice(personalName: string | null | undefined): PushPayload {
+  return { title: `${firstName(personalName, 'O personal')} aceitou você!`, body: 'Toque para começar a treinar junto.', url: '/aluno/personais' };
+}
+
 /**
  * Avisa uma pessoa em todos os aparelhos dela, uma única vez por chave. Nunca lança
  * erro: roda depois da resposta e não pode atrapalhar o que já foi salvo.

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ClipboardList, Crown, Medal } from 'lucide-react';
+import { ClipboardList, Crown, Medal, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
@@ -7,6 +7,7 @@ import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { TodayList } from '@/components/personal/today-list';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { LinkNoticeCard } from '@/components/link-notice-card';
+import { LinkCard } from '@/components/link-card';
 import { LinkList } from '@/components/link-list';
 import { plural } from '@/lib/utils';
 import { todayItems, trainedLately, type TodayStudent } from '@/lib/today';
@@ -31,6 +32,8 @@ export default async function PersonalDashboardPage() {
     { count: pendingAnamneses },
     { data: recentLogs },
     { data: linkNotices },
+    { data: contacts },
+    { data: listing },
     { data: sentMessages },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
@@ -58,6 +61,8 @@ export default async function PersonalDashboardPage() {
       .gte('completed_at', eightWeeksAgo.toISOString())
       .order('completed_at', { ascending: false }),
     supabase.rpc('link_notices_mine'),
+    supabase.rpc('contact_requests_inbox'),
+    supabase.from('personal_listings').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
     supabase
       .from('messages')
       .select('receiver_id, created_at')
@@ -66,6 +71,7 @@ export default async function PersonalDashboardPage() {
       .order('created_at', { ascending: false }),
   ]);
 
+  const newContacts = (contacts ?? []).filter((c) => c.status === 'novo').length;
   const tier = getPlanTier(profile?.plan ?? 'free');
   const logs = (recentLogs ?? []) as unknown as { student_id: string; completed_at: string; pse: number | null }[];
   const weeks = weeklyStats(logs);
@@ -117,6 +123,16 @@ export default async function PersonalDashboardPage() {
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 
+      {newContacts > 0 && (
+        <LinkCard
+          href="/personal/novos-alunos"
+          tone="gold"
+          icon={<UserSearch className="h-5 w-5" />}
+          title={plural(newContacts, 'novo pedido', 'novos pedidos')}
+          text="Quem procura personal escolheu você. Toque para responder."
+        />
+      )}
+
       <FirstStepsCard
         steps={[
           {
@@ -142,6 +158,15 @@ export default async function PersonalDashboardPage() {
           },
         ]}
       />
+
+      {!hasStudents && !listing && (
+        <LinkCard
+          href="/personal/novos-alunos"
+          icon={<UserSearch className="h-5 w-5" />}
+          title="Receba novos alunos"
+          text="Apareça para quem procura personal na sua região."
+        />
+      )}
 
       {hasStudents && (
         <>
@@ -175,6 +200,16 @@ export default async function PersonalDashboardPage() {
                       icon: <ClipboardList className="h-6 w-6" />,
                       title: 'Anamneses sem resposta',
                       text: plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam'),
+                    },
+                  ]
+                : []),
+              ...(!listing
+                ? [
+                    {
+                      href: '/personal/novos-alunos',
+                      icon: <UserSearch className="h-6 w-6" />,
+                      title: 'Receba novos alunos',
+                      text: 'Apareça para quem procura personal',
                     },
                   ]
                 : []),
