@@ -1,5 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { feeConfirmedNotice, feeInformedNotice, messageNotice, newWorkoutNotice, notifyOnce, workoutDoneNotice } from '@/lib/notify';
+import { cheerNotice } from '@/lib/cheers';
 import { lessonNotice } from '@/lib/lessons';
 import { isCrossOrigin } from '@/lib/same-origin';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -13,7 +14,7 @@ const MESSAGE_WINDOW_MS = 10 * 60_000;
 const READ_GRACE_MS = 4_000;
 const MAX_IDS = 200;
 
-// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido' | 'aula' | 'pagamento', ids }
+// POST /api/avisos  { tipo: 'mensagem' | 'treino' | 'concluido' | 'aula' | 'pagamento' | 'torcida', ids }
 // Avisa no celular do outro lado o que acabou de acontecer. O corpo só diz o que olhar:
 // tudo é lido do banco com a sessão de quem pediu, e só vale o que é dele e recente.
 export async function POST(request: Request) {
@@ -138,6 +139,15 @@ export async function POST(request: Request) {
         after(() => notifyOnce(admin, target, `aula:${user.id}:${lesson.student_id}:${lesson.updated_at}`, payload));
       }
     }
+  } else if (tipo === 'torcida') {
+    after(async () => {
+      // Quem avisar, e com que limite, é decidido no banco. A chave evita um segundo
+      // aviso quando a pessoa tira a reação e reage de novo ao mesmo treino.
+      const { data } = await admin.rpc('rank_claim_cheer_push', { p_actor: user.id, p_cheer: ids[0] });
+      if (!data?.length) return;
+      const [{ recipient_id, actor_name, day }] = data;
+      await notifyOnce(admin, recipient_id, `torcida:${user.id}:${recipient_id}:${day}`, cheerNotice(actor_name, day));
+    });
   } else {
     return NextResponse.json({ error: 'INVALID_PAYLOAD' }, { status: 400 });
   }

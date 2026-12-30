@@ -19,6 +19,7 @@ import { CelebrateOnce } from '@/components/celebrate-once';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
 import { lessonWhen } from '@/lib/lessons';
+import { cheerSummary } from '@/lib/cheers';
 import { loadProgress } from '@/lib/student-progress';
 import { isPendingAssessment } from '@/lib/assessments';
 import { splitWorkouts, upcomingDay } from '@/lib/workouts';
@@ -104,7 +105,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: nextLessons }, { data: fee }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: nextLessons }, { data: fee }, { data: cheers }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
@@ -134,6 +135,7 @@ export default async function AlunoDashboardPage() {
             .limit(200)
         : { data: null },
       isSolo ? { data: null } : supabase.rpc('fee_mine'),
+      supabase.rpc('rank_cheers_mine'),
     ]);
   const toConfirm = nextLessons?.find((l) => l.status === 'marcada');
   const nextLesson = nextLessons?.find((l) => l.status !== 'marcada');
@@ -226,6 +228,19 @@ export default async function AlunoDashboardPage() {
         icon={<Swords className="h-5 w-5" />}
         title={`${friendInvite.display_name} desafiou você`}
         text="Toque para responder."
+      />
+    );
+  }
+  const cheer = cheerSummary(cheers ?? []);
+  if (cheer) {
+    notices.push(
+      <LinkCard
+        key="torcida"
+        href="/aluno/amigos"
+        tone="gold"
+        icon={<span className="text-2xl">{cheer.emoji}</span>}
+        title={cheer.title}
+        text={cheer.text}
       />
     );
   }

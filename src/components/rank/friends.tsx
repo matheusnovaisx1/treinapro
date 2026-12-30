@@ -89,22 +89,47 @@ export function NoFriendsYet() {
   );
 }
 
-export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; alertsOn: boolean }) {
+/** Liga e desliga um aviso do rank no celular. */
+function AlertSwitch({
+  action,
+  initial,
+  title,
+  text,
+}: {
+  action: 'rank_set_friend_alerts' | 'rank_set_cheer_alerts';
+  initial: boolean;
+  title: string;
+  text: string;
+}) {
   const router = useRouter();
-  const { busy, run } = useFriendAction();
-  const [renewing, setRenewing] = useState(false);
-  const [alerts, setAlerts] = useState(alertsOn);
+  const [on, setOn] = useState(initial);
 
-  async function toggleAlerts(on: boolean) {
-    setAlerts(on);
-    const { error } = await createClient().rpc('rank_set_friend_alerts', { p_on: on });
+  async function toggle(next: boolean) {
+    setOn(next);
+    const { error } = await createClient().rpc(action, { p_on: next });
     if (error) {
-      setAlerts(!on);
+      setOn(!next);
       toast.error('Não foi possível mudar os avisos. Tente de novo.');
       return;
     }
     router.refresh();
   }
+
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
+      <span>
+        <span className="block font-bold">{title}</span>
+        <span className="block text-sm text-muted-foreground">{text}</span>
+      </span>
+      <Switch checked={on} onCheckedChange={toggle} />
+    </label>
+  );
+}
+
+export function ManageFriendsDialog({ friends, alertsOn, cheersOn }: { friends: Friend[]; alertsOn: boolean; cheersOn: boolean }) {
+  const router = useRouter();
+  const { busy, run } = useFriendAction();
+  const [renewing, setRenewing] = useState(false);
 
   async function renew() {
     setRenewing(true);
@@ -151,13 +176,18 @@ export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; 
             ))}
           </ul>
         )}
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
-          <span>
-            <span className="block font-bold">Avisar quando um amigo me passar</span>
-            <span className="block text-sm text-muted-foreground">No máximo um aviso por dia no celular, nunca à noite.</span>
-          </span>
-          <Switch checked={alerts} onCheckedChange={toggleAlerts} />
-        </label>
+        <AlertSwitch
+          action="rank_set_friend_alerts"
+          initial={alertsOn}
+          title="Avisar quando um amigo me passar"
+          text="No máximo um aviso por dia no celular, nunca à noite."
+        />
+        <AlertSwitch
+          action="rank_set_cheer_alerts"
+          initial={cheersOn}
+          title="Avisar quando torcerem por mim"
+          text="No máximo um aviso por hora no celular, nunca à noite."
+        />
         <div className="space-y-2 rounded-2xl bg-muted p-4">
           <p className="text-sm text-muted-foreground">
             Seu link caiu em mãos erradas? Troque por um novo. Seus amigos atuais continuam.

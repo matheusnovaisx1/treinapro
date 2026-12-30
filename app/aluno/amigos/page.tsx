@@ -1,5 +1,6 @@
 import { GroupInbox } from '@/components/groups/group-inbox';
 import { AreaTabs } from '@/components/nav/area-tabs';
+import { CheersReceived, FriendWorkouts } from '@/components/rank/cheers';
 import { FriendSearch } from '@/components/rank/friend-search';
 import { ChallengeFriendsButton, FriendRequests, ManageFriendsDialog, NoFriendsYet } from '@/components/rank/friends';
 import { JoinDialog } from '@/components/rank/rank-dialogs';
@@ -17,7 +18,7 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
   const { data: { user } } = await supabase.auth.getUser();
   const current = season(isPast ? -1 : 0);
   const { data: me, error } = await supabase.from('rank_participants')
-    .select('friend_alerts').eq('profile_id', user!.id).maybeSingle();
+    .select('friend_alerts, cheer_alerts').eq('profile_id', user!.id).maybeSingle();
   if (error) throw error;
 
   if (!me) {
@@ -39,7 +40,7 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
     );
   }
 
-  const [relations, board, { data: code }, { data: inDf }, { data: referrals }, { data: medalOfMonth }] = await Promise.all([
+  const [relations, board, { data: code }, { data: inDf }, { data: referrals }, { data: medalOfMonth }, { data: recent }, { data: cheers }] = await Promise.all([
     supabase.rpc('rank_friends'),
     supabase.rpc('rank_friends_rows', { p_season: current }),
     supabase.rpc('rank_friend_code', {}),
@@ -47,6 +48,8 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
     supabase.rpc('rank_board_rows', { p_season: current }).eq('is_me', true).maybeSingle(),
     supabase.rpc('referral_mine').maybeSingle(),
     supabase.from('rank_medals').select('id').eq('profile_id', user!.id).eq('kind', 'indicacao').eq('season', season()).maybeSingle(),
+    supabase.rpc('rank_friends_recent'),
+    supabase.rpc('rank_cheers_mine'),
   ]);
   if (relations.error || board.error) throw relations.error ?? board.error;
 
@@ -59,15 +62,17 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
       <AreaTabs />
       <GroupInbox />
       <FriendRequests requests={requests} />
+      <CheersReceived cheers={cheers ?? []} />
+      {hasFriends && recent && <FriendWorkouts workouts={recent} />}
       <section className="space-y-4 rounded-3xl bg-card p-5">
         <div>
           <h2 className="font-display text-xl font-extrabold">Você e seus amigos</h2>
-          <p className="text-sm text-muted-foreground">Pontos de {seasonLabel(current)}. Só aparece quem aceitou o convite.</p>
+          <p className="text-sm text-muted-foreground">Pontos de {seasonLabel(current)}. Só aparece quem aceitou o convite, e vocês veem o dia e os minutos do treino um do outro.</p>
         </div>
         {hasFriends && <MonthSwitch isPast={isPast} />}
         {hasFriends ? <RankList key={current} rows={board.data} emptyText="Ninguém pontuou neste mês." /> : <NoFriendsYet />}
         {code && <ChallengeFriendsButton code={code} mine={isPast ? undefined : inDf ?? undefined} />}
-        <ManageFriendsDialog friends={managed} alertsOn={me.friend_alerts} />
+        <ManageFriendsDialog friends={managed} alertsOn={me.friend_alerts} cheersOn={me.cheer_alerts} />
       </section>
       {code && referrals && <ReferralCard code={code} referrals={referrals} season={season()} hasMedal={!!medalOfMonth} />}
       <div className="rounded-3xl bg-card p-5">
