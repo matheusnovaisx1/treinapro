@@ -40,7 +40,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
         <HealthAutoSync userId={user.id} joined={!!rank} consented={!!rank?.health_consent_at} />
         {!rankError && <HealthWelcome userId={user.id} joined={!!rank} consented={!!rank?.health_consent_at} />}
         <UsagePing userId={user.id} />
-        <AppNav avatar={profile.avatar_url} name={profile.full_name} brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} unread={unread ?? 0} />
+        <AppNav key={user.id} userId={user.id} avatar={profile.avatar_url} name={profile.full_name} brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} unread={unread ?? 0} />
         <AppScroll className="tp-scroll min-w-0 flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <main className="container max-w-3xl py-5 lg:py-8">{children}</main>
         </AppScroll>
