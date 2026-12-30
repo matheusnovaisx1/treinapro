@@ -13,7 +13,7 @@ export default async function PersonalLayout({ children }: { children: React.Rea
 
   if (!user) redirect('/login');
 
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('role, avatar_url, full_name').eq('id', user.id).single();
 
   if (!profile) redirect('/login');
   if (profile.role !== 'personal') redirect('/aluno/dashboard');
@@ -29,7 +29,7 @@ export default async function PersonalLayout({ children }: { children: React.Rea
     <WhoProvider who="personal">
       <div className="tp-shell flex min-h-screen bg-background">
         <UsagePing userId={user.id} />
-        <AppNav unread={unreadCount ?? 0} />
+        <AppNav avatar={profile.avatar_url} name={profile.full_name} unread={unreadCount ?? 0} />
         <AppScroll className="tp-scroll min-w-0 flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <main className="container max-w-5xl py-5 lg:py-8">{children}</main>
         </AppScroll>

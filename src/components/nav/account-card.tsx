@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { initials } from '@/lib/utils';
 
-/** Quem está usando o app, no topo da tela Mais. */
+/** Quem está usando o app, no topo da tela Perfil. */
 export function AccountCard({ href, name, avatar, text }: { href: string; name: string; avatar: string | null; text: string }) {
   return (
     <Link href={href} className="tp-tap flex items-center gap-4 rounded-3xl bg-card p-4 hover:bg-secondary">

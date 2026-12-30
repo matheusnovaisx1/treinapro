@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import { getPlanTier } from '@/lib/plans';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'Mais | TreinaPro' };
+export const metadata: Metadata = { title: 'Perfil | TreinaPro' };
 
 export default async function PersonalMaisPage() {
   const supabase = createClient();
@@ -25,7 +25,7 @@ export default async function PersonalMaisPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Mais" />
+      <PageHeader title="Perfil" />
       <AccountCard href="/personal/configuracoes" name={profile?.full_name ?? 'Minha conta'} avatar={profile?.avatar_url ?? null} text="Nome, avisos e sua conta" />
       <LinkList
         title="Seu trabalho"

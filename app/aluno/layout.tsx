@@ -15,7 +15,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
 
   if (!user) redirect('/login');
 
-  const { data: profile } = await supabase.from('profiles').select('role, personal_id').eq('id', user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('role, personal_id, avatar_url, full_name').eq('id', user.id).single();
   if (!profile) redirect('/login');
   if (profile.role !== 'aluno') redirect('/personal/dashboard');
 
@@ -36,7 +36,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
       <div className="tp-shell flex min-h-screen bg-background" style={brandThemeVars(personal?.brand_color) as React.CSSProperties | undefined}>
         <HealthAutoSync userId={user.id} />
         <UsagePing userId={user.id} />
-        <AppNav brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} unread={unread ?? 0} />
+        <AppNav avatar={profile.avatar_url} name={profile.full_name} brandLogoUrl={personal?.brand_logo_url} brandName={personal?.full_name} unread={unread ?? 0} />
         <AppScroll className="tp-scroll min-w-0 flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <main className="container max-w-3xl py-5 lg:py-8">{children}</main>
         </AppScroll>
