@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EndLinkCard } from '@/components/end-link-card';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
+import { PhotoSettings } from '@/components/photo-settings';
 import { EditNameForm } from '@/components/edit-name-form';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { ReminderSwitch } from '@/components/aluno/reminder-switch';
@@ -19,14 +20,15 @@ export default async function AlunoContaPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, email, personal_id')
+    .select('full_name, email, personal_id, avatar_url, photo_name')
     .eq('id', user!.id)
     .single();
-  const [{ data: personal }, { data: student }] = await Promise.all([
+  const [{ data: personal }, { data: student }, { data: rank }] = await Promise.all([
     profile?.personal_id
       ? supabase.from('profiles').select('full_name').eq('id', profile.personal_id).single()
       : { data: null },
     supabase.from('students').select('id').eq('profile_id', user!.id).maybeSingle(),
+    supabase.from('rank_participants').select('show_photo').eq('profile_id', user!.id).maybeSingle(),
   ]);
   // Sem personal, o menu não mostra as avaliações; quem já teve um ainda chega nelas por aqui.
   const { count: assessments } =
@@ -42,7 +44,13 @@ export default async function AlunoContaPage() {
       <h1 className="font-display text-2xl font-bold">Minha conta</h1>
 
       <Card>
-        <CardContent className="p-5 text-sm">
+        <CardContent className="space-y-5 p-5 text-sm">
+          <PhotoSettings
+            url={profile?.avatar_url ?? null}
+            uploaded={!!profile?.photo_name}
+            name={profile?.full_name ?? ''}
+            shown={rank?.show_photo ?? null}
+          />
           <EditNameForm userId={user!.id} name={profile?.full_name ?? ''} email={profile?.email ?? user!.email ?? ''} />
         </CardContent>
       </Card>

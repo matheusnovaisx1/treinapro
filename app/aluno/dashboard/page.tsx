@@ -10,6 +10,7 @@ import { LinkList, type LinkListItem } from '@/components/link-list';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { OvertakenCard } from '@/components/rank/overtaken-card';
+import { ProfileNotice } from '@/components/rank/profile-notice';
 import { RankHomeCard } from '@/components/rank/rank-home-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -21,7 +22,7 @@ import { isPendingAssessment } from '@/lib/assessments';
 import { splitWorkouts } from '@/lib/workouts';
 import { dayInBrasilia, plural } from '@/lib/utils';
 import { GROUP_COOKIE, GROUP_KINDS } from '@/lib/groups';
-import { FRIEND_COOKIE, isFriendCode, season } from '@/lib/rank';
+import { FRIEND_COOKIE, isFriendCode, joinedBeforeProfile, season } from '@/lib/rank';
 import { medal } from '@/lib/challenges';
 
 export default async function AlunoDashboardPage() {
@@ -105,7 +106,7 @@ export default async function AlunoDashboardPage() {
   const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
-      supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
       supabase.rpc('rank_alerts'),
       supabase.rpc('rank_groups_mine'),
       isFriendCode(groupCode) ? supabase.rpc('rank_group_preview', { p_code: groupCode }) : { data: null },
@@ -265,6 +266,8 @@ export default async function AlunoDashboardPage() {
           <div className="space-y-3 pt-1">{otherNotices}</div>
         </details>
       )}
+
+      <ProfileNotice show={!!rankMe && joinedBeforeProfile(rankMe.consent_at)} />
 
       {rankFirst && rankCard}
 

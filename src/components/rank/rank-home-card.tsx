@@ -3,6 +3,7 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
 import { ManualTag } from '@/components/rank/manual-tag';
 import { ProfileButton } from '@/components/rank/profile-dialog';
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { Button } from '@/components/ui/button';
 import { formatPoints, rankMessage, type RankRow } from '@/lib/rank';
 import { cn } from '@/lib/utils';
@@ -57,8 +58,9 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
                   r.is_me && 'bg-accent/15'
                 )}
               >
-                <span className="text-3xl leading-tight" aria-hidden>
-                  {PLACE[r.place - 1]}
+                <span className="relative mb-1.5" aria-hidden>
+                  <RankAvatar name={r.display_name} photo={r.photo} className="h-12 w-12 bg-muted text-lg" />
+                  <span className="absolute -bottom-1.5 -right-2 text-xl leading-none">{PLACE[r.place - 1]}</span>
                 </span>
                 <span className="sr-only">{r.place}º lugar</span>
                 <span className="w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
