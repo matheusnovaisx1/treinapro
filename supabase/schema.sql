@@ -1896,6 +1896,40 @@ returns table (profile_id uuid, region_id smallint, points integer) as $$
   group by s.profile_id, s.region_id;
 $$ language sql security definer stable set search_path = public;
 
+-- ---------- DENÚNCIA DE FOTO (ver migration 036) ----------
+-- Uma denúncia por pessoa e por foto. Foto nova começa sem denúncias.
+create table photo_reports (
+  photo_name text not null,
+  reporter_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (photo_name, reporter_id)
+);
+create index idx_photo_reports_reporter on photo_reports(reporter_id, created_at);
+
+-- Fotos que a dona do app olhou e manteve: não voltam a ser denunciadas.
+create table photo_reviews (
+  photo_name text primary key,
+  kept_at timestamptz not null default now()
+);
+
+-- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
+alter table photo_reports enable row level security;
+alter table photo_reviews enable row level security;
+revoke all on photo_reports, photo_reviews from anon, authenticated;
+
+-- Com 3 denúncias a foto some do rank até a dona do app olhar.
+create or replace function photo_hidden(p_photo text)
+returns boolean as $$
+  select (select count(*) from photo_reports where photo_name = p_photo) >= 3
+    and not exists (select 1 from photo_reviews where photo_name = p_photo);
+$$ language sql security definer stable set search_path = public;
+
+-- O nome do arquivo só sai daqui se a pessoa quis mostrar e a foto não está escondida.
+create or replace function rank_photo(p_show boolean, p_photo text)
+returns text as $$
+  select case when p_show and p_photo is not null and not photo_hidden(p_photo) then p_photo end;
+$$ language sql security definer stable set search_path = public;
+
 -- Listas com a coluna "manual". As funções antigas viram atalhos para elas,
 -- para a versão anterior do site continuar funcionando.
 create or replace function rank_board_rows(
@@ -1913,7 +1947,7 @@ returns table (
       on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
     where p_region_id is null or s.region_id = p_region_id
   ), board as (
-    select x.*, p.display_name, p.profile_code, case when p.show_photo then a.photo_name end as photo,
+    select x.*, p.display_name, p.profile_code, rank_photo(p.show_photo, a.photo_name) as photo,
       (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
       (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer as line,
       (count(*) over ())::integer as lines,
@@ -1966,7 +2000,7 @@ returns table (
   ), entries as (
     select p.profile_id, p.profile_code, p.display_name, coalesce(s.points, 0) as points,
       coalesce(s.active_days, 0) as active_days, coalesce(s.minutes, 0) as minutes, e.profile_id is not null as in_prize,
-      coalesce(s.manual, false) as manual, case when p.show_photo then a.photo_name end as photo
+      coalesce(s.manual, false) as manual, rank_photo(p.show_photo, a.photo_name) as photo
     from people
     join rank_participants p on p.profile_id = people.id
     join profiles a on a.id = p.profile_id
@@ -2520,7 +2554,7 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, p.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), false, x.manual, p.profile_code, case when p.show_photo then a.photo_name end
+    x.profile_id = auth.uid(), false, x.manual, p.profile_code, rank_photo(p.show_photo, a.photo_name)
   from entries x
   join rank_participants p on p.profile_id = x.profile_id
   join profiles a on a.id = p.profile_id
@@ -2667,7 +2701,7 @@ returns table (display_name text, region text, member_since date, active_days in
       select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
       from rank_medals m where m.profile_id = p.profile_id
     ), '[]'::jsonb),
-    case when p.show_photo then a.photo_name end
+    rank_photo(p.show_photo, a.photo_name)
   from rank_participants p
   join rank_regions r on r.id = p.region_id
   join profiles a on a.id = p.profile_id
@@ -2825,6 +2859,51 @@ $$ language plpgsql security definer stable set search_path = public;
 revoke all on function is_app_owner(), usage_track(uuid, text), usage_report(integer) from public, anon, authenticated;
 grant execute on function is_app_owner(), usage_report(integer) to authenticated;
 grant execute on function usage_track(uuid, text) to service_role;
+
+-- ---------- DENÚNCIA DE FOTO: ENVIO E REVISÃO (ver migration 036) ----------
+create or replace function rank_report_photo(p_code uuid)
+returns void as $$
+declare
+  v_photo text;
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_AUTHORIZED: entre na sua conta';
+  end if;
+  select rank_photo(p.show_photo, a.photo_name) into v_photo
+  from rank_participants p join profiles a on a.id = p.profile_id
+  where p.profile_code = p_code and p.profile_id <> auth.uid();
+  -- Foto que já saiu ou que já foi conferida: nada a fazer.
+  if v_photo is null or exists (select 1 from photo_reviews where photo_name = v_photo) then return; end if;
+
+  if (select count(*) from photo_reports where reporter_id = auth.uid() and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'TOO_MANY_REPORTS: até 20 denúncias por dia';
+  end if;
+  insert into photo_reports (photo_name, reporter_id) values (v_photo, auth.uid()) on conflict do nothing;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Para a pessoa saber por que a foto dela sumiu do rank.
+create or replace function photo_hidden_mine()
+returns boolean as $$
+  select coalesce((select photo_hidden(photo_name) from profiles where id = auth.uid() and photo_name is not null), false);
+$$ language sql security definer stable set search_path = public;
+
+-- O que falta olhar. Vazio para quem não é dona do app; nunca diz quem denunciou.
+create or replace function photo_reports_pending()
+returns table (photo text, display_name text, reports integer, hidden boolean) as $$
+  select a.photo_name, coalesce(p.display_name, 'Saiu do rank'), count(*)::integer, photo_hidden(a.photo_name)
+  from photo_reports r
+  join profiles a on a.photo_name = r.photo_name
+  left join rank_participants p on p.profile_id = a.id
+  where is_app_owner() and not exists (select 1 from photo_reviews v where v.photo_name = r.photo_name)
+  group by a.photo_name, p.display_name
+  order by 3 desc, min(r.created_at);
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function
+  photo_hidden(text), rank_photo(boolean, text), rank_report_photo(uuid), photo_hidden_mine(), photo_reports_pending()
+from public, anon, authenticated;
+grant execute on function rank_report_photo(uuid), photo_hidden_mine(), photo_reports_pending() to authenticated;
 
 -- ---------- AVISOS NO CELULAR ----------
 -- No máximo um aviso por dia por pessoa, somando lembretes e avisos de amigo.
