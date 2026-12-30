@@ -60,7 +60,7 @@ export function RankTabs({
   );
 }
 
-export function MonthSwitch({ isPast }: { isPast: boolean }) {
+export function MonthSwitch({ isPast, label = 'Mês do rank' }: { isPast: boolean; label?: string }) {
   const pathname = usePathname();
   const tab = useSearchParams().get('aba');
   const items = [
@@ -68,7 +68,7 @@ export function MonthSwitch({ isPast }: { isPast: boolean }) {
     { label: 'Mês passado', query: { mes: 'anterior' }, active: isPast },
   ];
   return (
-    <nav className="inline-flex rounded-2xl bg-card p-1 text-sm" aria-label="Mês do rank">
+    <nav className="inline-flex rounded-2xl bg-card p-1 text-sm" aria-label={label}>
       {items.map((i) => (
         <Link
           key={i.label}

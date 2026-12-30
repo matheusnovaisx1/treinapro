@@ -1,8 +1,7 @@
-import { StillMascot, type MascotPose } from '@/components/ui/sport-mascots';
+import { StillMascot } from '@/components/ui/sport-mascots';
 import type { Achievement } from '@/lib/achievements';
+import { ACHIEVEMENT_POSE } from '@/lib/rank-card';
 import { cn } from '@/lib/utils';
-
-const POSE: Record<string, MascotPose> = { streak: 'corda', total: 'peso', record: 'campeao' };
 
 function Medal({ id, label, locked = false }: { id: string; label: string; locked?: boolean }) {
   const [kind, value] = id.split('-');
@@ -16,7 +15,7 @@ function Medal({ id, label, locked = false }: { id: string; label: string; locke
             : 'border-gold bg-gold/20 '
         )}
       >
-        <StillMascot pose={POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
+        <StillMascot pose={ACHIEVEMENT_POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
         <span
           className={cn(
             'absolute -bottom-2 rounded-full px-2 font-display text-xs font-extrabold leading-5',
