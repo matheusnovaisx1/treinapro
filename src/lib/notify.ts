@@ -76,6 +76,13 @@ export function referralNotice(friends: number, newMedal: boolean): PushPayload 
  */
 export async function notifyOnce(admin: Admin, userId: string, key: string, payload: PushPayload): Promise<number> {
   try {
+    // Chat e consultas já são contados diretamente nas respectivas tabelas.
+    if (payload.url && !key.startsWith('msg:') && !key.startsWith('contato:')) {
+      const path = key.startsWith('treino:') ? '/aluno/treinos'
+        : key.startsWith('treinou:') ? '/personal/alunos' : payload.url;
+      const { error } = await admin.rpc('menu_notify', { p_user: userId, p_key: key, p_path: path });
+      if (error) console.error('Falha ao registrar aviso do menu:', error.code);
+    }
     if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
     const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId);
     if (!subs?.length) return 0;

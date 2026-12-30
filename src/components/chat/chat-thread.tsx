@@ -42,7 +42,7 @@ export function ChatThread({
         .eq('receiver_id', currentUserId)
         .eq('sender_id', otherUserId)
         .is('read_at', null);
-      // O número de não lidas do menu vem do servidor.
+      window.dispatchEvent(new Event('menu-counts-changed'));
       router.refresh();
     };
 

@@ -29,7 +29,7 @@ export default async function PersonalLayout({ children }: { children: React.Rea
     <WhoProvider who="personal">
       <div className="tp-shell flex min-h-screen bg-background">
         <UsagePing userId={user.id} />
-        <AppNav avatar={profile.avatar_url} name={profile.full_name} unread={unreadCount ?? 0} />
+        <AppNav key={user.id} userId={user.id} avatar={profile.avatar_url} name={profile.full_name} unread={unreadCount ?? 0} />
         <AppScroll className="tp-scroll min-w-0 flex-1 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <main className="container max-w-5xl py-5 lg:py-8">{children}</main>
         </AppScroll>

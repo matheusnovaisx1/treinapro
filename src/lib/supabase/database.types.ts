@@ -788,6 +788,9 @@ export type Database = {
         }[];
       };
       contact_request_answer: { Args: { p_id: string; p_status: string }; Returns: string };
+      menu_notify: { Args: { p_user: string; p_key: string; p_path: string }; Returns: undefined };
+      menu_counts: { Args: { p_path?: string }; Returns: { destination: string; amount: number }[] };
+      contact_messages_seen: { Args: { p_id: string; p_ids: string[] }; Returns: undefined };
       push_claim_once: { Args: { p_key: string }; Returns: boolean };
       // Mensalidades com Pix (ver migration 038)
       fee_settings_mine: {

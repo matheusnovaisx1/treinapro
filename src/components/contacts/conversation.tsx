@@ -50,6 +50,20 @@ function Thread({ id }: { id: string }) {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [data?.length]);
 
+  useEffect(() => {
+    const ids = data?.filter(m => !m.mine && m.id !== id).map(m => m.id);
+    if (!ids?.length || error) return;
+    function markSeen() {
+      if (document.visibilityState !== 'visible') return;
+      void createClient().rpc('contact_messages_seen', { p_id: id, p_ids: ids! }).then(({ error }) => {
+        if (!error) window.dispatchEvent(new Event('menu-counts-changed'));
+      });
+    }
+    markSeen();
+    document.addEventListener('visibilitychange', markSeen);
+    return () => document.removeEventListener('visibilitychange', markSeen);
+  }, [id, data, error]);
+
   async function send(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim() || sending) return;
