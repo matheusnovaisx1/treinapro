@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, Pencil } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { GroupForm } from '@/components/groups/group-form';
 import { Button } from '@/components/ui/button';
@@ -85,20 +85,18 @@ export function ManageGroupDialog({ group, members }: { group: GroupSummary; mem
       }}
     >
       <DialogTrigger asChild>
-        {group.is_owner ? (
-          <button
-            type="button"
-            aria-label={`Editar grupo ${group.name}`}
-            className="tp-tap inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <span className="min-w-0 break-words">{group.name}</span>
+        <button
+          type="button"
+          aria-label={`${group.is_owner ? 'Editar' : 'Opções do'} grupo ${group.name}`}
+          className="tp-tap inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span className="min-w-0 break-words">{group.name}</span>
+          {group.is_owner ? (
             <Pencil aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
-        ) : (
-          <Button variant="ghost" className="h-11 w-full">
-            <LogOut /> Sair do grupo
-          </Button>
-        )}
+          ) : (
+            <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+        </button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         {confirm ? (
