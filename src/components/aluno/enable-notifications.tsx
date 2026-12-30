@@ -91,8 +91,10 @@ export function EnableNotifications({
     );
   }
 
-  // Não mostra o card quando não dá pra usar ou já está ativo.
+  // Não mostra o card quando não dá pra usar ou já está ativo. Quem bloqueou os avisos
+  // só vê como liberar em Minha conta, e não em toda visita ao Início.
   if (state === 'loading' || state === 'unsupported' || state === 'granted') return null;
+  if (state === 'denied' && !explainUnsupported) return null;
 
   return (
     <Card>

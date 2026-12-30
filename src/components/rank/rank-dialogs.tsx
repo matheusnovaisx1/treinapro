@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CircleHelp, Settings2, Share2 } from 'lucide-react';
+import { PhotoSettings, type PhotoState } from '@/components/photo-settings';
 import { ParticipationForm } from '@/components/rank/participation-form';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -30,21 +31,30 @@ export function JoinDialog({ regions, suggestedName }: { regions: Region[]; sugg
   );
 }
 
-export function EditDialog({ regions, current }: { regions: Region[]; current: { region_id: number; display_name: string } }) {
+export function EditDialog({
+  regions,
+  current,
+  photo,
+}: {
+  regions: Region[];
+  current: { region_id: number; display_name: string };
+  photo: PhotoState;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/10 hover:bg-black/20"
-        aria-label="Editar apelido, região ou sair do rank"
+        aria-label="Editar foto, apelido, região ou sair do rank"
       >
         <Settings2 className="h-5 w-5" />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Seus dados no rank</DialogTitle>
-          <DialogDescription>Mude o apelido ou a região, ou saia do rank.</DialogDescription>
+          <DialogDescription>Mude a foto, o apelido ou a região, ou saia do rank.</DialogDescription>
         </DialogHeader>
+        <PhotoSettings {...photo} />
         <ParticipationForm regions={regions} current={current} suggestedName="" onSaved={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

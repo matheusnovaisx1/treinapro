@@ -48,9 +48,17 @@ export type RankRow = {
   in_prize: boolean; // pagou a taxa do mês
   manual: boolean; // tem treino digitado contando nos pontos
   profile_code?: string; // abre o perfil do rank; não é o id da conta
+  photo?: string | null; // só vem se a pessoa quis mostrar no rank
 };
 
 export type RankMedal = { season: string; kind: MedalKind; place: number };
+
+/** Quem entrou no rank antes disto aceitou um texto que não citava o perfil (PR 40 no ar). */
+const PROFILE_SINCE = Date.parse('2026-12-30T14:28:00Z');
+
+export function joinedBeforeProfile(consentAt: string): boolean {
+  return Date.parse(consentAt) < PROFILE_SINCE;
+}
 
 /** O que todos veem ao tocar em alguém no rank (rank_profile, migration 030). */
 export type RankProfile = {
@@ -60,6 +68,7 @@ export type RankProfile = {
   active_days: number; // dias que valeram ponto desde que entrou no rank
   is_me: boolean;
   medals: RankMedal[]; // da mais nova para a mais antiga
+  photo?: string | null;
 };
 
 export type PersonalRow = {

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Medal } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Crown, Medal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,6 +9,7 @@ import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
+import { LinkList } from '@/components/link-list';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
 import { addDays, dayStart, lessonsSummary, timeInBrasilia } from '@/lib/lessons';
 import { weeklyStats } from '@/lib/weekly-stats';
@@ -30,7 +31,7 @@ export default async function PersonalDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const today = dayInBrasilia(new Date());
+  const day = dayInBrasilia(new Date());
   const eightWeeksAgo = new Date(Date.now() - 8 * 7 * DAY);
   const [
     { data: profile },
@@ -67,8 +68,8 @@ export default async function PersonalDashboardPage() {
       .select('starts_at')
       .eq('personal_id', user!.id)
       .neq('status', 'cancelada')
-      .gte('starts_at', dayStart(today))
-      .lt('starts_at', dayStart(addDays(today, 1)))
+      .gte('starts_at', dayStart(day))
+      .lt('starts_at', dayStart(addDays(day, 1)))
       .order('starts_at'),
     supabase
       .from('lessons')
@@ -140,34 +141,14 @@ export default async function PersonalDashboardPage() {
 
       {hasStudents && (
         <>
-          <LinkCard
-            href="/personal/agenda"
-            icon={<CalendarDays className="h-5 w-5" />}
-            title={lessonRequests ? plural(lessonRequests, 'pedido para remarcar', 'pedidos para remarcar') : 'Agenda de hoje'}
-            text={
-              lessonRequests
-                ? 'Toque para aceitar ou escolher outro horário.'
-                : `${lessonsSummary(todayLessons?.length ?? 0)}${nextLesson ? `. A próxima é às ${timeInBrasilia(nextLesson.starts_at)}` : ''}.`
-            }
-          />
-
-          <div className="grid gap-4 lg:grid-cols-5">
-            <section className="relative isolate overflow-hidden rounded-3xl bg-accent p-6 text-accent-foreground lg:col-span-2">
-              <h2 className="text-sm font-bold">Treinos feitos esta semana</h2>
-              <p className="mt-6 font-display text-[6rem] font-black leading-[0.85] tracking-tight tabular-nums">{thisWeek.trainings}</p>
-              <p className="mt-4 text-sm font-semibold">
-                {lastWeek.trainings > 0
-                  ? `Na semana passada inteira foram ${lastWeek.trainings}.`
-                  : `De ${plural(students.length, 'aluno')}.`}
-                {thisWeek.avgPse !== null && ` Esforço médio de ${thisWeek.avgPse.toLocaleString('pt-BR')} em 10.`}
-              </p>
-            </section>
-
-            <section className="rounded-3xl border bg-card p-5 lg:col-span-3">
-              <h2 className="font-display text-lg font-bold">Treinos por semana</h2>
-              <OverviewPerformanceChart data={weeks} />
-            </section>
-          </div>
+          {!!lessonRequests && (
+            <LinkCard
+              href="/personal/agenda"
+              icon={<CalendarDays className="h-5 w-5" />}
+              title={plural(lessonRequests, 'pedido para remarcar', 'pedidos para remarcar')}
+              text="Toque para aceitar ou escolher outro horário."
+            />
+          )}
 
           <section className="rounded-3xl border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
@@ -209,35 +190,63 @@ export default async function PersonalDashboardPage() {
             </ul>
           </section>
 
-          <LinkCard
-            href="/personal/rank"
-            icon={<Medal className="h-5 w-5" />}
-            title="Rank dos personais"
-            text="Seus alunos treinam e a sua turma sobe."
-            tone="gold"
+          <section className="rounded-3xl border bg-card p-5">
+            <div className="flex items-center gap-4">
+              <p className="shrink-0 font-display text-5xl font-black leading-none tracking-tight text-accent tabular-nums">
+                {thisWeek.trainings}
+              </p>
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-bold leading-tight">
+                  {thisWeek.trainings === 1 ? 'Treino feito esta semana' : 'Treinos feitos esta semana'}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {lastWeek.trainings > 0 ? `Na semana passada foram ${lastWeek.trainings}.` : `De ${plural(students.length, 'aluno')}.`}
+                  {thisWeek.avgPse !== null && ` Esforço médio: ${thisWeek.avgPse.toLocaleString('pt-BR')} de 10.`}
+                </p>
+              </div>
+            </div>
+            <OverviewPerformanceChart data={weeks} />
+          </section>
+
+          <LinkList
+            label="Atalhos"
+            items={[
+              {
+                href: '/personal/agenda',
+                icon: <CalendarDays className="h-6 w-6" />,
+                title: 'Agenda de hoje',
+                text: `${lessonsSummary(todayLessons?.length ?? 0)}${nextLesson ? `. A próxima é às ${timeInBrasilia(nextLesson.starts_at)}` : ''}`,
+              },
+              ...(pendingAnamneses
+                ? [
+                    {
+                      href: '/personal/anamneses',
+                      icon: <ClipboardList className="h-6 w-6" />,
+                      title: 'Anamneses sem resposta',
+                      text: plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam'),
+                    },
+                  ]
+                : []),
+              {
+                href: '/personal/rank',
+                icon: <Medal className="h-6 w-6" />,
+                title: 'Rank dos personais',
+                text: 'Veja como está a sua turma',
+              },
+              ...(tier.studentLimit !== null
+                ? [
+                    {
+                      href: '/personal/configuracoes/plano',
+                      icon: <Crown className="h-6 w-6" />,
+                      title: `Plano ${tier.name}`,
+                      text: `${students.length} de ${plural(tier.studentLimit, 'aluno')}`,
+                    },
+                  ]
+                : []),
+            ]}
           />
 
-          {!!pendingAnamneses && (
-            <LinkCard
-              href="/personal/anamneses"
-              icon={<ClipboardList className="h-5 w-5" />}
-              title="Anamneses sem resposta"
-              text={`${plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam')}`}
-            />
-          )}
-
           <EnableNotifications audience="personal" />
-
-          {tier.studentLimit !== null && (
-            <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-sm text-muted-foreground">
-              <span>
-                Plano {tier.name}: {students.length} de {plural(tier.studentLimit, 'aluno')}
-              </span>
-              <Link href="/personal/configuracoes/plano" className="font-bold text-accent hover:underline">
-                Ver planos
-              </Link>
-            </p>
-          )}
         </>
       )}
     </div>

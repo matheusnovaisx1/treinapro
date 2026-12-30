@@ -8,6 +8,7 @@ type Options = {
   cancelError?: unknown;
   removeError?: string;
   listError?: string;
+  photo?: string;
 };
 
 function setup(o: Options = {}) {
@@ -23,7 +24,7 @@ function setup(o: Options = {}) {
   const admin: any = {
     from: (table: string) =>
       table === 'profiles'
-        ? query({ data: { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, error: null })
+        ? query({ data: { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', photo_name: o.photo ?? null }, error: null })
         : query({ data: [], error: null }),
     rpc: vi.fn(async () => ({ error: o.releaseError ? { message: o.releaseError } : null })),
     storage: {
@@ -61,6 +62,12 @@ function setup(o: Options = {}) {
 }
 
 describe('deleteAccount', () => {
+  it('apaga a foto da conta, que não fica na pasta da pessoa', async () => {
+    const { admin, stripe, calls } = setup({ photo: 'sorteado.jpg' });
+    await deleteAccount(admin, stripe, 'u1');
+    expect(calls).toEqual(['cancel sub_1', 'remove profile-photos/sorteado.jpg', 'delete u1']);
+  });
+
   it('remove arquivos de subpastas antes de excluir o usuário', async () => {
     const { admin, stripe, calls } = setup({
       files: { 'assessment-photos': ['u1/a1/x.jpg', 'u2/a1/y.jpg'], 'brand-logos': ['u1/logo.png'] },

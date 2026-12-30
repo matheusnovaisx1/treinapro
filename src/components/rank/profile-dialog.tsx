@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Flag } from 'lucide-react';
+import { toast } from 'sonner';
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { MedalBadge } from '@/components/rank/medal-badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -42,17 +45,17 @@ export function ProfileButton({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader className="items-center text-center sm:text-center">
-          <span
-            className="mb-1 flex h-20 w-20 items-center justify-center rounded-full bg-accent font-display text-4xl font-extrabold text-accent-foreground"
-            aria-hidden
-          >
-            {name.charAt(0).toUpperCase()}
-          </span>
+          <RankAvatar name={name} photo={profile?.photo} className="mb-1 h-24 w-24 bg-accent text-4xl text-accent-foreground" />
           <DialogTitle className="max-w-full break-words text-2xl font-extrabold leading-tight">{name}</DialogTitle>
           <DialogDescription>{profile ? profile.region : failed ? 'Perfil indisponível' : 'Carregando…'}</DialogDescription>
         </DialogHeader>
         {profile ? (
-          <ProfileBody profile={profile} />
+          <>
+            <ProfileBody profile={profile} />
+            {profile.photo && !profile.is_me && (
+              <ReportPhoto code={code} onDone={() => setProfile({ ...profile, photo: null })} />
+            )}
+          </>
         ) : failed ? (
           <div className="space-y-3 text-center">
             <p className="text-sm text-muted-foreground">Não foi possível abrir este perfil. A pessoa pode ter saído do rank.</p>
@@ -65,6 +68,51 @@ export function ProfileButton({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Pede confirmação antes de enviar. Quem denuncia deixa de ver a foto neste perfil. */
+function ReportPhoto({ code, onDone }: { code: string; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function report() {
+    setBusy(true);
+    const { error } = await createClient().rpc('rank_report_photo', { p_code: code });
+    setBusy(false);
+    if (error) {
+      toast.error(
+        error.message.includes('TOO_MANY_REPORTS')
+          ? 'Você já denunciou muitas fotos hoje. Tente amanhã.'
+          : 'Não foi possível enviar. Tente de novo.'
+      );
+      return;
+    }
+    toast.success('Denúncia enviada. Obrigado por avisar.');
+    onDone();
+  }
+
+  if (!asking) {
+    return (
+      <Button variant="ghost" className="h-11 w-full text-muted-foreground" onClick={() => setAsking(true)}>
+        <Flag /> Denunciar foto
+      </Button>
+    );
+  }
+  return (
+    <div className="space-y-3 rounded-md border p-4 text-center">
+      <p className="text-sm">
+        <strong>A foto é imprópria?</strong> Nós vamos conferir. A pessoa não fica sabendo quem denunciou.
+      </p>
+      <div className="flex justify-center gap-2">
+        <Button variant="destructive" className="h-11" disabled={busy} onClick={report}>
+          Denunciar
+        </Button>
+        <Button variant="ghost" className="h-11" disabled={busy} onClick={() => setAsking(false)}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
   );
 }
 

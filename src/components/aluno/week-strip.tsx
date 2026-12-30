@@ -12,19 +12,22 @@ export function WeekStrip({
   target,
   streak,
   activeDays = [],
+  showStreak = false,
 }: {
   week: ReturnType<typeof currentWeek>;
   target: number;
   streak?: Streak;
   /** Dias treinados fora da rotina do app (rank), para marcar na semana. */
   activeDays?: string[];
+  /** Conta a sequência e o recorde por extenso, em cima da semana. */
+  showStreak?: boolean;
 }) {
   const goalMet = target > 0 && week.workouts >= target;
   const days = week.days.map((d) => ({ ...d, done: d.done || activeDays.includes(d.date) }));
   const rested = (d: (typeof days)[number]) => !d.done && !d.isToday && !d.isFuture && !!streak?.start && d.date > streak.start;
   return (
-    <section aria-label={streak ? 'Sua sequência e sua semana' : 'Sua semana'} className="rounded-3xl border bg-card p-5">
-      {streak && (
+    <section aria-label={showStreak ? 'Sua sequência e sua semana' : 'Sua semana'} className="rounded-3xl border bg-card p-5">
+      {showStreak && streak && (
         <div className="mb-5 flex items-center gap-4 border-b pb-5">
           <span
             className={cn(
