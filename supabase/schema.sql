@@ -4331,7 +4331,7 @@ returns table (
   left join contact_requests c on c.personal_id = b.profile_id and c.student_id = u.id
     and c.created_at >= now() - interval '60 days'
   cross join lateral (
-    select round(avg(t.stars),1) as mean, count(*)::integer as n,
+    select case when count(*) >= 3 then round(avg(t.stars),1) end as mean, count(*)::integer as n,
       max(t.stars) filter (where t.student_id = u.id) as mine
     from personal_ratings t where t.personal_id = b.profile_id
   ) stars

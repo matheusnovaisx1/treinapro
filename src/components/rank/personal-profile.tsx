@@ -76,6 +76,9 @@ export function PersonalProfile({ row, studentName }: { row: PersonalRow; studen
           <DialogDescription>Perfil do personal</DialogDescription>
         </DialogHeader>
         <Rating row={row} />
+        {row.reviews > 0 && row.rating === null && (
+          <p className="text-sm text-muted-foreground">A média aparece a partir de 3 avaliações.</p>
+        )}
         <dl className="space-y-3 rounded-2xl bg-muted p-4 text-sm">
           <div><dt className="font-bold">Região principal</dt>
             <dd>{row.main_region ? DF_REGIONS[row.main_region] : row.online && !row.regions.length ? 'Online' : 'Não informada'}</dd>
