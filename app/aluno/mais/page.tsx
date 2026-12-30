@@ -47,7 +47,7 @@ export default async function AlunoMaisPage() {
             : []),
           { href: '/aluno/amigos', icon: <UserPlus />, title: 'Amigos', text: 'Busque pelo apelido e veja os pontos de cada um' },
           { href: '/aluno/conta#avisos', icon: <Bell />, title: 'Avisos e lembretes', text: 'Escolha o que chega no celular' },
-          { href: '/aluno/planos', icon: <Crown />, title: 'Planos', text: 'Quem treina não paga. Veja os de personal' },
+          { href: '/aluno/planos', icon: <Crown />, title: 'Planos', text: 'Veja o que está incluído para treinar' },
         ]}
       />
       <AppSettings sound />
