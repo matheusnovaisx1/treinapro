@@ -23,7 +23,7 @@ export default async function ConfiguracoesPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <PageHeader title="Minha conta" back={{ href: '/personal/mais', label: 'Mais' }} />
+      <PageHeader title="Minha conta" back={{ href: '/personal/mais', label: 'Perfil' }} />
 
       <Card>
         <CardHeader>

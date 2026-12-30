@@ -18,7 +18,7 @@ export default async function PlanoPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Planos"
-        back={{ href: '/personal/mais', label: 'Mais' }}
+        back={{ href: '/personal/mais', label: 'Perfil' }}
         text={paidOpen ? 'Escolha seu plano e cuide da sua assinatura.' : `Os planos pagos ainda não abriram e nada é cobrado. Quando abrirem, o Grátis passa a valer para até ${UPCOMING_FREE_LIMIT} alunos.`}
       />
       <Suspense fallback={null}>

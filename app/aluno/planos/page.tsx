@@ -20,7 +20,7 @@ export default async function AlunoPlanosPage() {
       <section className="space-y-4">
         <PageHeader
           title="Planos"
-          back={{ href: '/aluno/mais', label: 'Mais' }}
+          back={{ href: '/aluno/mais', label: 'Perfil' }}
           text={<>Quem treina não paga pelo app.{!solo && ' As aulas você combina direto com seu personal.'}</>}
         />
         <PlanCard
