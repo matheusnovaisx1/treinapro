@@ -1,8 +1,8 @@
 import { Share2 } from 'lucide-react';
+import { MedalBadge } from '@/components/rank/medal-badge';
 import { ShareCardDialog } from '@/components/rank/share-card';
-import { StillMascot } from '@/components/ui/sport-mascots';
 import { medal } from '@/lib/challenges';
-import { MEDAL_POSE, medalCard } from '@/lib/rank-card';
+import { medalCard } from '@/lib/rank-card';
 import { MEDALS, RANK_RULES, seasonLabel } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
@@ -41,20 +41,7 @@ export function MedalGrid({
               key={kind}
               className={cn('flex flex-col items-center rounded-lg border bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
             >
-              <span
-                className={cn(
-                  'relative flex h-28 w-28 items-center justify-center rounded-full border-4',
-                  mine.length ? 'border-gold bg-gold/20' : 'border-dashed border-border bg-muted'
-                )}
-                aria-hidden
-              >
-                <StillMascot pose={MEDAL_POSE[kind]} className={cn('h-20 w-20', !mine.length && 'opacity-50 grayscale')} />
-                {mine.length > 1 && (
-                  <span className="absolute -right-2 -top-1 rounded-full bg-gold px-2 py-0.5 font-display text-xs font-extrabold text-gold-foreground">
-                    ×{mine.length}
-                  </span>
-                )}
-              </span>
+              <MedalBadge kind={kind} count={mine.length} />
               <p className="mt-3 text-sm font-bold leading-tight">{info.label}</p>
               <p className="mt-1 text-xs text-muted-foreground">{info.how}</p>
               {showProgress && (

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Trophy } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
 import { ManualTag } from '@/components/rank/manual-tag';
+import { ProfileButton } from '@/components/rank/profile-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatPoints, rankMessage, type RankRow } from '@/lib/rank';
@@ -32,7 +33,9 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
         <div className="flex items-center gap-4">
           {mine && (
             <p className="shrink-0 rounded-lg bg-gold px-4 py-2 text-center text-gold-foreground">
-              <span className="block font-display text-3xl font-extrabold leading-tight tabular-nums">{formatPoints(mine.place)}º</span>
+              <span className="block font-display text-3xl font-extrabold leading-tight tabular-nums">
+                {formatPoints(mine.place)}º
+              </span>
               <span className="block text-xs font-bold">no DF</span>
             </p>
           )}
@@ -49,24 +52,32 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
         {leaders.length ? (
           <ol aria-label="Primeiros colocados do DF" className="space-y-1.5">
             {leaders.map((r) => (
-              <li
-                key={r.n}
-                className={cn('flex items-center gap-3 rounded-md px-3 py-2', r.is_me ? 'bg-accent/15 ring-2 ring-accent' : 'bg-muted/60')}
-              >
-                <span className="text-xl" aria-hidden>
-                  {PLACE[r.place - 1]}
-                </span>
-                <span className="sr-only">{r.place}º lugar</span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
-                {r.manual && <ManualTag />}
-                <span className="shrink-0 font-display text-sm font-extrabold tabular-nums">
-                  {formatPoints(r.points)} <span className="text-xs font-normal text-muted-foreground">pts</span>
-                </span>
+              <li key={r.n}>
+                <ProfileButton
+                  code={r.profile_code}
+                  name={r.display_name}
+                  className={cn(
+                    'flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left',
+                    r.is_me ? 'bg-accent/15 ring-2 ring-accent' : 'bg-muted/60'
+                  )}
+                >
+                  <span className="text-xl" aria-hidden>
+                    {PLACE[r.place - 1]}
+                  </span>
+                  <span className="sr-only">{r.place}º lugar</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
+                  {r.manual && <ManualTag />}
+                  <span className="shrink-0 font-display text-sm font-extrabold tabular-nums">
+                    {formatPoints(r.points)} <span className="text-xs font-normal text-muted-foreground">pts</span>
+                  </span>
+                </ProfileButton>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="rounded-md bg-muted/60 px-3 py-3 text-sm font-bold">Ninguém pontuou neste mês. O primeiro lugar está livre!</p>
+          <p className="rounded-md bg-muted/60 px-3 py-3 text-sm font-bold">
+            Ninguém pontuou neste mês. O primeiro lugar está livre!
+          </p>
         )}
 
         <Button asChild variant={joined ? 'secondary' : 'accent'} className="h-11 w-full">
