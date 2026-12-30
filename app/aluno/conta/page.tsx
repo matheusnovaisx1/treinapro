@@ -8,7 +8,7 @@ import { EditNameForm } from '@/components/edit-name-form';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { ReminderSwitch } from '@/components/aluno/reminder-switch';
 import { RevokeHealthConsent } from '@/components/aluno/revoke-health-consent';
-import { Camera, Medal } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { hasConsent } from '@/lib/consents';
@@ -57,14 +57,6 @@ export default async function AlunoContaPage() {
           <EditNameForm userId={user!.id} name={profile?.full_name ?? ''} email={profile?.email ?? user!.email ?? ''} />
         </CardContent>
       </Card>
-
-      <LinkCard
-        href="/aluno/conta/medalhas"
-        icon={<Medal />}
-        title="Minhas medalhas"
-        text="Veja suas conquistas, colocações e o progresso do mês."
-        tone="gold"
-      />
 
       <section id="avisos" aria-label="Avisos" className="scroll-mt-6 space-y-3">
         <EnableNotifications explainUnsupported />

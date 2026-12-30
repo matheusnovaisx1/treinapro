@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ExerciseHowTo } from '@/components/exercise-how-to';
 import { ExerciseThumb } from '@/components/exercise-thumb';
+import { PageHeader } from '@/components/nav/page-header';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
@@ -169,9 +170,9 @@ export function WorkoutRunner({
 
   return (
     <div className="space-y-4 pb-4">
+      {!started && <PageHeader title="Seu treino" back={{ href: '/aluno/treinos', label: 'Treinos' }} />}
       {!started ? (
         <WorkoutHero
-          headingLevel="h1"
           eyebrow={dayLabel.toLowerCase().startsWith('treino') ? 'Tudo pronto' : `Treino ${dayKey}`}
           dayKey={dayKey}
           title={dayLabel}
@@ -183,7 +184,8 @@ export function WorkoutRunner({
         </WorkoutHero>
       ) : (
         <>
-          <h1 className="font-display text-2xl font-bold">{dayLabel}</h1>
+          {/* Sair não perde nada: o treino em andamento fica guardado no aparelho. */}
+          <PageHeader title={dayLabel} back={{ href: '/aluno/treinos', label: 'Treinos' }} />
           {/* Placar do treino: acompanha a rolagem. */}
           <div className="tp-sticky sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
             <div className="flex items-center justify-between gap-3 font-display font-extrabold">

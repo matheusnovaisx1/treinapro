@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type FirstStep = { title: string; text: string; done: boolean; href?: string; action?: string };
+export type FirstStep = { title: string; text: string; done: boolean; href?: string; action?: string; button?: ReactNode };
 
 // Guia do personal novo: some quando o primeiro aluno conclui o primeiro treino.
 export function FirstStepsCard({ steps }: { steps: FirstStep[] }) {
@@ -37,10 +38,15 @@ export function FirstStepsCard({ steps }: { steps: FirstStep[] }) {
                   <p className={cn('font-display font-bold', i !== current && 'text-muted-foreground')}>{step.title}</p>
                   {i === current && <p className="text-sm text-muted-foreground">{step.text}</p>}
                 </div>
-                {i === current && step.href && (
-                  <Button size="sm" variant="accent" asChild>
-                    <Link href={step.href}>{step.action}</Link>
-                  </Button>
+                {i === current && (step.button || step.href) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {step.button}
+                    {step.href && (
+                      <Button variant={step.button ? 'secondary' : 'accent'} asChild>
+                        <Link href={step.href}>{step.action}</Link>
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
             </li>

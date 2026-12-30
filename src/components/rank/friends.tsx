@@ -83,7 +83,7 @@ export function NoFriendsYet() {
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <DumbbellMascot size={84} />
       <p className="max-w-xs text-sm text-muted-foreground">
-        Desafie um amigo pelo link ou adicione alguém na tela Amigos. Quando o pedido for aceito, vocês aparecem aqui.
+        Mande o desafio pelo link ou busque pelo apelido. Quando o pedido for aceito, vocês aparecem aqui.
       </p>
     </div>
   );
@@ -178,7 +178,7 @@ export function FriendInviteCard({ code, name, received }: { code: string; name:
 
   function close() {
     document.cookie = `${FRIEND_COOKIE}=; path=/; max-age=0`;
-    router.replace('/aluno/rank?aba=amigos', { scroll: false });
+    router.replace('/aluno/amigos', { scroll: false });
     router.refresh();
   }
 
