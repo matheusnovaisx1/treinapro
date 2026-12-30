@@ -3,8 +3,9 @@ import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
 import { getPlanTier } from '@/lib/plans';
 
-// POST /api/invites  { email?: string }
-// Cria um convite (token único) para o personal autenticado adicionar um aluno.
+// POST /api/invites  { trocar?: true }
+// Devolve o link da turma do personal autenticado, que serve para todos os alunos dele.
+// Na primeira vez, cria; com `trocar`, invalida o atual e cria outro.
 // Bloqueia se o plano atual já atingiu o limite de alunos, devolvendo um código que o
 // frontend usa para abrir o modal de upgrade.
 export async function POST(request: Request) {
@@ -34,18 +35,31 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => ({}));
-  const token = nanoid(24);
+  const current = () =>
+    supabase.from('invites').select('token').eq('personal_id', user.id).eq('reusable', true).eq('status', 'pending').maybeSingle();
+  const reply = (token: string) => NextResponse.json({ inviteUrl: `${process.env.NEXT_PUBLIC_APP_URL}/convite/${token}` });
 
-  const { data: invite, error } = await supabase
-    .from('invites')
-    .insert({ personal_id: user.id, token, email: body.email ?? null })
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (body.trocar === true) {
+    const { error } = await supabase
+      .from('invites')
+      .update({ status: 'expired' })
+      .eq('personal_id', user.id)
+      .eq('reusable', true)
+      .eq('status', 'pending');
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  } else {
+    const { data } = await current();
+    if (data) return reply(data.token);
   }
 
-  const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/convite/${token}`;
-  return NextResponse.json({ invite, inviteUrl });
+  const token = nanoid(24);
+  const { error } = await supabase
+    .from('invites')
+    .insert({ personal_id: user.id, token, reusable: true, expires_at: '2100-01-01T00:00:00Z' });
+  if (!error) return reply(token);
+
+  // Duas chamadas ao mesmo tempo: a outra já criou o link.
+  const { data: raced } = await current();
+  if (raced) return reply(raced.token);
+  return NextResponse.json({ error: error.message }, { status: 500 });
 }

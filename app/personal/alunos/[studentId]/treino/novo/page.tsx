@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
+import { starterOptions, templateOptions } from '@/lib/ready-made';
 import { WorkoutBuilder } from '@/components/personal/workout-builder';
 
 export default async function NovoTreinoPage(props: {
@@ -28,6 +29,15 @@ export default async function NovoTreinoPage(props: {
     .select('id, name, category, muscle_group, equipment, video_url, is_public, created_by')
     .order('name');
 
+  const { data: templates } = searchParams.clone
+    ? { data: null }
+    : await supabase
+        .from('workout_templates')
+        .select('id, name, days')
+        .eq('personal_id', user!.id)
+        .order('created_at', { ascending: false });
+  const readyMade = searchParams.clone ? [] : [...templateOptions(templates ?? []), ...starterOptions(exercises ?? [])];
+
   let initialWorkout;
   if (searchParams.clone) {
     const { data: source } = await supabase.from('workouts').select('*').eq('id', searchParams.clone).single();
@@ -50,9 +60,9 @@ export default async function NovoTreinoPage(props: {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold">{searchParams.clone ? 'Clonar treino' : 'Novo treino'}</h1>
-        <p className="text-sm text-muted-foreground">Monte a rotina selecionando exercícios da biblioteca e arraste para reordenar.</p>
+        <p className="text-sm text-muted-foreground">Comece de um treino pronto ou escolha os exercícios. Arraste para reordenar.</p>
       </div>
-      <WorkoutBuilder studentId={params.studentId} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} initialWorkout={initialWorkout} />
+      <WorkoutBuilder studentId={params.studentId} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} initialWorkout={initialWorkout} readyMade={readyMade} />
     </div>
   );
 }
