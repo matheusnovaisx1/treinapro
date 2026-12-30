@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, Repeat, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronRight, FileUp, Repeat, Sparkles } from 'lucide-react';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { LinkCard } from '@/components/link-card';
 import { AreaTabs } from '@/components/nav/area-tabs';
@@ -65,6 +65,15 @@ export default async function TreinosPage() {
           icon={<Sparkles className="h-5 w-5" />}
           title="Revisão da semana"
           text="A IA olha o que você fez e sugere ajustes."
+        />
+      )}
+
+      {solo && (
+        <LinkCard
+          href="/aluno/rotina/importar?origem=treinos"
+          icon={<FileUp className="h-5 w-5" />}
+          title="Importar treino"
+          text="Envie um PDF ou cole o texto e confira antes de salvar."
         />
       )}
 
