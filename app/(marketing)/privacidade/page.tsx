@@ -39,6 +39,7 @@ export default function PrivacidadePage() {
           <li>
             <strong>Cadastro:</strong> nome, e-mail, senha (guardada de forma cifrada pelo serviço de login) e, se
             informado, telefone. No login com Google, recebemos nome, e-mail e foto do perfil.
+            Você também pode colocar uma foto na conta.
           </li>
           <li>
             <strong>Saúde e corpo (dados sensíveis):</strong> respostas da anamnese, peso, percentual de gordura, outras
@@ -127,7 +128,7 @@ export default function PrivacidadePage() {
       <LegalSection title="5. Quem pode ver os dados">
         <ul>
           <li>
-            <strong>Seu personal trainer</strong> vê seu cadastro, anamneses, avaliações, treinos e as mensagens trocadas
+            <strong>Seu personal trainer</strong> vê seu cadastro, sua foto, anamneses, avaliações, treinos e as mensagens trocadas
             com você. É avisado quando você conclui um treino e pode baixar um relatório em PDF. Quando o vínculo
             termina, ele deixa de ver seus dados e a sua autorização para dados de saúde é retirada.
           </li>
@@ -142,7 +143,8 @@ export default function PrivacidadePage() {
           <li>
             <strong>Outros usuários do app, se você estiver no rank,</strong> veem apelido, região, posição, pontos, dias
             e minutos de treino. Ao tocar em você, veem também suas medalhas, o total de dias que valeram ponto e o
-            mês em que sua conta foi criada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm
+            mês em que sua conta foi criada. A foto só aparece no rank se
+            você ligar essa opção, que começa desligada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm
             a nota divulgada.
           </li>
           <li>
@@ -157,7 +159,8 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Qualquer pessoa na internet</strong> vê a página pública do personal, se ele a ativar. Logotipos
-            também ficam em endereço público. As fotos de avaliação ficam em área privada.
+            e a foto da conta ficam em endereço público: quem tiver o link consegue abrir a imagem até ela ser trocada ou
+            apagada. As fotos de avaliação ficam em área privada.
           </li>
           <li>
             <strong>Quem você escolher</strong>, quando compartilha a imagem de um treino, medalha ou posição no rank.
@@ -216,6 +219,10 @@ export default function PrivacidadePage() {
             <strong>Rank:</strong> ao sair do rank, seus pontos, medalhas, amigos e grupos são apagados.
           </li>
           <li>
+            <strong>Foto da conta:</strong> o arquivo é apagado quando você troca ou tira a foto, ou exclui a conta. Sair do
+            rank só deixa de mostrá-la ali.
+          </li>
+          <li>
             <strong>Exclusão da conta:</strong> os dados e arquivos vinculados a ela são apagados na hora. Cópias de
             segurança e registros técnicos dos fornecedores saem no ciclo normal de cada um.
           </li>
@@ -238,7 +245,7 @@ export default function PrivacidadePage() {
         </p>
         <ul>
           <li>
-            <strong>Quem treina</strong> corrige o nome, retira a autorização de dados de saúde e exclui a conta em{' '}
+            <strong>Quem treina</strong> corrige o nome, troca ou tira a foto, retira a autorização de dados de saúde e exclui a conta em{' '}
             <strong>Minha conta</strong>.
           </li>
           <li>

@@ -158,7 +158,7 @@ export default function TermosPage() {
           </li>
           <li>
             Podemos corrigir pontos errados, ajustar a pontuação e retirar do rank quem registrar treinos falsos ou usar
-            apelido ofensivo ou de outra pessoa.
+            apelido ou foto ofensivos ou de outra pessoa.
           </li>
         </ul>
         <p>Treine no seu ritmo: nenhum ponto vale uma lesão.</p>
