@@ -28,6 +28,7 @@ create table profiles (
   full_name text,
   email text not null,
   avatar_url text,
+  photo_name text, -- arquivo em profile-photos; só o servidor grava (ver migration 031)
   -- Preenchido apenas quando role = 'aluno': personal responsável
   personal_id uuid references profiles(id) on delete set null,
   stripe_customer_id text,
@@ -847,6 +848,7 @@ create table rank_participants (
   display_name text not null check (char_length(display_name) between 2 and 24),
   consent_at timestamptz not null default now(),
   health_consent_at timestamptz, -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
+  show_photo boolean not null default false, -- a pessoa quis mostrar a foto no rank (ver migration 031)
   profile_code uuid not null default gen_random_uuid() -- abre o perfil do rank; não é o id da conta
 );
 
@@ -1902,7 +1904,7 @@ create or replace function rank_board_rows(
 )
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with entries as (
     select s.*, e.profile_id is not null as in_prize
@@ -1911,7 +1913,7 @@ returns table (
       on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
     where p_region_id is null or s.region_id = p_region_id
   ), board as (
-    select x.*, p.display_name, p.profile_code,
+    select x.*, p.display_name, p.profile_code, case when p.show_photo then a.photo_name end as photo,
       (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
       (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer as line,
       (count(*) over ())::integer as lines,
@@ -1919,13 +1921,14 @@ returns table (
       p_region_id is null or (select count(*) from entries) >= 5 as open
     from entries x
     join rank_participants p on p.profile_id = x.profile_id
+    join profiles a on a.id = x.profile_id
     where not p_prize_only or x.in_prize
   ), me as (
     select b.line, (select max(a.line) from board a where a.points > b.points) as rival
     from board b where b.profile_id = auth.uid()
   )
   select case when b.open then b.line else 1 end, case when b.open then b.lines else 1 end,
-    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual, b.profile_code
+    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual, b.profile_code, b.photo
   from board b
   left join me on true
   where auth.uid() is not null
@@ -1952,7 +1955,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_friends_rows(p_season date)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with people as (
     select auth.uid() as id
@@ -1963,9 +1966,10 @@ returns table (
   ), entries as (
     select p.profile_id, p.profile_code, p.display_name, coalesce(s.points, 0) as points,
       coalesce(s.active_days, 0) as active_days, coalesce(s.minutes, 0) as minutes, e.profile_id is not null as in_prize,
-      coalesce(s.manual, false) as manual
+      coalesce(s.manual, false) as manual, case when p.show_photo then a.photo_name end as photo
     from people
     join rank_participants p on p.profile_id = people.id
+    join profiles a on a.id = p.profile_id
     left join rank_scores_of(p_season, true) s on s.profile_id = p.profile_id
     left join rank_prize_entries e
       on e.profile_id = p.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
@@ -1974,7 +1978,7 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, x.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, x.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), x.in_prize, x.manual, x.profile_code
+    x.profile_id = auth.uid(), x.in_prize, x.manual, x.profile_code, x.photo
   from entries x
   order by 1;
 $$ language sql security definer stable set search_path = public;
@@ -2500,7 +2504,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_group_rows(p_group uuid, p_month boolean default false)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with entries as (
     select w.profile_id, w.points, w.days as active_days, w.minutes, w.manual
@@ -2516,9 +2520,10 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, p.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), false, x.manual, p.profile_code
+    x.profile_id = auth.uid(), false, x.manual, p.profile_code, case when p.show_photo then a.photo_name end
   from entries x
   join rank_participants p on p.profile_id = x.profile_id
+  join profiles a on a.id = p.profile_id
   where rank_in_group(p_group)
   order by 1;
 $$ language sql security definer stable set search_path = public;
@@ -2584,6 +2589,12 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('brand-logos', 'brand-logos', true, 2097152, array['image/png', 'image/jpeg', 'image/webp', 'image/x-icon'])
 on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+-- Sem policy: só o servidor grava, e ninguém lista. O nome do arquivo é sorteado e
+-- não leva o id da conta; quem recebe o nome consegue abrir a foto.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('profile-photos', 'profile-photos', true, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
 -- Políticas de storage: aluno só sobe/lê fotos vinculadas a si mesmo;
 -- personal lê fotos dos seus alunos.
 create policy "assessment_photos_insert_own"
@@ -2636,7 +2647,7 @@ create unique index idx_rank_participants_profile_code on rank_participants(prof
 -- mês em que criou a conta, dias que valeram ponto e medalhas. Nunca devolve id
 -- da conta, nome real, e-mail, data exata, treino ou medida.
 create or replace function rank_profile(p_code uuid)
-returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb) as $$
+returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb, photo text) as $$
   select p.display_name, r.name,
     date_trunc('month', a.created_at at time zone 'America/Sao_Paulo')::date,
     -- Mesma conta da rank_daily, só para esta pessoa: horário sobreposto conta uma
@@ -2655,15 +2666,22 @@ returns table (display_name text, region text, member_since date, active_days in
     coalesce((
       select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
       from rank_medals m where m.profile_id = p.profile_id
-    ), '[]'::jsonb)
+    ), '[]'::jsonb),
+    case when p.show_photo then a.photo_name end
   from rank_participants p
   join rank_regions r on r.id = p.region_id
   join profiles a on a.id = p.profile_id
   where p.profile_code = p_code and auth.uid() is not null;
 $$ language sql security definer stable set search_path = public;
 
-revoke all on function rank_profile(uuid) from public, anon, authenticated;
-grant execute on function rank_profile(uuid) to authenticated;
+-- Mostrar ou esconder a própria foto no rank.
+create or replace function rank_set_photo(p_on boolean)
+returns void as $$
+  update rank_participants set show_photo = coalesce(p_on, false) where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+revoke all on function rank_profile(uuid), rank_set_photo(boolean) from public, anon, authenticated;
+grant execute on function rank_profile(uuid), rank_set_photo(boolean) to authenticated;
 
 -- =========================================================
 -- REALTIME (ver migration 011)

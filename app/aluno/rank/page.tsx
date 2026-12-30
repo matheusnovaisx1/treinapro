@@ -21,6 +21,7 @@ import { MedalGrid } from '@/components/rank/medal-grid';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
 import { PersonalBoard } from '@/components/rank/personal-board';
 import { MyPersonalCard } from '@/components/rank/my-personal-card';
+import { ProfileNotice } from '@/components/rank/profile-notice';
 import { RankList } from '@/components/rank/rank-list';
 import { ShareCardDialog } from '@/components/rank/share-card';
 import { MonthSwitch, RankTabs } from '@/components/rank/rank-tabs';
@@ -29,6 +30,7 @@ import {
   formatPoints,
   FRIEND_COOKIE,
   isFriendCode,
+  joinedBeforeProfile,
   lastDays,
   PRIZE_ENABLED,
   RANK_RULES,
@@ -57,8 +59,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
-      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts').eq('profile_id', user!.id).maybeSingle(),
-      supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
+      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts, consent_at, show_photo').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('profiles').select('full_name, avatar_url, photo_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_board_rows', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
@@ -127,6 +129,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
       {me && invite && <FriendInviteCard code={inviteCode!} name={invite.display_name} received={invite.status === 'recebido'} />}
 
+      <ProfileNotice show={!!me && joinedBeforeProfile(me.consent_at)} />
+
       {!isPast && <OvertakenCard alerts={alerts ?? []} />}
 
       {me ? (
@@ -141,7 +145,11 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
                 <span className="ml-2 text-xl">pontos</span>
               </p>
             </div>
-            <EditDialog regions={regions} current={me} />
+            <EditDialog
+              regions={regions}
+              current={me}
+              photo={{ url: profile?.avatar_url ?? null, uploaded: !!profile?.photo_name, name: me.display_name, shown: me.show_photo }}
+            />
           </div>
 
           {mine && (
