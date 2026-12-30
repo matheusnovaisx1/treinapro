@@ -2,13 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Dumbbell, Gift, Map as MapIcon, MapPin, Trophy, Users } from 'lucide-react';
+import { Dumbbell, Gift, Map as MapIcon, MapPin, Trophy } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
 const TABS = [
   { value: 'geral', label: 'Geral', icon: Trophy },
-  { value: 'amigos', label: 'Amigos', icon: Users },
   { value: 'regiao', label: 'Região', icon: MapPin },
   { value: 'personais', label: 'Personais', icon: Dumbbell },
   { value: 'mapa', label: 'Mapa', icon: MapIcon },
@@ -20,11 +19,9 @@ type TabKey = (typeof TABS)[number]['value'];
 /** Abas do rank. A aba fica no endereço (?aba=) para sobreviver à troca de mês e ao recarregar. */
 export function RankTabs({
   panels,
-  friendRequests,
   toolbar,
 }: {
   panels: Partial<Record<TabKey, React.ReactNode>>;
-  friendRequests: number;
   /** Fica entre as abas e o conteúdo, e vale para todas. */
   toolbar?: React.ReactNode;
 }) {
@@ -50,12 +47,6 @@ export function RankTabs({
           >
             <Icon className="h-5 w-5" aria-hidden />
             {label}
-            {value === 'amigos' && friendRequests > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
-                {friendRequests}
-                <span className="sr-only"> {friendRequests === 1 ? 'pedido de amizade' : 'pedidos de amizade'}</span>
-              </span>
-            )}
           </TabsTrigger>
         ))}
       </TabsList>

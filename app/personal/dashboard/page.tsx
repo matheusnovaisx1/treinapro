@@ -131,6 +131,10 @@ export default async function PersonalDashboardPage() {
   const newestStudentHref = hasStudents ? `/personal/alunos/${base[0].id}` : '/personal/alunos';
   const nextLesson = (todayLessons ?? []).find((l) => Date.parse(l.starts_at) > Date.now());
 
+  const invite = <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />;
+  // O passo "Monte o treino dele" já pede o mesmo que a lista pediria.
+  const stepCoversToday = base.length === 1 && !totalWorkouts;
+
   const fees = feesToSolve(feeRows?.[0]);
   const toSolve = (
     <LinkList
@@ -156,7 +160,8 @@ export default async function PersonalDashboardPage() {
             {hasStudents ? 'Veja como estão seus alunos.' : 'Vamos colocar seu primeiro aluno para treinar?'}
           </p>
         </div>
-        <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
+        {/* Sem aluno, o convite é o primeiro passo logo abaixo. */}
+        {hasStudents && invite}
       </header>
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
@@ -167,8 +172,9 @@ export default async function PersonalDashboardPage() {
         steps={[
           {
             title: 'Convide seu primeiro aluno',
-            text: 'Toque em "Convidar aluno" aqui em cima e mande o link pelo WhatsApp. O mesmo link serve para todos. Enquanto espera, deixe um treino modelo pronto.',
+            text: 'Mande o link pelo WhatsApp. O mesmo link serve para todos. Enquanto espera, deixe um modelo de treino pronto.',
             done: hasStudents,
+            button: invite,
             href: '/personal/templates/novo',
             action: 'Montar um modelo',
           },
@@ -219,7 +225,7 @@ export default async function PersonalDashboardPage() {
 
           {toSolve}
 
-          <TodayList items={today} userId={user!.id} />
+          {!stepCoversToday && <TodayList items={today} userId={user!.id} />}
 
           <section className="rounded-3xl bg-card p-5">
             <div className="flex items-center gap-4">

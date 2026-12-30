@@ -6,7 +6,6 @@ import { ChevronRight, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { EmptyState } from '@/components/ui/empty-state';
 import { cn, daysSince, initials, normalizeText, plural } from '@/lib/utils';
 
 type StudentRow = {
@@ -33,16 +32,6 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
       return matchesQuery && matchesStatus;
     });
   }, [students, query, statusFilter]);
-
-  if (!students.length) {
-    return (
-      <EmptyState
-        emoji="👋"
-        title="Nenhum aluno por enquanto"
-        description='Toque em "Convidar" e mande o link pelo WhatsApp. Quem criar a conta aparece aqui.'
-      />
-    );
-  }
 
   return (
     <div className="space-y-4">

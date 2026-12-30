@@ -75,7 +75,7 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
       )}
 
       {!joined && (
-        <Button asChild variant="accent" className="mt-4 h-12 w-full">
+        <Button asChild variant="secondary" className="mt-4 h-12 w-full">
           <Link href="/aluno/rank">Entrar no rank</Link>
         </Button>
       )}

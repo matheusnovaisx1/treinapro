@@ -1,9 +1,7 @@
 import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Hourglass } from 'lucide-react';
 import { PayFee } from '@/components/aluno/pay-fee';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { brl, dueText, feeStatus, monthName, shortDue } from '@/lib/fees';
 import { pixCode } from '@/lib/pix';
@@ -19,11 +17,10 @@ export default async function MensalidadePage() {
 
   if (!fee) {
     return (
-      <EmptyState emoji="💸" title="Nenhuma mensalidade por aqui" description="Quando seu personal cadastrar o valor, o Pix aparece nesta tela.">
-        <Button variant="outline" asChild>
-          <Link href="/aluno/dashboard">Voltar para o início</Link>
-        </Button>
-      </EmptyState>
+      <div className="mx-auto max-w-xl space-y-4">
+        <PageHeader title="Mensalidade" back={{ href: '/aluno/personal', label: 'Meu personal' }} />
+        <EmptyState emoji="💸" title="Nenhuma mensalidade por aqui" description="Quando seu personal cadastrar o valor, o Pix aparece nesta tela." />
+      </div>
     );
   }
 

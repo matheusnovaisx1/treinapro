@@ -39,7 +39,7 @@ export function OvertakenCard({ alerts }: { alerts: { display_name: string; gap:
           {others ? ` em ${first.display_name}` : ''}.
         </p>
         <Button asChild className="mt-3 h-11 bg-black text-white hover:bg-black/85">
-          <Link href="/aluno/rank?aba=amigos" onClick={seen}>
+          <Link href="/aluno/amigos" onClick={seen}>
             Ver rank de amigos
           </Link>
         </Button>

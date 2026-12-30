@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { chatWhen } from '@/lib/chat';
 import { cn, initials } from '@/lib/utils';
+import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
+import { paidPlansOpen } from '@/lib/plan-offer';
+import { DumbbellMascot } from '@/components/ui/mascot';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default async function PersonalChatListPage() {
@@ -12,11 +15,14 @@ export default async function PersonalChatListPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: students } = await supabase
-    .from('students')
-    .select('id, profile:profiles!students_profile_id_fkey(id, full_name, avatar_url)')
-    .eq('personal_id', user!.id)
-    .eq('status', 'active');
+  const [{ data: students }, { data: profile }] = await Promise.all([
+    supabase
+      .from('students')
+      .select('id, profile:profiles!students_profile_id_fkey(id, full_name, avatar_url)')
+      .eq('personal_id', user!.id)
+      .eq('status', 'active'),
+    supabase.from('profiles').select('plan').eq('id', user!.id).single(),
+  ]);
 
   // Últimas mensagens envolvendo o personal, para prévia + contagem de não lidas.
   const { data: msgs } = await supabase
@@ -78,7 +84,13 @@ export default async function PersonalChatListPage() {
           ))}
         </ul>
       ) : (
-        <EmptyState emoji="💬" title="Nenhuma conversa ainda" description="Você ainda não tem alunos ativos para conversar." />
+        <EmptyState
+          illustration={<DumbbellMascot />}
+          title="Nenhuma conversa ainda"
+          description="Quando você tiver um aluno ativo, a conversa com ele aparece aqui."
+        >
+          <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
+        </EmptyState>
       )}
     </div>
   );

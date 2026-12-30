@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { AnamneseForm } from '@/components/aluno/anamnese-form';
 import { HealthConsentCard } from '@/components/legal/health-consent-card';
 import { hasConsent } from '@/lib/consents';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate } from '@/lib/utils';
 
 export default async function AlunoAnamnesePage() {
@@ -27,7 +28,7 @@ export default async function AlunoAnamnesePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Anamnese"
+        title="Sua saúde"
         back={{ href: '/aluno/personal', label: 'Meu personal' }}
         text="Suas informações de saúde ajudam seu personal a montar treinos seguros."
       />
@@ -37,16 +38,16 @@ export default async function AlunoAnamnesePage() {
       ) : pending ? (
         <AnamneseForm anamneseId={pending.id} questions={pending.questions ?? []} />
       ) : (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Nenhuma anamnese pendente no momento.
-          </CardContent>
-        </Card>
+        <EmptyState
+          emoji="📋"
+          title={completed.length ? 'Tudo respondido' : 'Nenhuma pergunta por enquanto'}
+          description="Quando seu personal mandar perguntas sobre sua saúde, você responde aqui."
+        />
       )}
 
       {!!completed.length && (
         <div className="space-y-3">
-          <h2 className="font-medium text-sm text-muted-foreground">Respondidas anteriormente</h2>
+          <h2 className="px-1 font-display text-lg font-bold">Já respondidas</h2>
           {completed.map((a) => (
             <Card key={a.id}>
               <CardContent className="flex items-center justify-between p-4">

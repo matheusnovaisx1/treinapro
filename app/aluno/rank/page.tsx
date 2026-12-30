@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { Share2 } from 'lucide-react';
+import { Share2, UserPlus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { DumbbellMascot } from '@/components/ui/mascot';
@@ -8,13 +7,8 @@ import { HealthConnect } from '@/components/rank/health-sync';
 import { DuelCard } from '@/components/rank/duel-card';
 import { OvertakenCard } from '@/components/rank/overtaken-card';
 import { RegionHeatMap } from '@/components/rank/heat-map';
-import {
-  ChallengeFriendsButton,
-  FriendInviteCard,
-  NoFriendsYet,
-} from '@/components/rank/friends';
-import { CreateGroupButton } from '@/components/groups/group-form';
-import { GroupList } from '@/components/groups/group-list';
+import { FriendInviteCard } from '@/components/rank/friends';
+import { LinkCard } from '@/components/link-card';
 import { ManualEntryCard } from '@/components/rank/manual-entry';
 import { redirect } from 'next/navigation';
 import { EditDialog, InviteButton, JoinDialog, RulesDialog } from '@/components/rank/rank-dialogs';
@@ -92,19 +86,17 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
     );
   }
 
-  const [{ data: local }, { data: friendBoard }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }, { data: groups }] = me
+  const [{ data: local }, { data: friendCode }, { data: duels }, { data: lastDuels }, { data: duelMe }, { data: alerts }] = me
     ? await Promise.all([
         supabase.rpc('rank_board_rows', { p_season: current, p_region_id: me.region_id }),
-        supabase.rpc('rank_friends_rows', { p_season: current }),
         supabase.rpc('rank_friend_code', {}),
         // O duelo é da semana, então só aparece junto do mês atual.
         isPast ? { data: null } : supabase.rpc('rank_duel_board', {}),
         isPast ? { data: null } : supabase.rpc('rank_duel_board', { p_last: true }),
         supabase.rpc('rank_duel_me'),
         supabase.rpc('rank_alerts'),
-        supabase.rpc('rank_groups_mine'),
       ])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
 
   const regionRows = (board ?? []) as RegionRow[];
   const ranked = regionRows.filter((r) => r.score !== null);
@@ -114,9 +106,9 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const mine = (df ?? []).find((r) => r.is_me);
   const mineLocal = (local ?? []).find((r) => r.is_me);
   const requests = (friendRows ?? []).filter((f) => f.status === 'recebido');
-  const friends = (friendRows ?? []).filter((f) => f.status !== 'recebido');
-  const hasFriends = friends.some((f) => f.status === 'amigos');
   const invite = invites?.find((i) => i.status === 'nenhum' || i.status === 'recebido');
+  // A classificação dos amigos mora na tela Amigos. Quem veio de um convite fica aqui até responder.
+  if (searchParams.aba === 'amigos' && me && !invite) redirect(`/aluno/amigos${isPast ? '?mes=anterior' : ''}`);
   const hottest = ranked[0];
   const daysLeft = daysLeftInSeason();
 
@@ -220,6 +212,15 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
 
       {me && !isPast && <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />}
 
+      {requests.length > 0 && (
+        <LinkCard
+          href="/aluno/amigos"
+          icon={<UserPlus />}
+          title={plural(requests.length, 'pedido de amizade', 'pedidos de amizade')}
+          text="Aceite para competir no rank de amigos."
+        />
+      )}
+
       <RankTabs
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -229,7 +230,6 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
             </p>
           </div>
         }
-        friendRequests={requests.length}
         panels={{
           geral: (
             <Panel title="Quem está na frente no DF">
@@ -240,31 +240,6 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
                 emptyText="Ninguém pontuou neste mês. Que tal abrir o placar?"
               />
             </Panel>
-          ),
-          amigos: (
-            <div className="space-y-4">
-              <Panel title="Você e seus amigos" subtitle="Só aparece quem aceitou o convite.">
-                {me && friendCode ? (
-                  <>
-                    {requests.length > 0 && (
-                      <Link href="/aluno/amigos" className="block py-2 text-sm font-bold underline">
-                        {requests.length === 1 ? 'Ver pedido de amizade' : `Ver ${requests.length} pedidos de amizade`}
-                      </Link>
-                    )}
-                    {hasFriends ? <RankList key={current} rows={friendBoard ?? []} emptyText="" /> : !requests.length && <NoFriendsYet />}
-                    <ChallengeFriendsButton code={friendCode} mine={isPast ? undefined : mine} />
-                  </>
-                ) : (
-                  <RankList rows={[]} emptyText="Entre no rank para desafiar seus amigos." />
-                )}
-              </Panel>
-              {me && (
-                <Panel title="Seus grupos" subtitle="Academia, trabalho ou família, com uma meta por semana.">
-                  {!!groups?.length && <GroupList groups={groups} />}
-                  <CreateGroupButton variant="secondary" />
-                </Panel>
-              )}
-            </div>
           ),
           regiao: myRegion ? (
             <div className="space-y-4">

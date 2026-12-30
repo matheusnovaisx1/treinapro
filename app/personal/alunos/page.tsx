@@ -2,6 +2,8 @@ import { AreaTabs } from '@/components/nav/area-tabs';
 import { createClient } from '@/lib/supabase/server';
 import { paidPlansOpen } from '@/lib/plan-offer';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { DumbbellMascot } from '@/components/ui/mascot';
 import { StudentsList } from '@/components/personal/students-list';
 
 export default async function AlunosPage() {
@@ -30,11 +32,26 @@ export default async function AlunosPage() {
 
   const studentsWithActivity = (students ?? []).map((s) => ({ ...s, lastWorkoutAt: lastWorkoutByStudent.get(s.id) ?? null }));
 
+  const invite = <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />;
+
+  if (!students?.length) {
+    return (
+      <div className="space-y-6">
+        <AreaTabs />
+        <EmptyState
+          illustration={<DumbbellMascot />}
+          title="Nenhum aluno por enquanto"
+          description="Mande seu link pelo WhatsApp. Quem criar a conta aparece aqui."
+        >
+          {invite}
+        </EmptyState>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <AreaTabs>
-        <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
-      </AreaTabs>
+      <AreaTabs>{invite}</AreaTabs>
 
       <StudentsList students={studentsWithActivity as any} />
     </div>
