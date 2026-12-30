@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { StarterWorkoutPicker } from '@/components/aluno/starter-workout-picker';
+import { aiEnabled } from '@/lib/ai/config';
 import { STARTER_EXERCISE_NAMES } from '@/lib/starter-workouts';
 
 // Escolha de treino de quem não tem personal.
@@ -37,6 +38,7 @@ export default async function RotinaPage() {
         userId={user!.id}
         exerciseIdByName={Object.fromEntries((exercises ?? []).map((e) => [e.name, e.id]))}
         currentWorkout={current}
+        ai={aiEnabled()}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { PlanCard } from '@/components/plan-card';
+import { AI_PRICE, aiEnabled } from '@/lib/ai/config';
 import { offeredPlans, paidPlansOpen } from '@/lib/plan-offer';
 import { createClient } from '@/lib/supabase/server';
 
@@ -21,7 +22,7 @@ export default async function AlunoPlanosPage() {
         <PageHeader
           title="Planos"
           back={{ href: '/aluno/mais', label: 'Mais' }}
-          text={<>Quem treina não paga pelo app.{!solo && ' As aulas você combina direto com seu personal.'}</>}
+          text={<>{solo && aiEnabled() ? 'Treinar é grátis. Só o treino com IA é pago.' : 'Quem treina não paga pelo app.'}{!solo && ' As aulas você combina direto com seu personal.'}</>}
         />
         <PlanCard
           name="Para treinar"
@@ -33,6 +34,14 @@ export default async function AlunoPlanosPage() {
             'Rank do DF e grupos com amigos',
           ]}
         />
+        {solo && aiEnabled() && (
+          <PlanCard
+            name="Treino com IA"
+            price={AI_PRICE}
+            soon
+            features={['O primeiro treino é grátis', 'Até 4 treinos novos por mês', 'Revisão da semana, com ajuste de carga e séries']}
+          />
+        )}
       </section>
 
       <section className="space-y-4">
