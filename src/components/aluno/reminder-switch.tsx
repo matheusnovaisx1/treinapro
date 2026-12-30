@@ -7,7 +7,15 @@ import { Switch } from '@/components/ui/switch';
 import { createClient } from '@/lib/supabase/client';
 
 /** Liga e desliga os lembretes no celular. O aviso de amigo é desligado no rank. */
-export function ReminderSwitch({ initial }: { initial: boolean }) {
+export function ReminderSwitch({
+  initial,
+  title = 'Lembretes de treino',
+  text = 'Sequência para acabar, desafio quase ganho e, se você parou, um convite por semana. O aviso de amigos fica no rank.',
+}: {
+  initial: boolean;
+  title?: string;
+  text?: string;
+}) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
 
@@ -18,7 +26,7 @@ export function ReminderSwitch({ initial }: { initial: boolean }) {
     setBusy(false);
     if (!error) return;
     setOn(!next);
-    toast.error('Não foi possível mudar os lembretes. Tente de novo.');
+    toast.error('Não foi possível mudar os avisos. Tente de novo.');
   }
 
   return (
@@ -26,12 +34,10 @@ export function ReminderSwitch({ initial }: { initial: boolean }) {
       <CardContent className="p-5">
         <label className="flex cursor-pointer items-center justify-between gap-4">
           <span>
-            <span className="block font-medium">Lembretes de treino</span>
-            <span className="block text-sm text-muted-foreground">
-              Sequência para acabar, desafio quase ganho e, se você parou, um convite por semana. O aviso de amigos fica no rank.
-            </span>
+            <span className="block font-medium">{title}</span>
+            <span className="block text-sm text-muted-foreground">{text}</span>
           </span>
-          <Switch checked={on} onCheckedChange={toggle} disabled={busy} aria-label="Lembretes de treino" />
+          <Switch checked={on} onCheckedChange={toggle} disabled={busy} aria-label={title} />
         </label>
       </CardContent>
     </Card>

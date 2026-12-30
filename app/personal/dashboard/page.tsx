@@ -6,6 +6,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
+import { EnableNotifications } from '@/components/aluno/enable-notifications';
+import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
 import { weeklyStats } from '@/lib/weekly-stats';
@@ -35,6 +37,7 @@ export default async function PersonalDashboardPage() {
     { count: totalLogs },
     { count: pendingAnamneses },
     { data: recentLogs },
+    { data: linkNotices },
   ] = await Promise.all([
     supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
     supabase
@@ -54,6 +57,7 @@ export default async function PersonalDashboardPage() {
       .eq('students.personal_id', user!.id)
       .gte('completed_at', eightWeeksAgo.toISOString())
       .order('completed_at', { ascending: false }),
+    supabase.rpc('link_notices_mine'),
   ]);
 
   const tier = getPlanTier(profile?.plan ?? 'free');
@@ -86,6 +90,8 @@ export default async function PersonalDashboardPage() {
         </div>
         <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
       </header>
+
+      <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 
       <FirstStepsCard
         steps={[
@@ -187,6 +193,8 @@ export default async function PersonalDashboardPage() {
               text={`${plural(pendingAnamneses, 'aluno ainda não respondeu', 'alunos ainda não responderam')}`}
             />
           )}
+
+          <EnableNotifications audience="personal" />
 
           {tier.studentLimit !== null && (
             <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-sm text-muted-foreground">

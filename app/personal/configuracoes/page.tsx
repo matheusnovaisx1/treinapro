@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { EditNameForm } from '@/components/edit-name-form';
 import { getPlanTier } from '@/lib/plans';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
+import { EnableNotifications } from '@/components/aluno/enable-notifications';
+import { ReminderSwitch } from '@/components/aluno/reminder-switch';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
 
 export default async function ConfiguracoesPage() {
@@ -15,6 +17,7 @@ export default async function ConfiguracoesPage() {
   } = await supabase.auth.getUser();
 
   const { data: profile } = await supabase.from('profiles').select('full_name, email, plan').eq('id', user!.id).single();
+  const { data: push } = await supabase.from('push_prefs').select('reminders').eq('profile_id', user!.id).maybeSingle();
   const tier = getPlanTier(profile?.plan ?? 'free');
 
   return (
@@ -59,6 +62,13 @@ export default async function ConfiguracoesPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <EnableNotifications explainUnsupported audience="personal" />
+      <ReminderSwitch
+        initial={push?.reminders ?? true}
+        title="Avisar quando um aluno treinar"
+        text="Um aviso a cada treino concluído. Mensagens e alunos novos sempre avisam."
+      />
 
       <OwnerNumbersLink />
 

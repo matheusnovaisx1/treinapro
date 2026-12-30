@@ -560,6 +560,12 @@ export type Database = {
       push_set_reminders: { Args: { p_on: boolean }; Returns: undefined };
       push_reminder_targets: { Args: Record<string, never>; Returns: { profile_id: string; days: string[] }[] };
       push_claim_day: { Args: { p_ids: string[] }; Returns: { profile_id: string }[] };
+      // Desvincular, trocar de personal e avisos na hora (ver migration 028)
+      end_personal_link: { Args: { p_student_id: string }; Returns: undefined };
+      switch_personal: { Args: { p_token: string }; Returns: undefined };
+      link_notices_mine: { Args: Record<string, never>; Returns: { other_name: string | null }[] };
+      link_notices_seen: { Args: Record<string, never>; Returns: undefined };
+      push_claim_once: { Args: { p_key: string }; Returns: boolean };
       // Registro manual durante os testes (ver migration 022)
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };

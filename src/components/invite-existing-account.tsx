@@ -35,7 +35,7 @@ export function InviteExistingAccount({
     const res = await fetch('/api/invites/link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, trocar: viewer === 'outro-personal' }),
     }).catch(() => null);
     if (!res?.ok) {
       const body = await res?.json().catch(() => null);
@@ -56,6 +56,7 @@ export function InviteExistingAccount({
     window.location.reload();
   }
 
+  const canAccept = viewer === 'livre' || viewer === 'outro-personal';
   const content = {
     livre: {
       title: `${personalName ?? 'Um personal'} quer treinar você`,
@@ -63,8 +64,8 @@ export function InviteExistingAccount({
     },
     'ja-aluno': { title: `Você já treina com ${name}`, text: 'Está tudo certo, não precisa aceitar de novo.' },
     'outro-personal': {
-      title: 'Sua conta já tem outro personal',
-      text: 'Ainda não dá para trocar de personal pelo aplicativo. Se quiser aceitar este convite, use outra conta.',
+      title: `Trocar para ${personalName ?? 'outro personal'}?`,
+      text: 'Sua conta já tem um personal. Ao aceitar, o acompanhamento com ele termina.',
     },
     personal: {
       title: 'Este convite é para um aluno',
@@ -81,13 +82,15 @@ export function InviteExistingAccount({
           <CardDescription>{content.text}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {viewer === 'livre' && (
+          {canAccept && (
             <>
               <ul className="space-y-2.5 pb-2 text-sm">
                 {[
                   'Seus treinos, histórico e conquistas continuam aqui.',
-                  `${personalName ?? 'O personal'} vai ver seus treinos, cargas e histórico.`,
-                  'Quem monta e muda seus treinos passa a ser o personal.',
+                  `${personalName ?? 'O personal'} vai ver seus treinos, cargas e histórico, e também anamneses, medidas e fotos que você já enviou.`,
+                  viewer === 'livre'
+                    ? 'Quem monta e muda seus treinos passa a ser o personal.'
+                    : 'Seu personal atual deixa de ver seus dados e recebe um aviso.',
                 ].map((line) => (
                   <li key={line} className="flex gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {line}
@@ -95,14 +98,15 @@ export function InviteExistingAccount({
                 ))}
               </ul>
               <Button variant="accent" size="lg" className="w-full" onClick={accept} disabled={loading}>
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Aceitar convite
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}{' '}
+                {viewer === 'livre' ? 'Aceitar convite' : 'Trocar de personal'}
               </Button>
               <Button variant="ghost" className="w-full" asChild>
                 <Link href="/aluno/dashboard">Agora não</Link>
               </Button>
             </>
           )}
-          {viewer !== 'livre' && (
+          {!canAccept && (
             <Button variant="accent" className="w-full" asChild>
               <Link href={viewer === 'personal' ? '/personal/dashboard' : '/aluno/dashboard'}>Ir para o início</Link>
             </Button>

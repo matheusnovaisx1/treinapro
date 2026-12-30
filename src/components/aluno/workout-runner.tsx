@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, CheckCircle2, Circle, Play, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ExerciseHowTo } from '@/components/exercise-how-to';
@@ -11,7 +11,12 @@ import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
 import { cn, plural } from '@/lib/utils';
 import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
-import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
+import { playRestOver, prepareRestSound } from '@/lib/sound';
+import { useWakeLock } from '@/lib/use-wake-lock';
+import { formatScheme, groupConsecutive, restAfterSet, supersetLabel, formatClock, tapSet } from '@/lib/workout-format';
+
+const keyFor = (ex: Exercise, index: number) => ex.uid ?? `i-${index}`;
+const setCount = (ex: Exercise) => Math.max(1, Number(ex.sets) || 1);
 
 export type LoadEntry = { weight?: string; reps?: string };
 
@@ -53,7 +58,7 @@ export function WorkoutRunner({
   const [pseOpen, setPseOpen] = useState(false);
   const [startAt, setStartAt] = useState<number | null>(null);
   const [now, setNow] = useState<number>(Date.now());
-  const [done, setDone] = useState<Set<string>>(new Set());
+  const [setsDone, setSetsDone] = useState<Record<string, number>>({});
   const [finalDuration, setFinalDuration] = useState<number>(0);
   const [loads, setLoads] = useState<Record<string, LoadEntry>>({});
   const [records, setRecords] = useState<{ name: string; weight: number }[]>([]);
@@ -66,7 +71,7 @@ export function WorkoutRunner({
     if (!saved) return;
     setStartAt(saved.startAt);
     setNow(Date.now());
-    setDone(new Set(saved.done));
+    setSetsDone(saved.sets);
     setLoads(saved.loads);
     setRestEndsAt(saved.restEndsAt);
   }, [storageKey]);
@@ -75,8 +80,8 @@ export function WorkoutRunner({
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (startAt === null || saved) return;
-    saveSession(storageKey, { startAt, done: Array.from(done), loads, restEndsAt });
-  }, [storageKey, startAt, done, loads, restEndsAt, saved]);
+    saveSession(storageKey, { startAt, sets: setsDone, loads, restEndsAt });
+  }, [storageKey, startAt, setsDone, loads, restEndsAt, saved]);
 
   function handleSaved() {
     setSaved(true);
@@ -89,12 +94,15 @@ export function WorkoutRunner({
 
   function startRest(seconds: number) {
     if (seconds > 0) {
+      setNow(Date.now());
       setRestEndsAt(Date.now() + seconds * 1000);
+      prepareRestSound();
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30);
     }
   }
 
   const started = startAt !== null;
+  useWakeLock(started && !saved);
 
   // Cronômetro: atualiza a cada segundo enquanto o treino está em andamento.
   useEffect(() => {
@@ -106,17 +114,14 @@ export function WorkoutRunner({
   const elapsed = started ? Math.floor((now - startAt!) / 1000) : 0;
   const restRemaining = restEndsAt ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : 0;
 
-  // Ao acabar o descanso, avisa (vibra) e some a barra.
+  // Ao acabar o descanso, avisa (som e vibração) e some a barra.
   useEffect(() => {
     if (restEndsAt && restRemaining === 0) {
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(200);
+      playRestOver();
       setRestEndsAt(null);
     }
   }, [restEndsAt, restRemaining]);
-
-  const keyFor = useMemo(() => {
-    return (ex: Exercise, index: number) => ex.uid ?? `i-${index}`;
-  }, []);
 
   function start() {
     const t = Date.now();
@@ -124,13 +129,23 @@ export function WorkoutRunner({
     setNow(t);
   }
 
-  function toggleDone(key: string) {
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const isComplete = (ex: Exercise, sets: Record<string, number>) => (sets[keyFor(ex, exercises.indexOf(ex))] ?? 0) >= setCount(ex);
+
+  function toggleDone(ex: Exercise, key: string) {
+    setSetsDone((prev) => ({ ...prev, [key]: isComplete(ex, prev) ? 0 : setCount(ex) }));
+  }
+
+  // Marca a série e, se ela foi feita agora, já começa o descanso.
+  function markSet(ex: Exercise, key: string, block: Exercise[], n: number) {
+    const before = setsDone[key] ?? 0;
+    const after = tapSet(before, n);
+    const next = { ...setsDone, [key]: after };
+    setSetsDone(next);
+    if (after > before) {
+      const rest = restAfterSet(ex, block, exercises.every((e) => isComplete(e, next)));
+      if (rest) startRest(rest);
+      else setRestEndsAt(null);
+    }
   }
 
   function finish() {
@@ -150,7 +165,7 @@ export function WorkoutRunner({
   }
 
   const total = exercises.length;
-  const doneCount = exercises.filter((ex, i) => done.has(keyFor(ex, i))).length;
+  const doneCount = exercises.filter((ex) => isComplete(ex, setsDone)).length;
 
   return (
     <div className="space-y-4 pb-4">
@@ -191,7 +206,7 @@ export function WorkoutRunner({
       )}
 
       <p className="px-1 text-sm font-semibold text-muted-foreground">
-        {started ? 'Toque no exercício quando terminar' : 'O que você vai fazer'}
+        {started ? 'Toque no número ao terminar cada série. O descanso começa sozinho.' : 'O que você vai fazer'}
       </p>
 
       <div className="space-y-3">
@@ -199,15 +214,12 @@ export function WorkoutRunner({
           const cards = block.map((ex) => {
             const idx = exercises.indexOf(ex);
             const key = keyFor(ex, idx);
-            const isDone = done.has(key);
+            const isDone = isComplete(ex, setsDone);
+            const last = lastLoads[ex.exercise_id];
             return (
               <Card
                 key={key}
-                onClick={started ? () => toggleDone(key) : undefined}
-                className={cn(
-                  started && 'cursor-pointer transition-colors',
-                  isDone && 'border-success/60 bg-success/10'
-                )}
+                className={cn('transition-colors', isDone && 'border-success/60 bg-success/10')}
               >
                 <CardContent className="flex items-start gap-3 p-4">
                   {!started && (
@@ -218,12 +230,9 @@ export function WorkoutRunner({
                   {started && (
                     <button
                       type="button"
-                      aria-label={isDone ? 'Desmarcar' : 'Marcar como concluído'}
+                      aria-label={isDone ? `Desmarcar ${ex.name}` : `Marcar ${ex.name} inteiro como feito`}
                       className="shrink-0"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleDone(key);
-                      }}
+                      onClick={() => toggleDone(ex, key)}
                     >
                       {isDone ? (
                         <CheckCircle2 className="h-8 w-8 fill-success text-success-foreground" />
@@ -241,37 +250,56 @@ export function WorkoutRunner({
                     {ex.notes && <p className="text-xs text-muted-foreground">{ex.notes}</p>}
                     <ExerciseHowTo name={ex.name} videoUrl={ex.video_url} />
                     {started && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                        <Input
-                          type="number"
-                          inputMode="decimal"
-                          className="h-10 w-20 px-3"
-                          placeholder={lastLoads[ex.exercise_id]?.weight ? `${lastLoads[ex.exercise_id].weight}kg` : 'kg'}
-                          value={loads[ex.exercise_id]?.weight ?? ''}
-                          onChange={(e) => setLoad(ex.exercise_id, { weight: e.target.value })}
-                          aria-label="Peso em kg"
-                        />
-                        <span className="text-xs text-muted-foreground">×</span>
-                        <Input
-                          className="h-10 w-[4.5rem] px-3"
-                          placeholder={lastLoads[ex.exercise_id]?.reps ?? 'reps'}
-                          value={loads[ex.exercise_id]?.reps ?? ''}
-                          onChange={(e) => setLoad(ex.exercise_id, { reps: e.target.value })}
-                          aria-label="Repetições feitas"
-                        />
-                        {lastLoads[ex.exercise_id]?.weight && (
-                          <span className="text-xs text-muted-foreground">última: {lastLoads[ex.exercise_id].weight}kg</span>
-                        )}
-                        {ex.rest_seconds > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="ml-auto h-10"
-                            onClick={() => startRest(ex.rest_seconds)}
-                          >
-                            <Timer className="h-3.5 w-3.5" /> Descansar {ex.rest_seconds}s
-                          </Button>
-                        )}
+                      <div className="mt-3 space-y-3">
+                        <div className="flex flex-wrap gap-2" role="group" aria-label={`Séries de ${ex.name}`}>
+                          {Array.from({ length: setCount(ex) }, (_, i) => i + 1).map((n) => {
+                            const made = (setsDone[key] ?? 0) >= n;
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                aria-pressed={made}
+                                aria-label={`Série ${n}`}
+                                onClick={() => markSet(ex, key, block, n)}
+                                className={cn(
+                                  'flex h-11 w-11 items-center justify-center rounded-full border-2 font-display text-lg font-extrabold transition-colors active:scale-95',
+                                  made ? 'border-success bg-success text-success-foreground' : 'border-muted-foreground/40'
+                                )}
+                              >
+                                {made ? <Check className="h-5 w-5" strokeWidth={3} /> : n}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            className="h-11 w-20 px-3"
+                            placeholder="kg"
+                            value={loads[ex.exercise_id]?.weight ?? ''}
+                            onChange={(e) => setLoad(ex.exercise_id, { weight: e.target.value })}
+                            aria-label={`Peso em kg de ${ex.name}`}
+                          />
+                          <span className="text-xs text-muted-foreground">×</span>
+                          <Input
+                            className="h-11 w-[4.5rem] px-3"
+                            placeholder={ex.unit === 'seg' ? 'seg' : 'reps'}
+                            value={loads[ex.exercise_id]?.reps ?? ''}
+                            onChange={(e) => setLoad(ex.exercise_id, { reps: e.target.value })}
+                            aria-label={`Repetições feitas de ${ex.name}`}
+                          />
+                          {last?.weight && !loads[ex.exercise_id]?.weight && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-11"
+                              onClick={() => setLoad(ex.exercise_id, { weight: last.weight, ...(last.reps ? { reps: last.reps } : {}) })}
+                            >
+                              Repetir {last.weight}kg
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

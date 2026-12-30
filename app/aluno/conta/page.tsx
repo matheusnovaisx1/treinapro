@@ -1,10 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EndLinkCard } from '@/components/end-link-card';
 import { DeleteAccountCard } from '@/components/personal/delete-account-card';
 import { EditNameForm } from '@/components/edit-name-form';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { ReminderSwitch } from '@/components/aluno/reminder-switch';
 import { RevokeHealthConsent } from '@/components/aluno/revoke-health-consent';
+import { Camera } from 'lucide-react';
+import { LinkCard } from '@/components/link-card';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { hasConsent } from '@/lib/consents';
 
@@ -19,6 +22,17 @@ export default async function AlunoContaPage() {
     .select('full_name, email, personal_id')
     .eq('id', user!.id)
     .single();
+  const [{ data: personal }, { data: student }] = await Promise.all([
+    profile?.personal_id
+      ? supabase.from('profiles').select('full_name').eq('id', profile.personal_id).single()
+      : { data: null },
+    supabase.from('students').select('id').eq('profile_id', user!.id).maybeSingle(),
+  ]);
+  // Sem personal, o menu não mostra as avaliações; quem já teve um ainda chega nelas por aqui.
+  const { count: assessments } =
+    student && !profile?.personal_id
+      ? await supabase.from('assessments').select('id', { count: 'exact', head: true }).eq('student_id', student.id)
+      : { count: 0 };
   const healthConsent = await hasConsent(supabase, user!.id, 'dados_saude');
 
   const { data: push } = await supabase.from('push_prefs').select('reminders').eq('profile_id', user!.id).maybeSingle();
@@ -35,6 +49,15 @@ export default async function AlunoContaPage() {
 
       <EnableNotifications explainUnsupported />
       <ReminderSwitch initial={push?.reminders ?? true} />
+
+      {!!assessments && (
+        <LinkCard
+          href="/aluno/avaliacoes"
+          icon={<Camera className="h-5 w-5" />}
+          title="Minhas avaliações"
+          text="Medidas e fotos que você já enviou."
+        />
+      )}
 
       {(healthConsent || profile?.personal_id) && (
         <Card>
@@ -56,6 +79,10 @@ export default async function AlunoContaPage() {
             <p>O app Saúde do iPhone é ligado e desligado na tela do rank.</p>
           </CardContent>
         </Card>
+      )}
+
+      {profile?.personal_id && student && (
+        <EndLinkCard studentId={student.id} otherName={personal?.full_name ?? 'seu personal'} as="aluno" />
       )}
 
       <OwnerNumbersLink />
