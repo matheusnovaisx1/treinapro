@@ -1,15 +1,17 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getInviteViewer } from '@/lib/invite-viewer';
+import { newStudentNotice, notifyOnce } from '@/lib/notify';
 import { getPlanTier } from '@/lib/plans';
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-// POST /api/invites/link  { token }
-// Aceita o convite com uma conta que já existe e treina sem personal. Os treinos e
-// o histórico vão junto. O usuário vem sempre da sessão, nunca do corpo.
+// POST /api/invites/link  { token, trocar?: true }
+// Aceita o convite com uma conta que já existe. Os treinos e o histórico vão junto.
+// Quem já tem outro personal só troca se confirmar (trocar). O usuário vem sempre da
+// sessão, nunca do corpo.
 export async function POST(request: Request) {
-  const { token } = await request.json().catch(() => ({}));
+  const { token, trocar } = await request.json().catch(() => ({}));
   if (typeof token !== 'string' || !token) return fail('INVALID_PAYLOAD', 400);
 
   const admin = createAdminClient();
@@ -20,8 +22,23 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!invite || invite.status !== 'pending' || new Date(invite.expires_at) < new Date()) return fail('INVITE_INVALID', 410);
 
-  const { user, profile, viewer } = await getInviteViewer(createClient(), invite.personal_id);
+  const supabase = createClient();
+  const { user, profile, viewer } = await getInviteViewer(supabase, invite.personal_id);
   if (!user) return fail('UNAUTHENTICATED', 401);
+  const notifyPersonal = () =>
+    after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}`, newStudentNotice(profile?.full_name ?? user.user_metadata?.full_name)));
+
+  if (viewer === 'outro-personal' && trocar === true) {
+    const { error } = await supabase.rpc('switch_personal', { p_token: token });
+    if (!error) {
+      notifyPersonal();
+      return NextResponse.json({ ok: true });
+    }
+    if (error.message.includes('PLAN_LIMIT_REACHED')) return fail('PLAN_LIMIT_REACHED', 402);
+    if (error.message.includes('INVITE_INVALID')) return fail('INVITE_INVALID', 410);
+    console.error('Falha ao trocar de personal:', error.message);
+    return fail('LINK_FAILED', 500);
+  }
   if (viewer !== 'livre') return fail('NOT_ALLOWED', 403);
 
   // Reserva o convite: de duas chamadas ao mesmo tempo, só uma passa daqui.
@@ -121,5 +138,6 @@ export async function POST(request: Request) {
     return fail('LINK_FAILED', 500);
   }
 
+  notifyPersonal();
   return NextResponse.json({ ok: true });
 }

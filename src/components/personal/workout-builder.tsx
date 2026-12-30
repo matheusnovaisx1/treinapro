@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, Loader2, Save } from 'lucide-react';
 import { nanoid } from 'nanoid';
+import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { endOtherRoutines, nextDayKey } from '@/lib/workouts';
 import { activateSoloWorkout } from '@/lib/solo-workout';
@@ -100,6 +101,7 @@ export function WorkoutBuilder({
         .insert({ ...payload, personal_id: personalId, student_id: studentId, is_active: true })
         .select('id')
         .single();
+      if (created.data) notifyServer('treino', [created.data.id]);
       // Rotina nova entra no lugar da anterior; treino extra soma.
       if (created.error || isExtra) return created;
       return endOtherRoutines(supabase, [studentId], [created.data.id]);

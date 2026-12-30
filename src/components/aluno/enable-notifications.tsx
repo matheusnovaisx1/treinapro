@@ -19,7 +19,24 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
 
 type State = 'loading' | 'unsupported' | 'default' | 'granted' | 'denied';
 
-export function EnableNotifications({ explainUnsupported = false }: { explainUnsupported?: boolean }) {
+const COPY = {
+  aluno: {
+    title: 'Ativar avisos no celular',
+    text: 'Saiba na hora quando seu personal escrever ou mandar treino novo. Lembretes de treino e de amigos, no máximo um por dia.',
+  },
+  personal: {
+    title: 'Ativar avisos no celular',
+    text: 'Saiba na hora quando um aluno entrar, mandar mensagem ou concluir um treino.',
+  },
+};
+
+export function EnableNotifications({
+  explainUnsupported = false,
+  audience = 'aluno',
+}: {
+  explainUnsupported?: boolean;
+  audience?: keyof typeof COPY;
+}) {
   const [state, setState] = useState<State>('loading');
   const [busy, setBusy] = useState(false);
 
@@ -57,7 +74,7 @@ export function EnableNotifications({ explainUnsupported = false }: { explainUns
       if (!res.ok) throw new Error('save failed');
 
       setState('granted');
-      toast.success('Lembretes ativados! 🔔');
+      toast.success('Avisos ativados! 🔔');
     } catch (err) {
       toast.error('Não foi possível ativar as notificações.');
     } finally {
@@ -69,7 +86,7 @@ export function EnableNotifications({ explainUnsupported = false }: { explainUns
     return (
       <p className="px-1 text-sm text-muted-foreground">
         Aqui os avisos não chegam com o app fechado. No iPhone, abra o site do TreinaPro no Safari, adicione à Tela de Início
-        e ative os lembretes por lá.
+        e ative os avisos por lá.
       </p>
     );
   }
@@ -84,11 +101,11 @@ export function EnableNotifications({ explainUnsupported = false }: { explainUns
           {state === 'denied' ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-medium">Ativar lembretes de treino</p>
+          <p className="font-medium">{COPY[audience].title}</p>
           <p className="text-sm text-muted-foreground">
             {state === 'denied'
-              ? 'Notificações bloqueadas. Libere nas configurações do navegador para receber lembretes.'
-              : 'Saiba quando sua sequência está para acabar ou um amigo passou você no rank. No máximo um aviso por dia.'}
+              ? 'Notificações bloqueadas. Libere nas configurações do navegador para receber os avisos.'
+              : COPY[audience].text}
           </p>
         </div>
         {state !== 'denied' && (

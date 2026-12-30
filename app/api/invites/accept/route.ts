@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { newStudentNotice, notifyOnce } from '@/lib/notify';
 import { createAdminClient } from '@/lib/supabase/server';
 
 // POST /api/invites/accept  { token, userId, fullName, email }
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
   }
 
   await admin.from('invites').update({ status: 'accepted' }).eq('id', invite.id);
+  after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}`, newStudentNotice(fullName)));
 
   return NextResponse.json({ student });
 }
