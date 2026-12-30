@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageCircle } from 'lucide-react';
+import { Conversation } from './conversation';
 import { toast } from 'sonner';
 import { UpgradeModal } from '@/components/personal/upgrade-modal';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,6 @@ import { CONTACT_GOALS } from '@/lib/contacts';
 import { DF_REGIONS } from '@/lib/df-regions';
 import type { PlanId } from '@/lib/plans';
 import type { Database } from '@/lib/supabase/database.types';
-import { whatsappLink } from '@/lib/whatsapp';
 
 type Contact = Database['public']['Functions']['contact_requests_inbox']['Returns'][number];
 
@@ -21,13 +20,12 @@ export function ContactInbox({ contacts, plan, paidOpen }: { contacts: Contact[]
   const [refusing, setRefusing] = useState<string | null>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
-  async function answer(id: string, status: 'chamado' | 'aceito' | 'recusado') {
+  async function answer(id: string, status: 'aceito' | 'recusado') {
     setBusy(id);
     const res = await fetch('/api/contatos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ acao: 'responder', id, status }),
-      keepalive: true, // o WhatsApp abre por cima logo depois
     }).catch(() => null);
     setBusy(null);
     if (res?.status === 402) {
@@ -37,7 +35,7 @@ export function ContactInbox({ contacts, plan, paidOpen }: { contacts: Contact[]
     if (!res?.ok) {
       const body = await res?.json().catch(() => null);
       if (body?.error === 'NOT_FOUND') toast.error('Este pedido foi cancelado ou venceu.');
-      else if (status !== 'chamado') toast.error('Não foi possível responder. Tente de novo.');
+      else toast.error('Não foi possível responder. Tente de novo.');
     } else if (status === 'aceito') toast.success('Aceito! Agora a pessoa confirma no app dela e entra na sua lista.');
     else if (status === 'recusado') toast.success('Pedido recusado. O contato foi apagado.');
     setRefusing(null);
@@ -68,16 +66,7 @@ export function ContactInbox({ contacts, plan, paidOpen }: { contacts: Contact[]
                     <p className="text-sm font-bold">Aceito. Falta {first} abrir o app e confirmar.</p>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <Button variant={c.status === 'novo' ? 'accent' : 'secondary'} className="h-11" asChild>
-                      <a
-                        href={whatsappLink(c.phone, `Oi, ${first}! Vi seu pedido no TreinaPro. Vamos conversar sobre seu treino?`)}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => c.status === 'novo' && answer(c.id, 'chamado')}
-                      >
-                        <MessageCircle /> Chamar no WhatsApp
-                      </a>
-                    </Button>
+                    <Conversation id={c.id} name={c.student_name} />
                     {c.status !== 'aceito' && (
                       <Button
                         variant={c.status === 'chamado' ? 'accent' : 'outline'}

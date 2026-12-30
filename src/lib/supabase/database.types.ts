@@ -440,6 +440,7 @@ export type Database = {
           cref: string;
           about: string | null;
           region_ids: number[];
+          main_region: number | null;
           online: boolean;
           consent_at: string;
         };
@@ -664,11 +665,28 @@ export type Database = {
           avatar_url: string | null;
         }[];
       };
+      personal_search: {
+        Args: { p_query: string; p_region_id?: number };
+        Returns: {
+          id: string;
+          display_name: string;
+          cref: string;
+          about: string | null;
+          region_ids: number[];
+          online: boolean;
+          avatar_url: string | null;
+        }[];
+      };
+      contact_thread: {
+        Args: { p_id: string };
+        Returns: { id: string; body: string; mine: boolean; created_at: string }[];
+      };
+      contact_message_send: { Args: { p_id: string; p_body: string }; Returns: undefined };
       contact_request_send: {
         Args: {
           p_personal_id: string;
           p_name: string;
-          p_phone: string;
+          p_phone: string | null;
           p_region_id: number | null;
           p_goal: ContactGoal | null;
           p_message: string;
@@ -692,7 +710,7 @@ export type Database = {
         Returns: {
           id: string;
           student_name: string;
-          phone: string;
+          phone: string | null;
           region_id: number | null;
           goal: ContactGoal | null;
           message: string | null;
@@ -750,6 +768,36 @@ export type Database = {
           is_mine: boolean;
           manual: boolean;
         }[];
+      };
+      rank_personal_profiles: {
+        Args: { p_season: string };
+        Returns: {
+          place: number;
+          total: number;
+          display_name: string;
+          slug: string | null;
+          score: number;
+          students: number;
+          is_mine: boolean;
+          manual: boolean;
+          rating: number | null;
+          reviews: number;
+          student_total: number;
+          main_region: number | null;
+          regions: number[];
+          online: boolean;
+          linked: boolean;
+          can_rate: boolean;
+          my_stars: number | null;
+          contact_id: string | null;
+          request_id: string | null;
+          declined: boolean;
+        }[];
+      };
+      personal_rate: { Args: { p_personal: string; p_stars: number }; Returns: undefined };
+      personal_listing_regions: {
+        Args: { p_display_name: string; p_cref: string; p_about: string; p_region_ids: number[]; p_online: boolean; p_main: number | null };
+        Returns: undefined;
       };
       rank_personal_progress: { Args: { p_season: string }; Returns: { students: number; joined: number; counting: number }[] };
       rank_personal_mine: { Args: { p_season: string }; Returns: { display_name: string | null; my_days: number; counts: boolean }[] };

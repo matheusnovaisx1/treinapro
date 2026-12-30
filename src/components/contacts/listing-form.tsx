@@ -12,7 +12,7 @@ import { normalizeCref, REGIONS_BY_NAME } from '@/lib/contacts';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
-export type Listing = { display_name: string; cref: string; about: string | null; region_ids: number[]; online: boolean };
+export type Listing = { display_name: string; cref: string; about: string | null; region_ids: number[]; main_region: number | null; online: boolean };
 
 /** Entrar na busca ou, já dentro, mudar os dados e sair. */
 export function ListingForm({ current, suggested }: { current: Listing | null; suggested: { name: string; about: string } }) {
@@ -21,6 +21,8 @@ export function ListingForm({ current, suggested }: { current: Listing | null; s
   const [cref, setCref] = useState(current?.cref ?? '');
   const [about, setAbout] = useState(current?.about ?? suggested.about);
   const [regions, setRegions] = useState<number[]>(current?.region_ids ?? []);
+  const [primary, setPrimary] = useState(current?.main_region ?? null);
+  const mainRegion = regions.length === 1 ? regions[0] : primary && regions.includes(primary) ? primary : null;
   const [online, setOnline] = useState(current?.online ?? false);
   const [saving, setSaving] = useState(false);
 
@@ -38,7 +40,8 @@ export function ListingForm({ current, suggested }: { current: Listing | null; s
       return;
     }
     setSaving(true);
-    const { error } = await createClient().rpc('personal_listing_save', {
+    const { error } = await createClient().rpc('personal_listing_regions', {
+      p_main: mainRegion,
       p_display_name: name,
       p_cref: validCref,
       p_about: about,
@@ -100,6 +103,18 @@ export function ListingForm({ current, suggested }: { current: Listing | null; s
           })}
         </div>
       </fieldset>
+      {regions.length > 1 && (
+        <div className="space-y-2">
+          <Label htmlFor="main-region">Região principal de atuação</Label>
+          <select id="main-region" required value={mainRegion ?? ''} onChange={e => setPrimary(Number(e.target.value))}
+            className="h-11 w-full rounded-xl border bg-card px-3">
+            <option value="">Escolha sua região principal</option>
+            {REGIONS_BY_NAME.filter(r => regions.includes(r.id)).map(r => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <label className="flex items-center justify-between gap-4">
         <span>
           <span className="block font-bold">Atendo online</span>
@@ -120,7 +135,7 @@ export function ListingForm({ current, suggested }: { current: Listing | null; s
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Quem treina sem personal no app vê estes dados e sua foto ou logo. Seu telefone e seu e-mail não aparecem.
+        Quem treina sem personal no app vê estes dados e sua foto ou logo. Se você participar do rank, suas regiões e o atendimento online também aparecem lá. Seu telefone e seu e-mail não aparecem.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="accent" className="h-11" disabled={saving}>

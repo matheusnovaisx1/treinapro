@@ -3307,7 +3307,7 @@ grant execute on function release_students(uuid) to service_role;
 --
 -- * o personal só aparece na busca se preencher o anúncio, e sai quando quiser;
 -- * só quem treina sem personal vê a busca e pede contato;
--- * nome, WhatsApp e mensagem do aluno chegam apenas ao personal escolhido;
+-- * nome e mensagem do aluno chegam apenas ao personal escolhido;
 -- * ao recusar, cancelar, fechar com um personal ou passar 60 dias, o contato some.
 -- =========================================================
 
@@ -3400,6 +3400,21 @@ returns table (
 $$ language sql security definer stable set search_path = public;
 
 -- ---------- PEDIDO DE CONTATO ----------
+create or replace function personal_search(p_query text, p_region_id integer default null)
+returns table (
+  id uuid, display_name text, cref text, about text, region_ids smallint[], online boolean, avatar_url text
+) as $$
+  select l.profile_id, l.display_name, l.cref, l.about, l.region_ids, l.online, coalesce(p.avatar_url, p.brand_logo_url)
+  from personal_listings l join profiles p on p.id = l.profile_id
+  where is_solo_student()
+    and (p_region_id is null or p_region_id = any (l.region_ids) or l.online)
+    and (strpos(lower(l.display_name), lower(btrim(p_query))) > 0
+      or strpos(lower(l.cref), lower(btrim(p_query))) > 0)
+  order by coalesce(p_region_id = any (l.region_ids), false) desc,
+    md5(l.profile_id::text || (now() at time zone 'America/Sao_Paulo')::date::text)
+  limit 60;
+$$ language sql security definer stable set search_path = public;
+
 create or replace function contact_request_send(
   p_personal_id uuid, p_name text, p_phone text, p_region_id integer, p_goal text, p_message text
 )
@@ -3408,7 +3423,6 @@ declare
   v_id uuid;
   v_personal_name text;
   v_name text := regexp_replace(btrim(p_name), '\s+', ' ', 'g');
-  v_phone text := regexp_replace(p_phone, '\D', '', 'g');
 begin
   -- Trava a própria linha: dois envios ao mesmo tempo não passam do limite.
   perform 1 from profiles where id = auth.uid() for update;
@@ -3419,7 +3433,7 @@ begin
   if v_personal_name is null then
     raise exception 'NOT_LISTED';
   end if;
-  if coalesce(char_length(v_name), 0) not between 2 and 60 or coalesce(v_phone, '') !~ '^[1-9][0-9]{9,10}$' then
+  if coalesce(char_length(v_name), 0) not between 2 and 60 then
     raise exception 'INVALID_CONTACT';
   end if;
 
@@ -3432,7 +3446,7 @@ begin
   end if;
 
   insert into contact_requests (student_id, personal_id, personal_name, student_name, phone, region_id, goal, message)
-  values (auth.uid(), p_personal_id, v_personal_name, v_name, v_phone, p_region_id, p_goal, nullif(btrim(p_message), ''))
+  values (auth.uid(), p_personal_id, v_personal_name, v_name, null, p_region_id, p_goal, nullif(btrim(p_message), ''))
   returning id into v_id;
   return v_id;
 end;
@@ -4172,3 +4186,161 @@ revoke all on function rank_group_clear_invite(), rank_group_candidates(uuid), r
   rank_group_inbox(), rank_group_respond(uuid,boolean) from public, anon, authenticated;
 grant execute on function rank_group_candidates(uuid), rank_group_invite_friend(uuid,uuid),
   rank_group_inbox(), rank_group_respond(uuid,boolean) to authenticated;
+
+-- Mensagens da consulta, antes do vínculo. Cancelar ou iniciar o acompanhamento
+-- remove o pedido e suas mensagens. Ao recusar, o pedido fica sem dados pessoais.
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.contact_requests(id) on delete cascade,
+  from_student boolean not null,
+  body text not null check (char_length(btrim(body)) between 1 and 1000),
+  created_at timestamptz not null default clock_timestamp()
+);
+create index if not exists contact_messages_thread on public.contact_messages(request_id, created_at);
+alter table public.contact_messages enable row level security;
+revoke all on public.contact_messages from public, anon, authenticated;
+
+create or replace function public.contact_clear_messages()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from contact_messages where request_id = new.id;
+  return new;
+end;
+$$;
+create or replace trigger contact_clear_refused after update of status on public.contact_requests
+  for each row when (new.status = 'recusado') execute function public.contact_clear_messages();
+
+create or replace function public.contact_thread(p_id uuid)
+returns table(id uuid, body text, mine boolean, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  r contact_requests%rowtype;
+begin
+  select * into r from contact_requests c where c.id = p_id
+    and auth.uid() in (c.student_id, c.personal_id)
+    and c.status <> 'recusado' and c.created_at >= now() - interval '60 days';
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return query
+    select r.id, r.message, r.student_id = auth.uid(), r.created_at where r.message is not null
+    union all
+    select m.id, m.body, m.from_student = (r.student_id = auth.uid()), m.created_at
+      from contact_messages m where m.request_id = p_id
+    order by 4, 1;
+end;
+$$;
+
+create or replace function public.contact_message_send(p_id uuid, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  r contact_requests%rowtype;
+begin
+  select * into r from contact_requests c where c.id = p_id
+    and auth.uid() in (c.student_id, c.personal_id)
+    and c.status <> 'recusado' and c.created_at >= now() - interval '60 days' for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if p_body is null or p_body !~ '[^[:space:]]' or char_length(p_body) > 1000 then
+    raise exception 'INVALID_MESSAGE';
+  end if;
+  insert into contact_messages(request_id, from_student, body)
+    values (p_id, r.student_id = auth.uid(), btrim(p_body));
+  if r.personal_id = auth.uid() and r.status = 'novo' then
+    update contact_requests set status = 'chamado' where id = p_id;
+  end if;
+end;
+$$;
+revoke all on function public.contact_clear_messages(), public.contact_thread(uuid),
+  public.contact_message_send(uuid,text), public.personal_search(text,integer) from public, anon, authenticated;
+grant execute on function public.contact_thread(uuid), public.contact_message_send(uuid,text),
+  public.personal_search(text,integer) to authenticated;
+
+-- Aplicar após 041. A avaliação individual só é visível ao autor.
+create table if not exists public.personal_ratings (
+  personal_id uuid not null references profiles(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  stars smallint not null check (stars between 1 and 5),
+  primary key(personal_id, student_id),
+  check (personal_id <> student_id)
+);
+alter table public.personal_ratings enable row level security;
+revoke all on public.personal_ratings from public, anon, authenticated;
+
+create or replace function public.personal_rate(p_personal uuid, p_stars integer)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_stars is null or p_stars not between 1 and 5 then raise exception 'INVALID_RATING'; end if;
+  perform 1 from profiles p join students s on s.profile_id = p.id and s.personal_id = p.personal_id
+    where p.id = auth.uid() and p.role = 'aluno' and p.personal_id = p_personal and s.status = 'active'
+    for share of p, s;
+  if not found then raise exception 'NOT_LINKED'; end if;
+  insert into personal_ratings(personal_id, student_id, stars) values(p_personal, auth.uid(), p_stars)
+    on conflict(personal_id,student_id) do update set stars = excluded.stars;
+end;
+$$;
+
+alter table public.personal_listings add column if not exists main_region smallint references rank_regions(id);
+create or replace function public.personal_listing_regions(
+  p_display_name text, p_cref text, p_about text, p_region_ids smallint[], p_online boolean, p_main integer
+) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform personal_listing_save(p_display_name,p_cref,p_about,p_region_ids,p_online);
+  update personal_listings set main_region = p_main
+    where profile_id = auth.uid() and (p_main is null or p_main = any(region_ids));
+  if not found then raise exception 'INVALID_REGION'; end if;
+end;
+$$;
+create or replace function rank_personal_profiles(p_season date)
+returns table (
+  place integer, total integer, display_name text, slug text, score numeric, students integer, is_mine boolean, manual boolean,
+  rating numeric, reviews integer, student_total integer, main_region smallint, regions smallint[], online boolean,
+  linked boolean, can_rate boolean, my_stars smallint, contact_id uuid, request_id uuid, declined boolean
+) as $$
+  with classes as (
+    select r.profile_id, r.display_name, count(*)::integer as n, sum(s.points)::numeric as pts, bool_or(s.manual) as manual
+    from rank_personal_students(p_season) s
+    join rank_personals r on r.profile_id = s.personal_id
+    where s.active_days >= 3
+      -- quem entrou depois não aparece em mês que já acabou
+      and r.consent_at < (date_trunc('month', p_season::timestamp) + interval '1 month') at time zone 'America/Sao_Paulo'
+    group by r.profile_id, r.display_name
+    having count(*) >= 3
+  ), overall as (
+    select sum(pts) / sum(n) as mean from classes
+  ), scored as (
+    select c.*, round((c.pts + 3 * o.mean) / (c.n + 3), 1) as score from classes c cross join overall o
+  ), board as (
+    select x.*, (rank() over (order by x.score desc, x.n desc))::integer as pos, (count(*) over ())::integer as lines,
+      x.profile_id = auth.uid()
+        or x.profile_id = (select a.personal_id from profiles a where a.id = auth.uid()) as mine
+    from scored x
+  )
+  select b.pos, b.lines, b.display_name, v.public_slug, b.score, b.n, coalesce(b.mine, false), b.manual,
+    stars.mean, stars.n,
+    (select count(*)::integer from students st where st.personal_id = b.profile_id and st.status = 'active'),
+    case when l.main_region = any(l.region_ids) then l.main_region
+         when cardinality(l.region_ids) = 1 then l.region_ids[1] end,
+    coalesce(l.region_ids, '{}'::smallint[]), coalesce(l.online, false),
+    coalesce(u.personal_id = b.profile_id, false),
+    exists(select 1 from students st where st.profile_id = u.id and st.personal_id = b.profile_id
+      and st.personal_id = u.personal_id and st.status = 'active' and u.role = 'aluno'),
+    stars.mine,
+    case when u.personal_id = b.profile_id then b.profile_id when u.role = 'aluno' and u.personal_id is null then l.profile_id end,
+    case when c.status <> 'recusado' then c.id end, coalesce(c.status = 'recusado', false)
+  from board b
+  join profiles u on u.id = auth.uid()
+  left join personal_listings l on l.profile_id = b.profile_id
+  left join contact_requests c on c.personal_id = b.profile_id and c.student_id = u.id
+    and c.created_at >= now() - interval '60 days'
+  cross join lateral (
+    select round(avg(t.stars),1) as mean, count(*)::integer as n,
+      max(t.stars) filter (where t.student_id = u.id) as mine
+    from personal_ratings t where t.personal_id = b.profile_id
+  ) stars
+  left join public_personal_profiles v on v.id = b.profile_id
+  where auth.uid() is not null and (b.pos <= 100 or b.mine)
+  order by b.pos, b.display_name;
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function personal_rate(uuid,integer), personal_listing_regions(text,text,text,smallint[],boolean,integer),
+  rank_personal_profiles(date) from public, anon, authenticated;
+grant execute on function personal_rate(uuid,integer), personal_listing_regions(text,text,text,smallint[],boolean,integer),
+  rank_personal_profiles(date) to authenticated;
