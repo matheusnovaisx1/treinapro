@@ -516,7 +516,7 @@ export type Database = {
           profile_code: string;
         }[];
       };
-      // Perfil que abre ao tocar em alguém (ver migration 029)
+      // Perfil que abre ao tocar em alguém (ver migration 030)
       rank_profile: {
         Args: { p_code: string };
         Returns: {

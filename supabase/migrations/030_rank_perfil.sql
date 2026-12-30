@@ -1,6 +1,7 @@
 -- =========================================================
--- 029 — Rank: perfil que abre ao tocar em alguém
+-- 030 — Rank: perfil que abre ao tocar em alguém
 -- Rode no SQL Editor do Supabase, depois da 028 e ANTES de publicar o site.
+-- Não depende da 029: a ordem entre as duas não importa.
 -- Pode ser rodada de novo, e a versão anterior do site continua funcionando.
 -- =========================================================
 begin;

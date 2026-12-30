@@ -52,7 +52,7 @@ export type RankRow = {
 
 export type RankMedal = { season: string; kind: MedalKind; place: number };
 
-/** O que todos veem ao tocar em alguém no rank (rank_profile, migration 029). */
+/** O que todos veem ao tocar em alguém no rank (rank_profile, migration 030). */
 export type RankProfile = {
   display_name: string;
   region: string;

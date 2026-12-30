@@ -2628,6 +2628,44 @@ create policy "brand_logos_update_own"
   using (bucket_id = 'brand-logos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- =========================================================
+-- PERFIL DO RANK (ver migration 030)
+-- =========================================================
+create unique index idx_rank_participants_profile_code on rank_participants(profile_code);
+
+-- O que qualquer pessoa logada vê ao tocar em alguém no rank: apelido, região,
+-- mês em que criou a conta, dias que valeram ponto e medalhas. Nunca devolve id
+-- da conta, nome real, e-mail, data exata, treino ou medida.
+create or replace function rank_profile(p_code uuid)
+returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb) as $$
+  select p.display_name, r.name,
+    date_trunc('month', a.created_at at time zone 'America/Sao_Paulo')::date,
+    -- Mesma conta da rank_daily, só para esta pessoa: horário sobreposto conta uma
+    -- vez, e o dia vale a partir de 20 minutos.
+    (select count(*) from (
+      select d.day from (
+        select (x.started_at at time zone 'America/Sao_Paulo')::date as day,
+          rank_minutes(range_agg(tstzrange(x.started_at, x.ended_at))) as minutes
+        from rank_activities x where x.profile_id = p.profile_id group by 1
+        union all
+        select m.day, m.minutes from rank_manual_activities m
+        where m.profile_id = p.profile_id and rank_manual_open()
+      ) d group by d.day having sum(d.minutes) >= 20
+    ) days)::integer,
+    p.profile_id = auth.uid(),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
+      from rank_medals m where m.profile_id = p.profile_id
+    ), '[]'::jsonb)
+  from rank_participants p
+  join rank_regions r on r.id = p.region_id
+  join profiles a on a.id = p.profile_id
+  where p.profile_code = p_code and auth.uid() is not null;
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function rank_profile(uuid) from public, anon, authenticated;
+grant execute on function rank_profile(uuid) to authenticated;
+
+-- =========================================================
 -- REALTIME (ver migration 011)
 -- Habilita eventos realtime no chat. Respeita a RLS de messages.
 -- =========================================================
@@ -3035,41 +3073,3 @@ revoke all on function
 from public, anon, authenticated;
 grant execute on function link_notices_mine(), link_notices_seen(), end_personal_link(uuid), switch_personal(text) to authenticated;
 grant execute on function push_claim_once(text) to service_role;
-
--- =========================================================
--- PERFIL DO RANK (ver migration 029)
--- =========================================================
-create unique index idx_rank_participants_profile_code on rank_participants(profile_code);
-
--- O que qualquer pessoa logada vê ao tocar em alguém no rank: apelido, região,
--- mês em que criou a conta, dias que valeram ponto e medalhas. Nunca devolve id
--- da conta, nome real, e-mail, data exata, treino ou medida.
-create or replace function rank_profile(p_code uuid)
-returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb) as $$
-  select p.display_name, r.name,
-    date_trunc('month', a.created_at at time zone 'America/Sao_Paulo')::date,
-    -- Mesma conta da rank_daily, só para esta pessoa: horário sobreposto conta uma
-    -- vez, e o dia vale a partir de 20 minutos.
-    (select count(*) from (
-      select d.day from (
-        select (x.started_at at time zone 'America/Sao_Paulo')::date as day,
-          rank_minutes(range_agg(tstzrange(x.started_at, x.ended_at))) as minutes
-        from rank_activities x where x.profile_id = p.profile_id group by 1
-        union all
-        select m.day, m.minutes from rank_manual_activities m
-        where m.profile_id = p.profile_id and rank_manual_open()
-      ) d group by d.day having sum(d.minutes) >= 20
-    ) days)::integer,
-    p.profile_id = auth.uid(),
-    coalesce((
-      select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
-      from rank_medals m where m.profile_id = p.profile_id
-    ), '[]'::jsonb)
-  from rank_participants p
-  join rank_regions r on r.id = p.region_id
-  join profiles a on a.id = p.profile_id
-  where p.profile_code = p_code and auth.uid() is not null;
-$$ language sql security definer stable set search_path = public;
-
-revoke all on function rank_profile(uuid) from public, anon, authenticated;
-grant execute on function rank_profile(uuid) to authenticated;

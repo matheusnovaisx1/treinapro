@@ -24,7 +24,7 @@ export function ProfileButton({
   const [profile, setProfile] = useState<RankProfile | null>(null);
   const [failed, setFailed] = useState(false);
 
-  // Sem a migration 029, a lista vem sem o código e continua só para leitura.
+  // Sem a migration 030, a lista vem sem o código e continua só para leitura.
   if (!code) return <div className={className}>{children}</div>;
 
   async function load() {
