@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 export type DayExercise = {
   uid: string;
-  exercise_id: string;
+  exercise_id: string; // vazio = importado que ainda não existe na biblioteca; é criado ao salvar
   name: string;
   category?: string | null;
   sets: number;
@@ -17,6 +17,7 @@ export type DayExercise = {
   rest_seconds: number;
   notes: string;
   unit?: 'reps' | 'seg' | null; // 'seg' = isometria (reps são segundos)
+  file_name?: string; // nome no arquivo importado, só para conferir na tela
   group?: string | null; // id do super-set (bi/tri-set) com exercícios vizinhos
 };
 
@@ -64,7 +65,23 @@ export function SortableExerciseItem({
           <GripVertical className="h-4 w-4" />
         </button>
 
-        <div className="min-w-0 flex-1 break-words font-medium">{item.name}</div>
+        {item.exercise_id ? (
+          <div className="min-w-0 flex-1 break-words font-medium">
+            {item.name}
+            {item.file_name && <span className="block text-xs font-normal text-muted-foreground">No arquivo: {item.file_name}</span>}
+          </div>
+        ) : (
+          <label className="min-w-0 flex-1 space-y-1">
+            <span className="block text-xs font-semibold text-accent">Exercício novo</span>
+            <Input
+              className="font-medium"
+              value={item.name}
+              maxLength={120}
+              onChange={(e) => onChange(item.uid, { name: e.target.value })}
+              aria-label="Nome do exercício novo"
+            />
+          </label>
+        )}
       </div>
 
       <div className="grid grid-cols-4 gap-2 sm:order-1 sm:flex sm:items-end">
