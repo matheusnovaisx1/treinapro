@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Nunito, Rubik } from 'next/font/google';
 import { Providers } from '@/components/providers';
+import { AppUpdate } from '@/components/app-update';
 import { PwaRegister } from '@/components/pwa-register';
 import { NavProgress } from '@/components/nav-progress';
 import './globals.css';
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NavProgress />
         <Providers>{children}</Providers>
         <PwaRegister />
+        <AppUpdate />
       </body>
     </html>
   );
