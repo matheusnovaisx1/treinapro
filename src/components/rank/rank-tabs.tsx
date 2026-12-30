@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Dumbbell, Gift, Map as MapIcon, MapPin, Medal, Trophy, Users } from 'lucide-react';
+import { Dumbbell, Gift, Map as MapIcon, MapPin, Trophy, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +12,6 @@ const TABS = [
   { value: 'regiao', label: 'Região', icon: MapPin },
   { value: 'personais', label: 'Personais', icon: Dumbbell },
   { value: 'mapa', label: 'Mapa', icon: MapIcon },
-  { value: 'medalhas', label: 'Medalhas', icon: Medal },
   { value: 'premio', label: 'Prêmio', icon: Gift },
 ] as const;
 
