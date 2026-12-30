@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Trophy } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
+import { ManualTag } from '@/components/rank/manual-tag';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatPoints, rankMessage, type RankRow } from '@/lib/rank';
@@ -57,6 +58,7 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
                 </span>
                 <span className="sr-only">{r.place}º lugar</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
+                {r.manual && <ManualTag />}
                 <span className="shrink-0 font-display text-sm font-extrabold tabular-nums">
                   {formatPoints(r.points)} <span className="text-xs font-normal text-muted-foreground">pts</span>
                 </span>

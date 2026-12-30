@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatCurrencyBRL, initials, getYoutubeId, youtubeThumbnail, cn, calculateStreak, daysSince, hexToHslString, validateImageFile, brandThemeVars, currentWeek, normalizeText } from './utils';
+import { formatCurrencyBRL, initials, getYoutubeId, youtubeThumbnail, cn, daysSince, hexToHslString, validateImageFile, brandThemeVars, currentWeek, normalizeText, formatDate } from './utils';
 
 describe('formatCurrencyBRL', () => {
   it('formats a number as BRL currency', () => {
@@ -71,38 +71,6 @@ describe('cn', () => {
 
   it('ignores falsy values', () => {
     expect(cn('a', false, undefined, null, 'b')).toBe('a b');
-  });
-});
-
-describe('calculateStreak', () => {
-  function daysAgoIso(n: number) {
-    const d = new Date();
-    d.setDate(d.getDate() - n);
-    return d.toISOString();
-  }
-
-  it('returns 0 for no workouts', () => {
-    expect(calculateStreak([])).toBe(0);
-  });
-
-  it('counts a streak ending today', () => {
-    expect(calculateStreak([daysAgoIso(0), daysAgoIso(1), daysAgoIso(2)])).toBe(3);
-  });
-
-  it('still counts the streak if today has no workout yet but yesterday does', () => {
-    expect(calculateStreak([daysAgoIso(1), daysAgoIso(2)])).toBe(2);
-  });
-
-  it('stops the streak at a gap', () => {
-    expect(calculateStreak([daysAgoIso(0), daysAgoIso(1), daysAgoIso(5)])).toBe(2);
-  });
-
-  it('breaks the streak if the last workout was 2+ days ago', () => {
-    expect(calculateStreak([daysAgoIso(3), daysAgoIso(4)])).toBe(0);
-  });
-
-  it('deduplicates multiple workouts on the same day', () => {
-    expect(calculateStreak([daysAgoIso(0), daysAgoIso(0), daysAgoIso(1)])).toBe(2);
   });
 });
 
@@ -194,5 +162,14 @@ describe('brandThemeVars', () => {
 describe('normalizeText', () => {
   it('ignora acentos e maiúsculas', () => {
     expect(normalizeText(' Tríceps ')).toBe('triceps');
+  });
+});
+
+describe('formatDate', () => {
+  it('não troca o dia de uma data sem hora', () => {
+    expect(formatDate('2026-12-29')).toBe('29/12/2026');
+  });
+  it('mostra o dia de Brasília para um treino feito à noite', () => {
+    expect(formatDate('2026-12-30T01:30:00Z')).toBe('29/12/2026');
   });
 });

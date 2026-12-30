@@ -51,7 +51,7 @@ export function EditDialog({ regions, current }: { regions: Region[]; current: {
   );
 }
 
-export function RulesDialog() {
+export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -62,7 +62,7 @@ export function RulesDialog() {
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Como pontuar</DialogTitle>
-          <DialogDescription>Os treinos vêm do app Saúde do iPhone.</DialogDescription>
+          <DialogDescription>{manualOpen ? 'Os treinos vêm do app Saúde do iPhone ou do registro manual.' : 'Os treinos vêm do app Saúde do iPhone.'}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
@@ -87,7 +87,18 @@ export function RulesDialog() {
             junto de você.
           </li>
           <li>Com relógio ou anel, valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
-          <li>Treino digitado à mão ou só com cronômetro não vale.</li>
+          {manualOpen ? (
+            <li>
+              Durante os testes, dá para registrar o treino à mão. Ele soma pontos com a marca “manual”, mas não vale medalha nem
+              prêmio.
+            </li>
+          ) : (
+            <li>Treino digitado à mão ou só com cronômetro não vale.</li>
+          )}
+          <li>
+            No duelo da semana, vence o lado com a maior média de pontos por inscrito, de segunda a domingo. O resultado fecha na
+            quarta-feira, para dar tempo de todos enviarem os treinos.
+          </li>
           {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
         </ul>
       </DialogContent>

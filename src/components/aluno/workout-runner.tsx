@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Play, CheckCircle2, Circle, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ExerciseHowTo } from '@/components/exercise-how-to';
 import { ExerciseThumb } from '@/components/exercise-thumb';
 import { heroButton, WorkoutHero } from '@/components/aluno/workout-hero';
 import { Input } from '@/components/ui/input';
 import { PseModal } from '@/components/aluno/pse-modal';
-import { cn, exerciseHelpUrl, plural } from '@/lib/utils';
+import { cn, plural } from '@/lib/utils';
 import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
 import { formatScheme, groupConsecutive, supersetLabel, formatClock } from '@/lib/workout-format';
 
@@ -36,6 +37,8 @@ export function WorkoutRunner({
   exercises,
   lastLoads = {},
   bestLoads = {},
+  activeDays = [],
+  canLogInRank = false,
 }: {
   workoutId: string;
   studentId: string;
@@ -44,6 +47,8 @@ export function WorkoutRunner({
   exercises: Exercise[];
   lastLoads?: Record<string, LoadEntry>;
   bestLoads?: Record<string, number>;
+  activeDays?: string[];
+  canLogInRank?: boolean;
 }) {
   const [pseOpen, setPseOpen] = useState(false);
   const [startAt, setStartAt] = useState<number | null>(null);
@@ -165,7 +170,7 @@ export function WorkoutRunner({
         <>
           <h1 className="font-display text-2xl font-bold">{dayLabel}</h1>
           {/* Placar do treino: acompanha a rolagem. */}
-          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
+          <div className="tp-sticky sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-lg">
             <div className="flex items-center justify-between gap-3 font-display font-extrabold">
               <span className="flex items-center gap-2 text-2xl tabular-nums">
                 <Timer className="h-5 w-5" />
@@ -227,22 +232,14 @@ export function WorkoutRunner({
                       )}
                     </button>
                   )}
-                  <ExerciseThumb category={ex.category} videoUrl={ex.video_url} />
+                  <ExerciseThumb name={ex.name} category={ex.category} videoUrl={ex.video_url} />
                   <div className="min-w-0 flex-1">
                     <p className={cn('font-display font-bold leading-tight', isDone && 'text-muted-foreground line-through')}>{ex.name}</p>
                     <p className="text-sm text-muted-foreground">
                       {formatScheme(ex)}, pausa de {ex.rest_seconds}s
                     </p>
                     {ex.notes && <p className="text-xs text-muted-foreground">{ex.notes}</p>}
-                    <a
-                      href={exerciseHelpUrl(ex.name, ex.video_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-accent hover:underline"
-                    >
-                      <Play className="h-3 w-3" /> Como fazer
-                    </a>
+                    <ExerciseHowTo name={ex.name} videoUrl={ex.video_url} />
                     {started && (
                       <div className="mt-2 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <Input
@@ -306,7 +303,7 @@ export function WorkoutRunner({
 
       {/* Barra de descanso: fica acima da navegação inferior no mobile. */}
       {restEndsAt && restRemaining > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
+        <div className="tp-dock fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
           <div className="flex items-center gap-3 rounded-xl border bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             <Timer className="h-5 w-5 text-accent" />
             <span className="font-display text-2xl font-bold tabular-nums">{formatClock(restRemaining)}</span>
@@ -342,6 +339,8 @@ export function WorkoutRunner({
           Object.entries(loads).filter(([, v]) => v && (v.weight || v.reps))
         )}
         records={records}
+        activeDays={activeDays}
+        canLogInRank={canLogInRank}
       />
     </div>
   );

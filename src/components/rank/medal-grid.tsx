@@ -1,22 +1,26 @@
-import { StillMascot, type MascotPose } from '@/components/ui/sport-mascots';
+import { Share2 } from 'lucide-react';
+import { ShareCardDialog } from '@/components/rank/share-card';
+import { StillMascot } from '@/components/ui/sport-mascots';
 import { medal } from '@/lib/challenges';
+import { MEDAL_POSE, medalCard } from '@/lib/rank-card';
 import { MEDALS, RANK_RULES, seasonLabel } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
 
-const POSE: Record<MedalKind, MascotPose> = {
-  geral: 'campeao',
-  regiao: 'bandeira',
-  aerobico: 'corrida',
-  musculacao: 'peso',
-  constancia: 'corda',
-  regiao_campea: 'futebol',
-};
-
 type Earned = { id: string; season: string; kind: string; place: number };
 
 /** Uma peça por tipo de medalha: dourada se a pessoa já ganhou, apagada se ainda não. */
-export function MedalGrid({ earned, activeDays }: { earned: Earned[]; activeDays: number | null }) {
+export function MedalGrid({
+  earned,
+  activeDays,
+  name,
+  friendCode,
+}: {
+  earned: Earned[];
+  activeDays: number | null;
+  name: string;
+  friendCode?: string | null;
+}) {
   return (
     <div className="space-y-3">
       <div>
@@ -44,7 +48,7 @@ export function MedalGrid({ earned, activeDays }: { earned: Earned[]; activeDays
                 )}
                 aria-hidden
               >
-                <StillMascot pose={POSE[kind]} className={cn('h-20 w-20', !mine.length && 'opacity-50 grayscale')} />
+                <StillMascot pose={MEDAL_POSE[kind]} className={cn('h-20 w-20', !mine.length && 'opacity-50 grayscale')} />
                 {mine.length > 1 && (
                   <span className="absolute -right-2 -top-1 rounded-full bg-gold px-2 py-0.5 font-display text-xs font-extrabold text-gold-foreground">
                     ×{mine.length}
@@ -74,6 +78,17 @@ export function MedalGrid({ earned, activeDays }: { earned: Earned[]; activeDays
                     </li>
                   ))}
                 </ul>
+              )}
+              {!!mine.length && (
+                <ShareCardDialog card={medalCard(name, { ...mine[0], kind })} code={friendCode}>
+                  <button
+                    type="button"
+                    className="mt-auto flex h-11 items-center gap-1.5 px-3 text-sm font-bold"
+                    aria-label={`Compartilhar a medalha ${info.label}`}
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden /> Compartilhar
+                  </button>
+                </ShareCardDialog>
               )}
             </li>
           );

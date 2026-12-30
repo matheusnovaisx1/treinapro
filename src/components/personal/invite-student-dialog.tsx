@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { UpgradeModal } from '@/components/personal/upgrade-modal';
 import type { PlanId } from '@/lib/plans';
 
-export function InviteStudentDialog({ currentPlan = 'free' }: { currentPlan?: PlanId }) {
+export function InviteStudentDialog({ currentPlan = 'free', paidOpen }: { currentPlan?: PlanId; paidOpen: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -117,7 +117,7 @@ export function InviteStudentDialog({ currentPlan = 'free' }: { currentPlan?: Pl
         </DialogContent>
       </Dialog>
 
-      <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} currentPlan={currentPlan} />
+      <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} currentPlan={currentPlan} paidOpen={paidOpen} />
     </>
   );
 }

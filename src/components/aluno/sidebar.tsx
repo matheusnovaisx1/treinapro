@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Download, LogOut, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MAIN_NAV, MORE_NAV, visibleTo } from '@/lib/aluno-nav';
 import { cn } from '@/lib/utils';
@@ -76,12 +76,12 @@ export function AlunoSidebar({
 
       {/* Celular: "Mais" abre por cima da barra */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 sm:hidden">
+        <div className="tp-dock fixed inset-0 z-40 sm:hidden">
           <button aria-label="Fechar menu" className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} />
           <div
             role="dialog"
             aria-label="Mais opções"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t bg-card p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] duration-200 animate-in slide-in-from-bottom-8"
+            className="absolute inset-x-0 bottom-0 max-h-[92%] overflow-y-auto rounded-t-3xl border-t bg-card p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] duration-200 animate-in slide-in-from-bottom-8"
           >
             {more.map(({ href, label, icon: Icon }) => (
               <Link
@@ -94,6 +94,10 @@ export function AlunoSidebar({
                 <Icon className="h-5 w-5" /> {label}
               </Link>
             ))}
+            {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+            <a href="/baixar" className={cn(sheetItem, 'tp-browser-only')}>
+              <Download className="h-5 w-5" /> Baixar o app
+            </a>
             <div className="my-2 border-t" />
             <SoundToggle className={sheetItem} />
             <ThemeToggle className={sheetItem} />
@@ -106,7 +110,7 @@ export function AlunoSidebar({
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
+        className="tp-dock fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
       >
         <div className="flex px-1">
           {main.map(({ href, label, icon: Icon }) => (

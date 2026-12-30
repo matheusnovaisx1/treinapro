@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   Crown,
+  Download,
   Menu,
   X,
   PanelLeftClose,
@@ -18,6 +19,7 @@ import {
   Trophy,
   MessageSquare,
   LayoutTemplate,
+  Medal,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -34,6 +36,7 @@ const links = [
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },
   { href: '/personal/anamneses', label: 'Anamneses', icon: ClipboardList },
   { href: '/personal/desafios', label: 'Desafios', icon: Trophy },
+  { href: '/personal/rank', label: 'Rank dos personais', icon: Medal },
   { href: '/personal/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
@@ -114,22 +117,23 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
       </nav>
 
       <div className="space-y-3 border-t border-white/10 p-4">
-        {plan !== 'premium' ? (
-          <Link
-            href="/personal/configuracoes/plano"
-            onClick={() => setOpen(false)}
-            className="flex items-center justify-between rounded-md bg-white/10 px-3 py-2 text-sm hover:bg-white/15"
-          >
-            <span>Plano {tier.name}</span>
-            <Badge variant="accent" className="gap-1">
-              <Crown className="h-3 w-3" /> Upgrade
-            </Badge>
-          </Link>
-        ) : (
-          <div className="flex items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-sm">
-            <Crown className="h-4 w-4 text-accent" /> Plano Premium
-          </div>
-        )}
+        <Link
+          href="/personal/configuracoes/plano"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3 rounded-md bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/15"
+        >
+          <Crown className="h-4 w-4 text-accent" />
+          <span className="flex-1">Planos</span>
+          <Badge variant="accent">{tier.name}</Badge>
+        </Link>
+
+        {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+        <a
+          href="/baixar"
+          className="tp-browser-only flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white lg:hidden"
+        >
+          <Download className="h-4 w-4" /> Baixar o app
+        </a>
 
         <ThemeToggle />
 
@@ -147,7 +151,7 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
     <>
       {/* Barra superior — só no mobile */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/10 bg-primary/90 px-4 text-primary-foreground backdrop-blur-lg lg:hidden">
-        <button onClick={() => setOpen(true)} aria-label="Abrir menu">
+        <button onClick={() => setOpen(true)} aria-label="Abrir menu" className="-ml-2.5 flex h-11 w-11 items-center justify-center">
           <Menu className="h-6 w-6" />
         </button>
         <div className="flex items-center gap-2">
@@ -178,9 +182,9 @@ export function PersonalSidebar({ plan, unreadCount = 0 }: { plan: PlanId; unrea
 
       {/* Drawer mobile: overlay + painel deslizante */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="tp-dock fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="absolute inset-y-0 left-0 flex w-64 max-w-[80%] flex-col bg-primary text-primary-foreground shadow-xl">
+          <aside className="absolute inset-y-0 left-0 flex w-64 max-w-[80%] flex-col overflow-y-auto bg-primary pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-primary-foreground shadow-xl">
             {sidebarContent}
           </aside>
         </div>

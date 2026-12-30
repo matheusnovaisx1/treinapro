@@ -8,18 +8,15 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 import { isFriendCode } from '@/lib/rank';
 import { createClient } from '@/lib/supabase/server';
 
-const title = 'Você foi desafiado no rank do DF';
-const description = 'Treine, some pontos e veja quem fica na frente. É de graça.';
-
 export const metadata: Metadata = {
-  title,
-  description,
-  openGraph: { title, description },
+  title: 'Você foi desafiado no rank do DF',
+  description: 'Treine, some pontos e veja quem fica na frente. É de graça.',
   robots: { index: false },
 };
 
 // Porta de entrada do link de amigo. Não diz de quem é o link a quem não entrou.
-export default async function FriendLinkPage({ params }: { params: { code: string } }) {
+export default async function FriendLinkPage(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   if (!isFriendCode(params.code)) notFound();
 
   const {

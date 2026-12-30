@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ChatThread } from '@/components/chat/chat-thread';
 
-export default async function PersonalChatPage({ params }: { params: { studentId: string } }) {
+export default async function PersonalChatPage(props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },

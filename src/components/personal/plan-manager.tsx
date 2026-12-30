@@ -3,15 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Loader2, Check, ExternalLink } from 'lucide-react';
+import { Loader2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { formatCurrencyBRL, cn } from '@/lib/utils';
+import { PlanCard } from '@/components/plan-card';
 import { startCheckout } from '@/lib/stripe/start-checkout';
-import { PLAN_TIERS, type PlanId } from '@/lib/plans';
+import { offeredPlans } from '@/lib/plan-offer';
+import type { PlanId } from '@/lib/plans';
 
-export function PlanManager({ plan }: { plan: PlanId }) {
+export function PlanManager({ plan, paidOpen }: { plan: PlanId; paidOpen: boolean }) {
   const searchParams = useSearchParams();
   const [loadingTier, setLoadingTier] = useState<PlanId | null>(null);
   const [loadingPortal, setLoadingPortal] = useState(false);
@@ -39,39 +38,29 @@ export function PlanManager({ plan }: { plan: PlanId }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        {PLAN_TIERS.map((tier) => {
+        {offeredPlans(paidOpen).map((tier) => {
           const isCurrent = tier.id === plan;
           return (
-            <Card key={tier.id} className={cn(isCurrent && 'border-accent shadow-md')}>
-              <CardContent className="flex h-full flex-col p-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display font-semibold">{tier.name}</h3>
-                  {isCurrent && <Badge variant="accent">Atual</Badge>}
-                </div>
-                <p className="mt-3 font-display text-2xl font-bold">
-                  {tier.price === 0 ? 'R$ 0' : formatCurrencyBRL(tier.price)}
-                  {tier.price > 0 && <span className="text-xs font-normal text-muted-foreground">/mês</span>}
-                </p>
-                <ul className="mt-3 flex-1 space-y-1.5 text-xs">
-                  {tier.features.map((f) => (
-                    <li key={f} className="flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-success" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                {!isCurrent && tier.id !== 'free' && (
-                  <Button variant="accent" size="sm" className="mt-4 w-full" onClick={() => handleUpgrade(tier.id)} disabled={loadingTier !== null}>
-                    {loadingTier === tier.id && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {plan === 'free' ? 'Assinar' : `Trocar para ${tier.name}`}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
+            <PlanCard
+              key={tier.id}
+              name={tier.name}
+              price={tier.price}
+              features={tier.features}
+              current={isCurrent}
+              soon={!paidOpen && tier.price > 0}
+            >
+              {paidOpen && !isCurrent && tier.id !== 'free' && (
+                <Button variant="accent" size="sm" className="mt-4 w-full" onClick={() => handleUpgrade(tier.id)} disabled={loadingTier !== null}>
+                  {loadingTier === tier.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {plan === 'free' ? 'Assinar' : `Trocar para ${tier.name}`}
+                </Button>
+              )}
+            </PlanCard>
           );
         })}
       </div>
 
-      {plan !== 'free' && (
+      {paidOpen && plan !== 'free' && (
         <Button variant="outline" onClick={handleManage} disabled={loadingPortal}>
           {loadingPortal ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
           Gerenciar assinatura / cancelar

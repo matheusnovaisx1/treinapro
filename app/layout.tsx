@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Nunito, Rubik } from 'next/font/google';
 import { Providers } from '@/components/providers';
+import { AppUpdate } from '@/components/app-update';
 import { PwaRegister } from '@/components/pwa-register';
 import { NavProgress } from '@/components/nav-progress';
 import './globals.css';
@@ -13,10 +14,15 @@ const nunito = Nunito({ subsets: ['latin'], display: 'swap', variable: '--font-n
 const rubik = Rubik({ subsets: ['latin'], display: 'swap', variable: '--font-rubik' });
 
 export const metadata: Metadata = {
-  title: 'TreinaPro — Gestão para Personal Trainers',
-  description: 'Treinos, anamneses, avaliações e evolução dos seus alunos em um só lugar.',
+  title: 'TreinaPro: treinos e rank do DF',
+  description:
+    'Treine, some pontos e coloque sua região no topo do rank do DF. Treinos prontos e grátis. Para personal: treinos e alunos em um só lugar.',
+  // Prévia do link no WhatsApp e nas redes. Título e descrição vêm de cada página, e a imagem,
+  // de app/opengraph-image.png. Página que declarar o próprio openGraph perde essa imagem.
+  openGraph: { type: 'website', siteName: 'TreinaPro', locale: 'pt_BR' },
+  twitter: { card: 'summary_large_image' },
   applicationName: 'TreinaPro',
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'TreinaPro' },
+  appleWebApp: { capable: true, statusBarStyle: 'black', title: 'TreinaPro' },
 };
 
 export const viewport: Viewport = {
@@ -39,9 +45,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var t=localStorage.getItem('tp_theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light');}}catch(e){}})();`,
           }}
         />
+        {/* App instalado (ícone na tela do celular ou app nativo) não mostra a página de
+            divulgação: abre na área da pessoa, que leva ao login se ela ainda não entrou.
+            No navegador nada muda. A marca data-app também serve ao InstalledAppRedirect e ao CSS. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=window.Capacitor,d=document.documentElement;if(!(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches||(c&&c.isNativePlatform&&c.isNativePlatform())))return;d.dataset.app='1';if(location.pathname==='/'){d.style.background='hsl(var(--background))';document.body.style.display='none';location.replace('/aluno/dashboard');}}catch(e){}})();`,
+          }}
+        />
+        {/* App da Tela de Início do iPhone: liga o layout de html.tp-app (globals.css) e libera
+            as medidas do relógio e da barra inferior. Navegador e app nativo não mudam. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add('tp-app');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
+          }}
+        />
         <NavProgress />
         <Providers>{children}</Providers>
         <PwaRegister />
+        <AppUpdate />
       </body>
     </html>
   );

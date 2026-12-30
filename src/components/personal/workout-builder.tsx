@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Plus, Loader2, Save } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/client';
+import { endOtherRoutines, nextDayKey } from '@/lib/workouts';
 import { activateSoloWorkout } from '@/lib/solo-workout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,8 +15,6 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WorkoutDayEditor, type WorkoutDay } from '@/components/personal/workout-day-editor';
 import type { ExerciseRow } from '@/components/personal/exercise-grid';
-
-const DAY_LETTERS = 'ABCDEFGH';
 
 export function WorkoutBuilder({
   studentId,
@@ -52,7 +51,7 @@ export function WorkoutBuilder({
   const [saving, setSaving] = useState(false);
 
   function addDay() {
-    const nextLetter = DAY_LETTERS[days.length] ?? String(days.length + 1);
+    const nextLetter = nextDayKey(days);
     setDays((d) => [...d, { key: nextLetter, label: `Treino ${nextLetter}`, exercises: [] }]);
   }
 
@@ -93,16 +92,19 @@ export function WorkoutBuilder({
       })),
     };
 
-    const { error } = workoutId
-      ? await supabase.from('workouts').update(payload).eq('id', workoutId)
-      : solo
-        ? await activateSoloWorkout(supabase, { userId: personalId, studentId, name: payload.name, days: payload.days })
-        : await supabase.from('workouts').insert({
-            ...payload,
-            personal_id: personalId,
-            student_id: studentId,
-            is_active: true,
-          });
+    async function save() {
+      if (workoutId) return supabase.from('workouts').update(payload).eq('id', workoutId);
+      if (solo) return activateSoloWorkout(supabase, { userId: personalId, studentId, name: payload.name, days: payload.days });
+      const created = await supabase
+        .from('workouts')
+        .insert({ ...payload, personal_id: personalId, student_id: studentId, is_active: true })
+        .select('id')
+        .single();
+      // Rotina nova entra no lugar da anterior; treino extra soma.
+      if (created.error || isExtra) return created;
+      return endOtherRoutines(supabase, [studentId], [created.data.id]);
+    }
+    const { error } = await save();
     setSaving(false);
 
     if (error) {
@@ -142,7 +144,7 @@ export function WorkoutBuilder({
               </div>
               <div className="flex items-center gap-3 sm:col-span-2">
                 <Switch checked={isExtra} onCheckedChange={setIsExtra} id="is-extra" />
-                <Label htmlFor="is-extra">Treino extra (avulso, fora da rotina vigente)</Label>
+                <Label htmlFor="is-extra">Treino extra (aparece junto, sem trocar a rotina atual)</Label>
               </div>
             </>
           )}

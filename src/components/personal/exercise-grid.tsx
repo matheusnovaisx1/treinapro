@@ -5,6 +5,9 @@ import { Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DemoFrame } from '@/components/exercise-demo';
+import { ExerciseHowTo } from '@/components/exercise-how-to';
+import { demoFor, stillPhase } from '@/lib/exercise-demos';
 import { youtubeThumbnail } from '@/lib/utils';
 
 export type ExerciseRow = {
@@ -35,12 +38,19 @@ export function ExerciseGrid({
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {exercises.map((ex) => {
         const thumb = youtubeThumbnail(ex.video_url);
+        const demo = demoFor(ex.name);
         return (
           <Card key={ex.id} className="overflow-hidden">
-            {thumb && (
+            {thumb ? (
               <div className="relative h-32 w-full bg-muted">
                 <Image src={thumb} alt={ex.name} fill className="object-cover" />
               </div>
+            ) : (
+              demo && (
+                <div className="flex h-32 justify-center bg-muted py-2">
+                  <DemoFrame demo={demo} t={stillPhase(demo)} className="h-full" />
+                </div>
+              )
             )}
             <CardContent className="space-y-2 p-4">
               <p className="font-medium leading-tight">{ex.name}</p>
@@ -49,6 +59,7 @@ export function ExerciseGrid({
                 {ex.category && <Badge variant="secondary">{ex.category}</Badge>}
                 {ex.equipment && <Badge variant="outline">{ex.equipment}</Badge>}
               </div>
+              {(demo || ex.video_url) && <ExerciseHowTo name={ex.name} videoUrl={ex.video_url} />}
               {ex.created_by === currentUserId && (
                 <Button size="sm" variant="ghost" onClick={() => onDelete?.(ex.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" /> Excluir

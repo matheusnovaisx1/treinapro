@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { HeartPulse, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronDown, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { collectActivities } from '@/lib/health';
+import { collectActivities, MIN_CADENCE, MIN_WALK_MINUTES, type HealthSummary } from '@/lib/health';
+import { formatPoints, RANK_RULES } from '@/lib/rank';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -22,14 +23,18 @@ async function loadHealth() {
   return { Health };
 }
 
-async function syncNow(): Promise<number> {
+type SyncResult = { added: number; valid: number; summary: HealthSummary };
+
+async function syncNow(): Promise<SyncResult | null> {
   const native = await loadHealth();
-  if (!native) return 0;
-  const items = await collectActivities(native.Health);
-  if (!items.length) return 0;
+  if (!native) return null;
+  const { activities: items, summary } = await collectActivities(native.Health);
+  if (!items.length) return { added: 0, valid: 0, summary };
   const { data, error } = await createClient().rpc('rank_sync', { p_items: items.slice(-500) });
   if (error) throw error;
-  return data ?? 0;
+  // Avisa os amigos que esta pessoa acabou de passar. Se falhar, o aviso ainda aparece no app deles.
+  if (data) fetch('/api/rank/avisos', { method: 'POST', keepalive: true }).catch(() => {});
+  return { added: data ?? 0, valid: items.length, summary };
 }
 
 /** Envia os treinos novos sempre que o app é aberto ou volta para a frente. */
@@ -42,7 +47,7 @@ export function HealthAutoSync({ userId }: { userId: string }) {
       if (running || document.visibilityState !== 'visible' || !localStorage.getItem(storageKey(userId))) return;
       running = true;
       try {
-        if (await syncNow()) router.refresh();
+        if ((await syncNow())?.added) router.refresh();
       } catch (err) {
         console.error('Falha ao enviar treinos para o rank:', err);
       } finally {
@@ -63,6 +68,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   const [state, setState] = useState<'loading' | 'unsupported' | 'off' | 'on'>('loading');
   const [busy, setBusy] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
+  const [result, setResult] = useState<SyncResult | null>(null);
 
   useEffect(() => {
     loadHealth()
@@ -83,9 +89,9 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
         localStorage.setItem(storageKey(userId), '1');
         setState('on');
       }
-      const added = await syncNow();
-      if (added) toast.success(added === 1 ? '1 atividade nova no rank!' : `${added} atividades novas no rank!`);
-      else toast.info('Nenhuma atividade nova. Só vale o que foi registrado depois que você entrou no rank.');
+      const synced = await syncNow();
+      setResult(synced);
+      if (synced?.added) toast.success(synced.added === 1 ? '1 atividade nova no rank!' : `${synced.added} atividades novas no rank!`);
       router.refresh();
     } catch {
       toast.error('Não foi possível ler o app Saúde. Confira a permissão em Ajustes > Saúde > Acesso a Dados.');
@@ -104,6 +110,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
     }
     localStorage.removeItem(storageKey(userId));
     setState('off');
+    setResult(null);
     toast.success('App Saúde desligado. Nenhum treino novo será enviado.');
     router.refresh();
   }
@@ -111,21 +118,22 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   if (state === 'loading') return null;
   if (state === 'unsupported') {
     return (
-      <div>
-        <p className="flex items-center gap-2 font-bold">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
           <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
-          {consented ? 'App Saúde ligado no seu iPhone' : 'Os pontos são contados pelo app do iPhone'}
-        </p>
-        <p className="text-sm text-muted-foreground">
+          <span className="min-w-0 flex-1">{consented ? 'App Saúde ligado no seu iPhone' : 'Como contar sem digitar'}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="pt-2 text-sm text-muted-foreground">
           {consented
             ? 'Abra o app no iPhone para enviar os treinos novos. Os pontos aparecem aqui também.'
             : 'O navegador não consegue ler o app Saúde. No app do iPhone, que ainda está em teste, entre com esta mesma conta e ligue o Saúde. Os pontos aparecem aqui também.'}
         </p>
-      </div>
+      </details>
     );
   }
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-bold">
           <HeartPulse className="h-4 w-4 text-accent" /> App Saúde {state === 'on' && 'ligado'}
@@ -141,6 +149,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         {state === 'on' ? 'Atualizar' : 'Ligar'}
       </Button>
+      {result && <ReadingResult {...result} />}
 
       <Dialog open={askOpen} onOpenChange={setAskOpen}>
         <DialogContent>
@@ -162,6 +171,45 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** O que o aparelho registrou e o que faltou para valer. Estes números não são enviados. */
+function ReadingResult({ added, valid, summary }: SyncResult) {
+  const { steps, longestWalk: walk, workouts, workoutsWithHeartRate } = summary;
+  return (
+    <div className="w-full space-y-1 rounded-md bg-muted px-4 py-3 text-sm" role="status">
+      <p className="font-bold">
+        {added
+          ? `${added === 1 ? 'Entrou 1 atividade nova' : `Entraram ${added} atividades novas`} no rank`
+          : valid
+            ? 'Nada novo para enviar'
+            : 'Ainda não há treino que valha pontos'}
+      </p>
+      {valid > 0 && (
+        <p>
+          O dia pontua quando soma {RANK_RULES.minMinutes} minutos. Treinos de antes de você entrar no rank não contam.
+        </p>
+      )}
+      {steps === 0 && !workouts ? (
+        <p>O app não encontrou nenhum passo nos últimos 7 dias. Confira a permissão em Ajustes &gt; Saúde &gt; Acesso a Dados.</p>
+      ) : (
+        <>
+          <p>Últimos 7 dias: {formatPoints(steps)} passos medidos.</p>
+          {walk && (
+            <p>
+              Caminhada mais longa: {walk.minutes} min, a {walk.cadence} passos por minuto. Vale a partir de {MIN_WALK_MINUTES} min e{' '}
+              {MIN_CADENCE} passos por minuto.
+            </p>
+          )}
+          {workouts > 0 && (
+            <p>
+              Treinos: {workouts}, com batimentos medidos em {workoutsWithHeartRate}. Sem batimentos, não vale.
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 }

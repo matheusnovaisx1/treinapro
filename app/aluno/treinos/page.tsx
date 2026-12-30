@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { splitWorkouts } from '@/lib/workouts';
 import { formatDate, plural } from '@/lib/utils';
 import { PseHistoryChart } from '@/components/aluno/pse-history-chart';
 import { LoadProgressChart } from '@/components/load-progress-chart';
@@ -15,7 +17,9 @@ export default async function TreinosHistoricoPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: student } = await supabase.from('students').select('id').eq('profile_id', user!.id).single();
+  const { data: student } = await supabase.from('students').select('id, personal_id').eq('profile_id', user!.id).maybeSingle();
+  // Sem linha em students, a pessoa acabou de criar a conta sem personal.
+  const solo = !student || student.personal_id === user!.id;
 
   const [{ data: logs }, { data: workouts }] = student
     ? await Promise.all([
@@ -26,14 +30,17 @@ export default async function TreinosHistoricoPage() {
           .order('completed_at', { ascending: false }),
         supabase
           .from('workouts')
-          .select('id, name, days, is_active, created_at')
+          .select('id, name, days, is_active, is_extra, created_at')
           .eq('student_id', student.id)
           .order('created_at', { ascending: false }),
       ])
     : [{ data: [] as any[] }, { data: [] as any[] }];
 
-  const activeWorkout = (workouts ?? []).find((w) => w.is_active);
-  const activeDays = (activeWorkout?.days as any[]) ?? [];
+  const { routine, extras } = splitWorkouts(workouts ?? []);
+  const available = [...(routine ? [routine] : []), ...extras].filter((w) => (w.days as any[])?.length);
+
+  // Nome do dia feito, para o histórico não ser só uma lista de datas.
+  const dayLabels = new Map((workouts ?? []).flatMap((w) => ((w.days as any[]) ?? []).map((d) => [`${w.id}:${d.key}`, d.label as string])));
 
   const chartData = (logs ?? [])
     .slice(0, 15)
@@ -70,16 +77,18 @@ export default async function TreinosHistoricoPage() {
         <p className="text-sm text-muted-foreground">Escolha um treino para fazer e veja sua evolução.</p>
       </div>
 
-      {activeDays.length > 0 && (
-        <Card>
+      {available.map((workout) => (
+        <Card key={workout.id}>
           <CardHeader>
-            <CardTitle className="text-base">{activeWorkout!.name}</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base">
+              {workout.name} {workout !== routine && <Badge variant="secondary">Extra</Badge>}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {activeDays.map((d) => (
+            {(workout.days as any[]).map((d) => (
               <Link
                 key={d.key}
-                href={`/aluno/treinos/${activeWorkout!.id}?day=${encodeURIComponent(d.key)}`}
+                href={`/aluno/treinos/${workout.id}?day=${encodeURIComponent(d.key)}`}
                 className="tp-tap flex items-center gap-3 rounded-xl bg-muted p-3"
               >
                 <Badge variant="accent">{d.key}</Badge>
@@ -94,7 +103,7 @@ export default async function TreinosHistoricoPage() {
             ))}
           </CardContent>
         </Card>
-      )}
+      ))}
 
       {records.length > 0 && (
         <Card>
@@ -135,15 +144,28 @@ export default async function TreinosHistoricoPage() {
         {!logs?.length && (
           <EmptyState
             illustration={<DumbbellMascot />}
-            title="Bora começar!"
-            description="Você ainda não concluiu nenhum treino. Seu primeiro registro aparece aqui."
-          />
+            title={available.length ? 'Bora começar!' : solo ? 'Escolha seu primeiro treino' : 'Seu treino está a caminho'}
+            description={
+              available.length
+                ? 'Você ainda não concluiu nenhum treino. Seu primeiro registro aparece aqui.'
+                : solo
+                  ? 'Comece com um treino pronto ou monte o seu. Depois, seu histórico aparece aqui.'
+                  : 'Assim que seu personal montar o treino, ele aparece aqui.'
+            }
+          >
+            {!available.length && (
+              <Button variant="accent" size="lg" asChild>
+                <Link href={solo ? '/aluno/rotina' : '/aluno/chat'}>{solo ? 'Escolher meu treino' : 'Falar com meu personal'}</Link>
+              </Button>
+            )}
+          </EmptyState>
         )}
         {logs?.map((log) => (
           <Card key={log.id}>
-            <CardContent className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-sm font-medium">{formatDate(log.completed_at)}</p>
+            <CardContent className="flex items-center justify-between gap-3 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{dayLabels.get(`${log.workout_id}:${log.day_key}`) ?? 'Treino'}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(log.completed_at)}</p>
                 {log.comment && <p className="text-xs text-muted-foreground">"{log.comment}"</p>}
               </div>
               <Badge variant={log.pse >= 8 ? 'destructive' : log.pse >= 5 ? 'accent' : 'success'}>

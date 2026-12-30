@@ -5,7 +5,8 @@ import { WorkoutBuilder } from '@/components/personal/workout-builder';
 import { EnsureSoloAccount } from '@/components/aluno/ensure-solo-account';
 
 // Montador de treino de quem não tem personal (novo ou edição do atual).
-export default async function MontarRotinaPage({ searchParams }: { searchParams: { editar?: string } }) {
+export default async function MontarRotinaPage(props: { searchParams: Promise<{ editar?: string }> }) {
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const {
     data: { user },

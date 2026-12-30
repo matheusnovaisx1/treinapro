@@ -89,9 +89,9 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:shrink-0 sm:justify-end sm:pl-0">
                   {s.status === 'active' && isInactive && (
-                    <Badge variant="destructive" className="gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {inactiveDays === null ? 'Nunca treinou' : `Sem treinar há ${inactiveDays}d`}
+                    <Badge variant={inactiveDays === null ? 'secondary' : 'destructive'} className="gap-1">
+                      {inactiveDays !== null && <AlertTriangle className="h-3 w-3" />}
+                      {inactiveDays === null ? 'Ainda não treinou' : `Sem treinar há ${inactiveDays}d`}
                     </Badge>
                   )}
                   <span className="hidden text-xs text-muted-foreground sm:inline">Desde {formatDate(s.created_at)}</span>

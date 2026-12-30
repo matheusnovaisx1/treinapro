@@ -1,3 +1,5 @@
+import { cache } from 'react';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Dumbbell, MessageCircle } from 'lucide-react';
@@ -8,12 +10,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { initials } from '@/lib/utils';
 import { whatsappLink } from '@/lib/whatsapp';
 
-export default async function PublicPersonalPage({ params }: { params: { slug: string } }) {
-  const supabase = createClient();
+// Consulta a view pública `public_personal_profiles`, que já expõe apenas
+// colunas seguras — nunca dados sensíveis como e-mail, stripe_customer_id etc.
+const getPersonal = cache(async (slug: string) => {
+  const { data } = await createClient().from('public_personal_profiles').select('*').eq('public_slug', slug).maybeSingle();
+  return data;
+});
 
-  // Consulta a view pública `public_personal_profiles`, que já expõe apenas
-  // colunas seguras — nunca dados sensíveis como e-mail, stripe_customer_id etc.
-  const { data: personal } = await supabase.from('public_personal_profiles').select('*').eq('public_slug', params.slug).maybeSingle();
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const personal = await getPersonal((await props.params).slug);
+  if (!personal?.full_name) return {};
+  return { title: `Treine com ${personal.full_name}`, description: personal.bio || 'Conheça o trabalho e chame no WhatsApp.' };
+}
+
+export default async function PublicPersonalPage(props: { params: Promise<{ slug: string }> }) {
+  const personal = await getPersonal((await props.params).slug);
 
   if (!personal) notFound();
 
