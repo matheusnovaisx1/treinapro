@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Dumbbell, Plus, Copy, Pencil } from 'lucide-react';
+import { FileUp, Dumbbell, Plus, Copy, Pencil } from 'lucide-react';
 import { StudentNotes } from '@/components/personal/student-notes';
 import { EvolutionChart, type EvolutionPoint } from '@/components/personal/evolution-chart';
 import { LoadProgressChart } from '@/components/load-progress-chart';
@@ -173,7 +173,12 @@ export function StudentTabs({
 
       {/* TREINOS */}
       <TabsContent value="treinos" className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/personal/alunos/${studentId}/treino/importar`}>
+              <FileUp className="h-4 w-4" /> Importar
+            </Link>
+          </Button>
           <Button size="sm" variant="accent" asChild>
             <Link href={`/personal/alunos/${studentId}/treino/novo`}>
               <Plus className="h-4 w-4" /> Novo treino

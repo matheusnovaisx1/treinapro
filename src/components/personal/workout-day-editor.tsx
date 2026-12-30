@@ -88,7 +88,7 @@ export function WorkoutDayEditor({
 
   function handleSubstituteSelect(ex: ExerciseRow) {
     if (!substitutingUid) return;
-    updateExercise(substitutingUid, { exercise_id: ex.id, name: ex.name, category: ex.category });
+    updateExercise(substitutingUid, { exercise_id: ex.id, name: ex.name, category: ex.category, file_name: undefined });
     setSubstitutingUid(null);
   }
 

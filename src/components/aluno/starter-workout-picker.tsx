@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ChevronDown, Dumbbell, Home, Loader2, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, Dumbbell, FileUp, Home, Loader2, Pencil, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { activateSoloWorkout } from '@/lib/solo-workout';
 import { buildStarterDays, STARTER_PLANS, type StarterPlan } from '@/lib/starter-workouts';
@@ -74,6 +74,21 @@ export function StarterWorkoutPicker({
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardContent className="flex items-center gap-3 p-5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+            <FileUp className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-bold leading-tight">Já tenho um treino</h2>
+            <p className="text-sm text-muted-foreground">Traga o PDF do MFit ou de outro app.</p>
+          </div>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/aluno/rotina/importar">Importar</Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       {STARTER_PLANS.map((plan) => {
         const open = openId === plan.id;

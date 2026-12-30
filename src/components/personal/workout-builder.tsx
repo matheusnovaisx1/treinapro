@@ -8,6 +8,7 @@ import { nanoid } from 'nanoid';
 import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { endOtherRoutines, nextDayKey } from '@/lib/workouts';
+import { createMissingExercises } from '@/lib/imported-days';
 import { activateSoloWorkout } from '@/lib/solo-workout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -80,16 +81,30 @@ export function WorkoutBuilder({
       return;
     }
 
+    if (days.some((d) => d.exercises.some((e) => !e.name.trim()))) {
+      toast.error('Há um exercício novo sem nome');
+      return;
+    }
+
     setSaving(true);
+    const linked = await createMissingExercises(supabase, personalId, days);
+    if (linked.error) {
+      setSaving(false);
+      toast.error('Não foi possível salvar os exercícios novos', { description: linked.error.message });
+      return;
+    }
+    // Se o treino falhar adiante, tentar de novo não cria os exercícios outra vez.
+    if (linked.days !== days) setDays(linked.days);
+
     const payload = {
       name,
       start_date: startDate || null,
       end_date: endDate || null,
       is_extra: isExtra,
-      days: days.map((d) => ({
+      days: linked.days.map((d) => ({
         key: d.key,
         label: d.label,
-        exercises: d.exercises.map((e, i) => ({ ...e, order: i })),
+        exercises: d.exercises.map(({ file_name: _, ...e }, i) => ({ ...e, order: i })),
       })),
     };
 
