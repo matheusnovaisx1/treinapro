@@ -120,6 +120,16 @@ export async function GET(request: Request) {
       data?.forEach((c) => claimed.add(c.profile_id));
     }
     for (const id of wanted) if (!claimed.has(id)) messages.delete(id);
+    // Um registro por pessoa, mesmo com vários aparelhos.
+    const recipients = [...messages.entries()];
+    for (let i = 0; i < recipients.length; i += 25) {
+      await Promise.all(recipients.slice(i, i + 25).map(async ([id, payload]) => {
+        const { error } = await admin.rpc('menu_notify', {
+          p_user: id, p_key: `lembrete:${today}`, p_path: payload.url ?? '/aluno/dashboard',
+        });
+        if (error) console.error('Falha no indicador de lembrete:', error.code);
+      }));
+    }
   }
 
   const webpush = getWebPush();
