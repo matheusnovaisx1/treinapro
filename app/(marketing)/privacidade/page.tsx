@@ -54,7 +54,15 @@ export default function PrivacidadePage() {
             e o tipo, o dia e os minutos de cada treino.
           </li>
           <li>
-            <strong>Mensagens:</strong> textos do chat, data de envio e de leitura.
+            <strong>Mensagens e agenda:</strong> textos do chat, data de envio e de leitura, e dia, hora, local, situação e
+            recados das aulas marcadas.
+          </li>
+          <li>
+            <strong>Busca de personal, se você usar:</strong> do personal, nome escolhido, CREF, regiões, se atende online
+            e apresentação. De quem pede contato, nome, WhatsApp, região e, se quiser, objetivo e recado.
+          </li>
+          <li>
+            <strong>Denúncias de foto:</strong> qual foto, quem denunciou e quando.
           </li>
           <li>
             <strong>Página e marca do personal:</strong> nome, foto, biografia, telefone, cor, logotipo e endereço da
@@ -110,7 +118,8 @@ export default function PrivacidadePage() {
             você pedir a eliminação ou excluir a conta.
           </li>
           <li>
-            <strong>Rank e app Saúde:</strong> consentimento, dado ao entrar no rank e ao ligar o app Saúde.
+            <strong>Rank, app Saúde e busca de personal:</strong> consentimento, dado ao entrar no rank, ao ligar o app Saúde,
+            ao aparecer na busca ou ao pedir contato.
           </li>
           <li>
             <strong>Avisos no celular:</strong> consentimento, dado ao ativar os avisos. Você pode desligar os lembretes
@@ -137,14 +146,23 @@ export default function PrivacidadePage() {
             fotos antigas.
           </li>
           <li>
+            <strong>O personal a quem você pedir contato</strong> recebe seu nome, WhatsApp, região, objetivo e recado.
+            Nenhum outro personal vê o pedido.
+          </li>
+          <li>
+            <strong>Quem treina sem personal</strong> vê, na busca, os personais que escolheram aparecer: nome, CREF,
+            regiões, apresentação e foto ou logotipo. Telefone e e-mail não aparecem.
+          </li>
+          <li>
             <strong>Alunos do mesmo personal, em um desafio,</strong> veem seu nome, sua foto e quantos treinos você fez
             no período.
           </li>
           <li>
             <strong>Outros usuários do app, se você estiver no rank,</strong> veem apelido, região, posição, pontos, dias
             e minutos de treino. Ao tocar em você, veem também suas medalhas, o total de dias que valeram ponto e o
-            mês em que sua conta foi criada. A foto só aparece no rank se
-            você ligar essa opção, que começa desligada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm
+            mês em que sua conta foi criada. A foto só aparece no rank
+            se você ligar essa opção, que começa desligada. Quem denuncia uma foto não é identificado para os outros
+            usuários. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm
             a nota divulgada.
           </li>
           <li>
@@ -217,6 +235,14 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Rank:</strong> ao sair do rank, seus pontos, medalhas, amigos e grupos são apagados.
+          </li>
+          <li>
+            <strong>Pedido de contato:</strong> se o personal recusar, seu nome, WhatsApp e recado são apagados. Se você
+            cancelar ou começar com um personal, o pedido inteiro é apagado. Depois de 60 dias, ele deixa de aparecer e é
+            apagado na limpeza seguinte.
+          </li>
+          <li>
+            <strong>Busca de personal:</strong> ao sair da busca, os dados do anúncio são apagados.
           </li>
           <li>
             <strong>Foto da conta:</strong> o arquivo é apagado quando você troca ou tira a foto, ou exclui a conta. Sair do
