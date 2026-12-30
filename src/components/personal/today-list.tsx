@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Loader2, Pencil, Send } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Pencil, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ const TONE: Record<TodayItem['kind'], string> = {
   treinou: 'text-success',
 };
 
-/** Quem precisa do personal hoje, com a mensagem pronta à vista: um toque envia. */
+/** Quem precisa do personal hoje. A primeira mensagem já vem aberta; as outras abrem com um toque, e o envio é sempre com o texto à vista. */
 export function TodayList({ items, userId }: { items: TodayItem[]; userId: string }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, FIRST);
@@ -37,8 +37,8 @@ export function TodayList({ items, userId }: { items: TodayItem[]; userId: strin
 
       {items.length ? (
         <ul className="mt-1 divide-y">
-          {shown.map((item) => (
-            <TodayRow key={item.studentId} item={item} userId={userId} />
+          {shown.map((item, i) => (
+            <TodayRow key={item.studentId} item={item} userId={userId} first={i === 0} />
           ))}
         </ul>
       ) : (
@@ -56,7 +56,9 @@ export function TodayList({ items, userId }: { items: TodayItem[]; userId: strin
   );
 }
 
-function TodayRow({ item, userId }: { item: TodayItem; userId: string }) {
+function TodayRow({ item, userId, first }: { item: TodayItem; userId: string; first: boolean }) {
+  // Sem mensagem não há o que abrir: a ação fica à vista.
+  const [open, setOpen] = useState(first || !item.message);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   async function send() {
@@ -78,47 +80,56 @@ function TodayRow({ item, userId }: { item: TodayItem; userId: string }) {
 
   return (
     <li className="space-y-3 py-4">
-      <Link href={`/personal/alunos/${item.studentId}`} className="flex items-center gap-3">
-        <Avatar className="h-11 w-11">
-          <AvatarImage src={item.avatar ?? undefined} alt="" />
-          <AvatarFallback>{initials(item.name)}</AvatarFallback>
-        </Avatar>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-display font-bold">{item.name}</span>
-          <span className={cn('block text-sm', TONE[item.kind])}>{item.text}</span>
-        </span>
-      </Link>
-
-      {item.message && state !== 'sent' && <p className="rounded-2xl bg-muted px-4 py-3 text-sm">{item.message}</p>}
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        {state === 'sent' ? (
-          <p role="status" className="flex items-center gap-2 text-sm font-bold text-success">
-            <Check className="h-4 w-4" /> Mensagem enviada
-          </p>
-        ) : (
-          item.message && (
-            <>
-              <Button variant="accent" size="sm" onClick={send} disabled={state === 'sending'} aria-label={`Enviar mensagem para ${item.name}`}>
-                {state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar
-              </Button>
-              <Button variant="ghost" size="sm" className="px-3" asChild>
-                <Link
-                  href={`/personal/alunos/${item.studentId}/chat?texto=${encodeURIComponent(item.message)}`}
-                  aria-label={`Mudar a mensagem para ${item.name}`}
-                >
-                  <Pencil className="h-4 w-4" /> Mudar
-                </Link>
-              </Button>
-            </>
-          )
-        )}
-        {item.action && (
-          <Button variant={item.message ? 'outline' : 'accent'} size="sm" asChild>
-            <Link href={item.action.href}>{item.action.label}</Link>
+      <div className="flex items-center gap-2">
+        <Link href={`/personal/alunos/${item.studentId}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <Avatar className="h-11 w-11">
+            <AvatarImage src={item.avatar ?? undefined} alt="" />
+            <AvatarFallback>{initials(item.name)}</AvatarFallback>
+          </Avatar>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display font-bold">{item.name}</span>
+            <span className={cn('block text-sm', TONE[item.kind])}>{item.text}</span>
+          </span>
+        </Link>
+        {!open && (
+          <Button variant="outline" size="sm" className="shrink-0 px-3" onClick={() => setOpen(true)} aria-expanded={false} aria-label={`Ver mensagem para ${item.name}`}>
+            Mensagem <ChevronDown className="h-4 w-4" />
           </Button>
         )}
       </div>
+
+      {open && item.message && state !== 'sent' && <p className="rounded-2xl bg-muted px-4 py-3 text-sm">{item.message}</p>}
+
+      {open && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {state === 'sent' ? (
+            <p role="status" className="flex items-center gap-2 text-sm font-bold text-success">
+              <Check className="h-4 w-4" /> Mensagem enviada
+            </p>
+          ) : (
+            item.message && (
+              <>
+                <Button variant="accent" size="sm" onClick={send} disabled={state === 'sending'} aria-label={`Enviar mensagem para ${item.name}`}>
+                  {state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar
+                </Button>
+                <Button variant="ghost" size="sm" className="px-3" asChild>
+                  <Link
+                    href={`/personal/alunos/${item.studentId}/chat?texto=${encodeURIComponent(item.message)}`}
+                    aria-label={`Mudar a mensagem para ${item.name}`}
+                  >
+                    <Pencil className="h-4 w-4" /> Mudar
+                  </Link>
+                </Button>
+              </>
+            )
+          )}
+          {item.action && (
+            <Button variant={item.message ? 'outline' : 'accent'} size="sm" asChild>
+              <Link href={item.action.href}>{item.action.label}</Link>
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }

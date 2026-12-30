@@ -200,11 +200,11 @@ export default async function PersonalDashboardPage() {
 
       {hasStudents && (
         <>
-          <Link href="/personal/agenda" className="tp-tap block rounded-3xl bg-accent p-5 text-accent-foreground">
-            <span className="flex items-center justify-between gap-3 text-sm font-bold">
-              {nextLesson ? 'Próxima aula hoje' : 'Agenda de hoje'} <ArrowRight className="h-5 w-5" aria-hidden />
-            </span>
-            {nextLesson ? (
+          {nextLesson && (
+            <Link href="/personal/agenda" className="tp-tap block rounded-3xl bg-accent p-5 text-accent-foreground">
+              <span className="flex items-center justify-between gap-3 text-sm font-bold">
+                Próxima aula hoje <ArrowRight className="h-5 w-5" aria-hidden />
+              </span>
               <span className="mt-2 flex items-end justify-between gap-4">
                 <span className="font-display text-5xl font-black leading-none tracking-tight tabular-nums">{timeInBrasilia(nextLesson.starts_at)}</span>
                 <span className="min-w-0 text-right">
@@ -214,12 +214,8 @@ export default async function PersonalDashboardPage() {
                   <span className="block text-sm font-semibold">{lessonsSummary(todayLessons?.length ?? 0)} no dia</span>
                 </span>
               </span>
-            ) : (
-              <span className="mt-2 block font-display text-2xl font-extrabold leading-tight">
-                {todayLessons?.length ? 'As aulas de hoje já foram' : 'Nenhuma aula marcada'}
-              </span>
-            )}
-          </Link>
+            </Link>
+          )}
 
           {toSolve}
 
@@ -246,6 +242,17 @@ export default async function PersonalDashboardPage() {
           <LinkList
             title="Sua turma"
             items={[
+              // Com aula pela frente, a agenda já está no bloco laranja.
+              ...(!nextLesson
+                ? [
+                    {
+                      href: '/personal/agenda',
+                      icon: <CalendarClock />,
+                      title: 'Agenda',
+                      text: todayLessons?.length ? 'As aulas de hoje já foram' : 'Nenhuma aula hoje',
+                    },
+                  ]
+                : []),
               ...(pendingAnamneses
                 ? [
                     {
