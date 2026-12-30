@@ -142,12 +142,16 @@ html.tp-app body:not(:has(.tp-shell)) {
   padding-top: env(safe-area-inset-top, 0px);
 }
 html.tp-app body:not(:has(.tp-shell)) .min-h-screen {
-  min-height: calc(100vh - env(safe-area-inset-top, 0px));
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px));
 }
 html.tp-app:has(.tp-shell),
 html.tp-app:has(.tp-shell) body {
-  height: 100vh;
-  height: 100lvh;
+  height: 100dvh;
+  /* 100lvh conta também a faixa do relógio, mesmo quando a página começa abaixo dela
+     (statusBarStyle 'black'): usado sozinho, corta a barra de baixo. Ali o inset do topo
+     é 0 e vale 100dvh. Em instalação antiga, com a página atrás do relógio, 100dvh pode
+     abrir curto, e o inset completa. --tp-screen é a altura do aparelho (app/layout.tsx). */
+  height: min(100lvh, calc(100dvh + env(safe-area-inset-top, 0px)), var(--tp-screen, 100lvh));
   overflow: hidden;
 }
 html.tp-app .tp-shell {

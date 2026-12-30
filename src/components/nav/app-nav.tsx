@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from '@/components/nav/logout-button';
@@ -29,6 +30,8 @@ export function AppNav({
   const { main, more } = NAV[who];
   const current = areaOf(who, pathname);
   const inMore = pathname === moreHref(who) || (!!current && more.includes(current));
+  const bar = useRef<HTMLElement>(null);
+  useKeepInView(bar);
   const count = (area: NavArea) => (area.paths.includes(who === 'personal' ? '/personal/chat' : '/aluno/chat') ? unread : 0);
 
   return (
@@ -70,8 +73,9 @@ export function AppNav({
       </aside>
 
       <nav
+        ref={bar}
         aria-label="Principal"
-        className="tp-dock fixed inset-x-0 bottom-0 z-40 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-lg lg:hidden"
+        className="tp-dock fixed inset-x-0 bottom-[var(--tp-lift,0px)] z-40 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-lg lg:hidden"
       >
         <div className="mx-auto flex max-w-lg px-1.5">
           {main.map((area) => (
@@ -82,6 +86,41 @@ export function AppNav({
       </nav>
     </>
   );
+}
+
+/**
+ * O navegador que abre dentro de outros apps no iPhone às vezes põe o que é fixed abaixo
+ * do fim da tela. Mede quanto sobrou para fora e sobe a barra. No app instalado não age:
+ * lá a altura vem de html.tp-app, em globals.css.
+ */
+function useKeepInView(bar: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const view = window.visualViewport;
+    if (!view || root.classList.contains('tp-app')) return;
+    let lift = 0;
+    const measure = () => {
+      const box = bar.current?.getBoundingClientRect();
+      const typing = document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+      // Com o teclado aberto ou a página ampliada, a diferença não é da barra.
+      if (!box?.height || typing || Math.abs(view.scale - 1) > 0.01) return;
+      const over = Math.round(box.bottom + lift - (Math.max(0, view.offsetTop) + view.height));
+      const next = over > 1 && over < 150 ? over : 0;
+      if (next === lift) return;
+      lift = next;
+      root.style.setProperty('--tp-lift', `${lift}px`);
+    };
+    measure();
+    const later = setTimeout(measure, 600);
+    view.addEventListener('resize', measure);
+    window.addEventListener('pageshow', measure);
+    return () => {
+      clearTimeout(later);
+      view.removeEventListener('resize', measure);
+      window.removeEventListener('pageshow', measure);
+      root.style.removeProperty('--tp-lift');
+    };
+  }, [bar]);
 }
 
 function BarItem({
