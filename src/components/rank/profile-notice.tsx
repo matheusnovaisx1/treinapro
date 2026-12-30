@@ -33,7 +33,8 @@ export function ProfileNotice({ show }: { show: boolean }) {
     <section aria-label="Novidade no rank" className="rounded-lg border-2 border-accent bg-card p-4">
       <h2 className="font-display text-lg font-extrabold leading-tight">Agora dá para abrir seu perfil no rank</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Quem toca no seu nome vê seu apelido, sua região, suas medalhas, quantos dias você treinou e o mês em que entrou no app.
+        Quem toca no seu nome vê seu apelido, sua região, suas medalhas, quantos dias você treinou e o mês em que entrou no app. Sua foto
+        só aparece se você colocar uma e ligar essa opção.
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
         Não quer aparecer? No Rank, toque no botão redondo do cartão com seus pontos e em “Sair do rank”. Isso apaga seus pontos

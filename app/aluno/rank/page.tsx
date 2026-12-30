@@ -59,8 +59,8 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
   const [{ data: regions, error }, { data: me }, { data: profile }, { data: board }, { data: df }, { data: medals }, { data: prize }, { data: warm }, { data: friendRows }, { data: invites }, { data: manualOpen }, { data: manualEntries }, { data: personals }, { data: myPersonal }] =
     await Promise.all([
       supabase.from('rank_regions').select('id, name').order('name'),
-      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts, consent_at').eq('profile_id', user!.id).maybeSingle(),
-      supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
+      supabase.from('rank_participants').select('region_id, display_name, health_consent_at, friend_alerts, consent_at, show_photo').eq('profile_id', user!.id).maybeSingle(),
+      supabase.from('profiles').select('full_name, avatar_url, photo_name').eq('id', user!.id).single(),
       supabase.rpc('rank_region_board', { p_season: current }),
       supabase.rpc('rank_board_rows', { p_season: current }),
       supabase.from('rank_medals').select('id, season, kind, place').eq('profile_id', user!.id).order('season', { ascending: false }),
@@ -145,7 +145,11 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
                 <span className="ml-2 text-xl">pontos</span>
               </p>
             </div>
-            <EditDialog regions={regions} current={me} />
+            <EditDialog
+              regions={regions}
+              current={me}
+              photo={{ url: profile?.avatar_url ?? null, uploaded: !!profile?.photo_name, name: me.display_name, shown: me.show_photo }}
+            />
           </div>
 
           {mine && (

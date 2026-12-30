@@ -1,4 +1,5 @@
 import type Stripe from 'stripe';
+import { PHOTO_BUCKET } from '@/lib/photo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const BUCKETS = ['assessment-photos', 'avatars', 'brand-logos'];
@@ -67,17 +68,18 @@ async function cancelSubscriptions(
 export async function deleteAccount(admin: SupabaseClient<any>, stripe: Stripe, userId: string): Promise<void> {
   const { data: profile, error } = await admin
     .from('profiles')
-    .select('stripe_customer_id, stripe_subscription_id')
+    .select('stripe_customer_id, stripe_subscription_id, photo_name')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw new DeleteAccountError('read', error.message);
 
   const files: FileRef[] = [];
   for (const bucket of BUCKETS) files.push(...(await listFiles(admin, bucket, userId)));
+  if (profile?.photo_name) files.push({ bucket: PHOTO_BUCKET, path: profile.photo_name });
 
   if (profile) await cancelSubscriptions(stripe, userId, profile);
 
-  for (const bucket of BUCKETS) {
+  for (const bucket of [...BUCKETS, PHOTO_BUCKET]) {
     const paths = Array.from(new Set(files.filter((f) => f.bucket === bucket).map((f) => f.path)));
     for (let i = 0; i < paths.length; i += PAGE) {
       const { error: removeError } = await admin.storage.from(bucket).remove(paths.slice(i, i + PAGE));

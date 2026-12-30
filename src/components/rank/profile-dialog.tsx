@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { MedalBadge } from '@/components/rank/medal-badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -42,12 +43,7 @@ export function ProfileButton({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader className="items-center text-center sm:text-center">
-          <span
-            className="mb-1 flex h-20 w-20 items-center justify-center rounded-full bg-accent font-display text-4xl font-extrabold text-accent-foreground"
-            aria-hidden
-          >
-            {name.charAt(0).toUpperCase()}
-          </span>
+          <RankAvatar name={name} photo={profile?.photo} className="mb-1 h-24 w-24 bg-accent text-4xl text-accent-foreground" />
           <DialogTitle className="max-w-full break-words text-2xl font-extrabold leading-tight">{name}</DialogTitle>
           <DialogDescription>{profile ? profile.region : failed ? 'Perfil indisponível' : 'Carregando…'}</DialogDescription>
         </DialogHeader>

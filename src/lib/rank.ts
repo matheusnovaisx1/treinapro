@@ -48,6 +48,7 @@ export type RankRow = {
   in_prize: boolean; // pagou a taxa do mês
   manual: boolean; // tem treino digitado contando nos pontos
   profile_code?: string; // abre o perfil do rank; não é o id da conta
+  photo?: string | null; // só vem se a pessoa quis mostrar no rank
 };
 
 export type RankMedal = { season: string; kind: MedalKind; place: number };
@@ -67,6 +68,7 @@ export type RankProfile = {
   active_days: number; // dias que valeram ponto desde que entrou no rank
   is_me: boolean;
   medals: RankMedal[]; // da mais nova para a mais antiga
+  photo?: string | null;
 };
 
 export type PersonalRow = {
