@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Check, ClipboardList, Dumbbell, LineChart, MessageSquare } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Download, Dumbbell, LineChart, MessageSquare } from 'lucide-react';
 import { WeekStrip } from '@/components/aluno/week-strip';
 import { WorkoutHero } from '@/components/aluno/workout-hero';
 import { DemoCard } from '@/components/marketing/demo-card';
@@ -92,7 +92,7 @@ const sampleStudents = [
   { initial: 'J', name: 'Júlia', status: 'Treinou hoje', active: true },
 ];
 
-const questions = [
+const questions: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: 'Quanto custa para treinar?',
     a: 'Nada. Treinos, sequência e rank são grátis para quem treina, e não pedimos cartão. O rank não tem taxa nem prêmio em dinheiro.',
@@ -111,7 +111,8 @@ const questions = [
   },
   {
     q: 'Tem aplicativo para baixar?',
-    a: 'Ainda não está nas lojas. O TreinaPro abre no navegador e dá para deixar com ícone no celular. No iPhone, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. No Android, abra no Chrome, toque no menu de três pontos e em Adicionar à tela inicial.',
+    a: 'Sim, pelo nosso site e sem passar pela loja. O ícone fica junto dos outros apps, e as versões novas chegam sozinhas.',
+    link: { href: '/baixar', label: 'Baixar o app' },
   },
 ];
 
@@ -149,6 +150,10 @@ export default function LandingPage() {
               <a href="#personal">Sou personal</a>
             </Button>
           </div>
+          {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+          <a href="/baixar" className="mt-5 inline-flex items-center gap-2 py-2 font-bold text-accent hover:underline">
+            <Download className="h-5 w-5" aria-hidden /> Baixar o app no celular
+          </a>
         </div>
         <RegionPicker signupHref={signup.aluno} />
       </section>
@@ -272,7 +277,7 @@ export default function LandingPage() {
       <section className="container max-w-3xl py-16 sm:py-24">
         <h2 className={heading}>Antes de começar</h2>
         <div className="mt-8 divide-y border-y">
-          {questions.map(({ q, a }) => (
+          {questions.map(({ q, a, link }) => (
             <details key={q} className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-lg font-bold [&::-webkit-details-marker]:hidden">
                 {q}
@@ -280,7 +285,14 @@ export default function LandingPage() {
                   +
                 </span>
               </summary>
-              <p className="pb-5 text-muted-foreground">{a}</p>
+              <p className="pb-5 text-muted-foreground">
+                {a}
+                {link && (
+                  <a href={link.href} className="mt-3 block font-bold text-accent hover:underline">
+                    {link.label}
+                  </a>
+                )}
+              </p>
             </details>
           ))}
         </div>
