@@ -58,6 +58,11 @@ export default function PrivacidadePage() {
             recados das aulas marcadas.
           </li>
           <li>
+            <strong>Mensalidades, se o personal usar:</strong> chave Pix, nome e cidade de quem recebe; valor, vencimento e
+            situação de cada mensalidade e as datas em que o aluno avisou e o personal confirmou. Não acessamos a conta
+            bancária de ninguém.
+          </li>
+          <li>
             <strong>Busca de personal, se você usar:</strong> do personal, nome escolhido, CREF, regiões, se atende online
             e apresentação. De quem pede contato, nome, WhatsApp, região e, se quiser, objetivo e recado.
           </li>
@@ -139,7 +144,12 @@ export default function PrivacidadePage() {
           <li>
             <strong>Seu personal trainer</strong> vê seu cadastro, sua foto, anamneses, avaliações, treinos e as mensagens trocadas
             com você. É avisado quando você conclui um treino e pode baixar um relatório em PDF. Quando o vínculo
-            termina, ele deixa de ver seus dados e a sua autorização para dados de saúde é retirada.
+            termina, ele deixa de ver seus dados e a sua autorização para dados de saúde é retirada. Só o seu nome
+            continua com ele, nas mensalidades que já venceram, foram pagas ou avisadas.
+          </li>
+          <li>
+            <strong>Seus alunos, se você for personal e cobrar pelo app,</strong> veem sua chave Pix e o nome e a cidade
+            cadastrados com ela. Se a chave for seu CPF, telefone ou e-mail, eles verão esse dado.
           </li>
           <li>
             <strong>Um novo personal</strong>, se você aceitar o convite dele, passa a ver também as anamneses, medidas e
@@ -250,7 +260,8 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Exclusão da conta:</strong> os dados e arquivos vinculados a ela são apagados na hora. Cópias de
-            segurança e registros técnicos dos fornecedores saem no ciclo normal de cada um.
+            segurança e registros técnicos dos fornecedores saem no ciclo normal de cada um. As mensalidades do aluno que
+            excluir a conta continuam no controle do personal, sem o nome do aluno.
           </li>
           <li>
             <strong>Registros de pagamento:</strong> pelo prazo exigido pela legislação fiscal, mesmo depois da exclusão.

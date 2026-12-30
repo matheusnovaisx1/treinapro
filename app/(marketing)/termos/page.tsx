@@ -27,8 +27,8 @@ export default function TermosPage() {
           </li>
           <li>
             <strong>Para o personal trainer:</strong> montagem de treinos e modelos, anamnese, avaliação física com
-            medidas e fotos, gráficos de evolução, chat, agenda de aulas, desafios
-            entre alunos e busca para receber alunos novos. O plano Premium inclui marca própria,
+            medidas e fotos, gráficos de evolução, chat, agenda de aulas, controle de
+            mensalidades, desafios entre alunos e busca para receber alunos novos. O plano Premium inclui marca própria,
             página pública e relatório em PDF.
           </li>
         </ul>
@@ -63,6 +63,10 @@ export default function TermosPage() {
           <li>o personal deixa de ver os dados do aluno, e as anotações que fez sobre ele são apagadas;</li>
           <li>o chat entre os dois fecha, e o aluno sai dos desafios em andamento daquele personal;</li>
           <li>as aulas futuras marcadas na agenda são apagadas;</li>
+          <li>
+            a cobrança de mensalidades para. O que já venceu, foi pago ou avisado continua na lista daquele personal e some
+            para o aluno;
+          </li>
           <li>um novo personal passa a ver as anamneses, medidas e fotos que já estavam na conta do aluno.</li>
         </ul>
       </LegalSection>
@@ -150,6 +154,12 @@ export default function TermosPage() {
             para as renovações seguintes.
           </li>
         </ul>
+        <p>
+          <strong>Mensalidade do personal:</strong> é um acordo entre personal e aluno. O Pix vai direto do aluno para a
+          conta do personal. O TreinaPro só organiza valores, vencimentos e lembretes: não recebe esse dinheiro, não cobra
+          taxa e não confere se o pagamento foi feito. Quem confirma é o personal, e reembolsos são tratados com ele.
+          Confira o nome de quem recebe antes de pagar.
+        </p>
         <p>
           Cancelamento, desistência em 7 dias e reembolso seguem a{' '}
           <Link href="/cancelamento">Política de Cancelamento</Link>.
