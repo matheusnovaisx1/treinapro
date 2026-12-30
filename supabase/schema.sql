@@ -3289,7 +3289,7 @@ grant execute on function release_students(uuid) to service_role;
 create or replace function public.rank_friend_search(p_query text)
 returns table (profile_code uuid, display_name text, photo text, status text)
 language sql stable security definer set search_path = public as $$
-  select p.profile_code, p.display_name, case when p.show_photo then a.photo_name end,
+  select p.profile_code, p.display_name, public.rank_photo(p.show_photo, a.photo_name),
     case when f.id is null then 'nenhum'
          when f.accepted_at is not null then 'amigos'
          when f.requester_id = auth.uid() then 'enviado'
