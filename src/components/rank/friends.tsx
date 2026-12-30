@@ -83,7 +83,7 @@ export function NoFriendsYet() {
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <DumbbellMascot size={84} />
       <p className="max-w-xs text-sm text-muted-foreground">
-        Busque pelo apelido ou compartilhe seu link. Quando o pedido for aceito, vocês aparecem aqui.
+        Desafie um amigo pelo link ou adicione alguém no menu Amigos. Quando o pedido for aceito, vocês aparecem aqui.
       </p>
     </div>
   );
