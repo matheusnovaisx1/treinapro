@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,6 +8,8 @@ import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { chatDay } from '@/lib/chat';
+import { timeInBrasilia } from '@/lib/lessons';
 import { cn } from '@/lib/utils';
 
 type Message = { id: string; sender_id: string; receiver_id: string; text: string; created_at: string };
@@ -28,7 +30,8 @@ export function ChatThread({
   const [text, setText] = useState(initialText);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
 
   useEffect(() => {
     // Marca como lidas as mensagens recebidas nesta conversa (para o badge).
@@ -80,7 +83,11 @@ export function ChatThread({
   }, [currentUserId, otherUserId, supabase, router]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Abre já no fim da conversa; só mensagem nova desliza. Rola a lista, não a página.
+    const list = listRef.current;
+    if (!messages.length || !list) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: opened.current ? 'smooth' : 'instant' });
+    opened.current = true;
   }, [messages]);
 
   async function handleSend() {
@@ -110,22 +117,33 @@ export function ChatThread({
 
   return (
     <div className="flex h-[calc(100dvh-11.875rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-72 flex-col overflow-hidden rounded-3xl bg-card lg:h-[calc(100dvh-9rem)]">
-      <div className="flex-1 space-y-2 overflow-y-auto p-4">
+      <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain p-4">
         {loading && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}
         {!loading && !messages.length && <p className="py-6 text-center text-sm text-muted-foreground">Diga olá 👋</p>}
-        {messages.map((m) => (
-          <div key={m.id} className={cn('flex', m.sender_id === currentUserId ? 'justify-end' : 'justify-start')}>
-            <div
-              className={cn(
-                'max-w-[80%] whitespace-pre-wrap break-words rounded-[1.25rem] px-4 py-2.5',
-                m.sender_id === currentUserId ? 'rounded-br-md bg-accent font-semibold text-accent-foreground' : 'rounded-bl-md bg-foreground/10'
-              )}
-            >
-              {m.text}
-            </div>
-          </div>
-        ))}
-        <div ref={bottomRef} />
+        {messages.map((m, i) => {
+          const mine = m.sender_id === currentUserId;
+          const before = messages[i - 1];
+          const day = chatDay(m.created_at);
+          const newDay = !before || chatDay(before.created_at) !== day;
+          return (
+            <Fragment key={m.id}>
+              {newDay && <p className="pb-2 pt-4 text-center text-xs font-bold text-muted-foreground first:pt-0">{day}</p>}
+              <div className={cn('flex', mine ? 'justify-end' : 'justify-start', !newDay && (before.sender_id === m.sender_id ? 'mt-1' : 'mt-3'))}>
+                <div
+                  className={cn(
+                    'max-w-[80%] rounded-[1.25rem] px-4 py-2',
+                    mine ? 'rounded-br-md bg-accent text-accent-foreground' : 'rounded-bl-md bg-foreground/10'
+                  )}
+                >
+                  <p className={cn('whitespace-pre-wrap break-words', mine && 'font-semibold')}>{m.text}</p>
+                  <time dateTime={m.created_at} className={cn('mt-0.5 block text-right text-[11px] leading-none', mine ? 'font-semibold opacity-80' : 'text-muted-foreground')}>
+                    {timeInBrasilia(m.created_at)}
+                  </time>
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-2 p-3">

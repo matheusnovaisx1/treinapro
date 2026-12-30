@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { EndLinkCard } from '@/components/end-link-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -74,6 +75,7 @@ export function StudentTabs({
         <LoadProgressChart logs={workoutLogs} exerciseNameById={exerciseNameById} />
         <RecordList title="Recordes de carga" records={records} />
         <StudentNotes studentId={studentId} initialNotes={notes} />
+        <EndLinkCard studentId={studentId} otherName={studentName} as="personal" />
       </TabsContent>
 
       {/* ANAMNESE */}
