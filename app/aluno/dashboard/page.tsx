@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Swords, UserSearch, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Share2, Swords, UserSearch, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { feeToPay, StudentFeeCard } from '@/components/fee-home-card';
@@ -20,6 +20,7 @@ import { DumbbellMascot } from '@/components/ui/mascot';
 import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
 import { lessonWhen } from '@/lib/lessons';
 import { cheerSummary } from '@/lib/cheers';
+import { monthName, recapHref, recapToShow } from '@/lib/month-recap';
 import { loadProgress } from '@/lib/student-progress';
 import { isPendingAssessment } from '@/lib/assessments';
 import { splitWorkouts, upcomingDay } from '@/lib/workouts';
@@ -247,7 +248,21 @@ export default async function AlunoDashboardPage() {
   if (rankAlerts?.length) notices.push(<OvertakenCard key="passou" alerts={rankAlerts} />);
   const [firstNotice, ...otherNotices] = notices;
 
+  // Na virada do mês, o resumo pronto para postar. Só para quem treinou.
+  const recap = recapToShow();
+  const showRecap = !!recap && activeDays.some((d) => d.startsWith(recap.season.slice(0, 7)));
+
   const shortcuts: LinkListItem[] = [
+    ...(showRecap
+      ? [
+          {
+            href: recapHref(recap.isPast),
+            icon: <Share2 />,
+            title: `Seu resumo de ${monthName(recap.season)}`,
+            text: 'Treinos, cargas e medalhas para postar',
+          },
+        ]
+      : []),
     ...(nextLesson
       ? [
           {
