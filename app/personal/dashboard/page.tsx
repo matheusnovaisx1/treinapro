@@ -6,6 +6,7 @@ import { OverviewPerformanceChart } from '@/components/personal/overview-perform
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { TodayList } from '@/components/personal/today-list';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
+import { PersonalFeeCard } from '@/components/fee-home-card';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { LinkList } from '@/components/link-list';
@@ -151,6 +152,8 @@ export default async function PersonalDashboardPage() {
           text="Quem procura personal escolheu você. Toque para responder."
         />
       )}
+
+      <PersonalFeeCard />
 
       <FirstStepsCard
         steps={[

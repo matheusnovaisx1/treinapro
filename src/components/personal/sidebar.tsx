@@ -22,6 +22,7 @@ import {
   LayoutTemplate,
   Medal,
   UserSearch,
+  Wallet,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ const links = [
   { href: '/personal/agenda', label: 'Agenda', icon: CalendarDays },
   { href: '/personal/novos-alunos', label: 'Novos alunos', icon: UserSearch },
   { href: '/personal/chat', label: 'Chat', icon: MessageSquare },
+  { href: '/personal/mensalidades', label: 'Mensalidades', icon: Wallet },
   { href: '/personal/exercicios', label: 'Exercícios', icon: Dumbbell },
   { href: '/personal/templates', label: 'Modelos', icon: LayoutTemplate },
   { href: '/personal/anamneses', label: 'Anamneses', icon: ClipboardList },

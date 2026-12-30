@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Award, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords, UserSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
+import { feeToPay, StudentFeeCard } from '@/components/fee-home-card';
 import { LinkNoticeCard } from '@/components/link-notice-card';
 import { LinkCard } from '@/components/link-card';
 import { LinkList, type LinkListItem } from '@/components/link-list';
@@ -104,7 +105,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }, { data: nextLessons }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }, { data: nextLessons }, { data: fee }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
@@ -134,6 +135,7 @@ export default async function AlunoDashboardPage() {
             .order('starts_at')
             .limit(200)
         : { data: null },
+      isSolo ? { data: null } : supabase.rpc('fee_mine'),
     ]);
   const toConfirm = nextLessons?.find((l) => l.status === 'marcada');
   const nextLesson = nextLessons?.find((l) => l.status !== 'marcada');
@@ -170,6 +172,8 @@ export default async function AlunoDashboardPage() {
       />
     );
   }
+  const toPay = feeToPay(fee);
+  if (toPay) notices.push(<StudentFeeCard key="mensalidade" charge={toPay} />);
   if (unread) {
     notices.push(
       <LinkCard

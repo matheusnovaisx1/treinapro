@@ -30,6 +30,29 @@ export function workoutDoneNotice(studentName: string | null | undefined, studen
   };
 }
 
+// Sem valores: o aviso aparece com a tela bloqueada.
+export function feeInformedNotice(studentName: string | null | undefined): PushPayload {
+  return {
+    title: `${firstName(studentName, 'Um aluno')} avisou que pagou`,
+    body: 'Confira no seu banco e confirme no app.',
+    url: '/personal/mensalidades',
+  };
+}
+
+export function feeConfirmedNotice(personalName: string | null | undefined): PushPayload {
+  return {
+    title: 'Pagamento confirmado',
+    body: `${firstName(personalName, 'Seu personal')} confirmou sua mensalidade. Obrigado!`,
+    url: '/aluno/mensalidade',
+  };
+}
+
+/** days: quantos dias faltam para vencer (negativo quando já passou). */
+export function feeReminderNotice(personalName: string | null | undefined, days: number): PushPayload {
+  const title = days > 0 ? `Sua mensalidade vence em ${days} dias` : days === 0 ? 'Sua mensalidade vence hoje' : 'Sua mensalidade está em aberto';
+  return { title, body: `Toque para pagar ${firstName(personalName, 'seu personal')} ou avisar que já pagou.`, url: '/aluno/mensalidade' };
+}
+
 // Sem nome nem objetivo: o aviso aparece com a tela bloqueada.
 export function contactRequestNotice(): PushPayload {
   return { title: 'Alguém quer treinar com você!', body: 'Toque para ver o contato e responder.', url: '/personal/novos-alunos' };

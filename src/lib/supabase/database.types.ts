@@ -8,8 +8,10 @@
 // TypeScript não consegue casar `Database` com o client e todos os métodos
 // (`insert`, `update`, `select`...) silenciosamente caem para `never`.
 
+import type { FeeCharge, FeeMine, FeeRow } from '@/lib/fees';
 import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
 import type { Lesson } from '@/lib/lessons';
+import type { PixKeyType } from '@/lib/pix';
 import type { UsageReport } from '@/lib/usage';
 
 export type UserRole = 'personal' | 'aluno';
@@ -317,6 +319,13 @@ export type Database = {
       };
       push_prefs: {
         Row: { profile_id: string; reminders: boolean; last_sent_on: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      // Mensalidades (ver migration 038): só o servidor lê direto; o resto passa pelas RPCs fee_*
+      fee_charges: {
+        Row: FeeCharge & { student_id: string | null; personal_id: string };
         Insert: never;
         Update: never;
         Relationships: [];
@@ -693,6 +702,34 @@ export type Database = {
       };
       contact_request_answer: { Args: { p_id: string; p_status: string }; Returns: string };
       push_claim_once: { Args: { p_key: string }; Returns: boolean };
+      // Mensalidades com Pix (ver migration 038)
+      fee_settings_mine: {
+        Args: Record<string, never>;
+        Returns: {
+          pix_type: PixKeyType | null;
+          pix_key: string | null;
+          pix_name: string | null;
+          pix_city: string | null;
+          auto_remind: boolean;
+        }[];
+      };
+      fee_save_pix: { Args: { p_type: PixKeyType; p_key: string; p_name: string; p_city: string }; Returns: undefined };
+      fee_set_reminders: { Args: { p_on: boolean }; Returns: undefined };
+      fee_set: { Args: { p_student: string; p_amount_cents: number; p_due_day: number }; Returns: undefined };
+      fee_stop: { Args: { p_student: string }; Returns: undefined };
+      fee_students: {
+        Args: Record<string, never>;
+        Returns: { student_id: string; name: string | null; amount_cents: number | null; due_day: number | null }[];
+      };
+      fee_list: { Args: { p_month: string }; Returns: FeeRow[] };
+      fee_mark: { Args: { p_charge: string; p_action: 'pago' | 'dispensar' | 'desfazer' }; Returns: undefined };
+      fee_overview: { Args: Record<string, never>; Returns: { late: number; informed: number }[] };
+      fee_mine: { Args: Record<string, never>; Returns: FeeMine | null };
+      fee_inform: { Args: { p_charge: string }; Returns: undefined };
+      fee_reminders: {
+        Args: Record<string, never>;
+        Returns: { charge_id: string; profile_id: string; personal_name: string | null; days: number }[];
+      };
       // Registro manual durante os testes (ver migration 022)
       rank_manual_open: { Args: Record<string, never>; Returns: boolean };
       rank_manual_add: { Args: { p_kind: 'musculacao' | 'aerobico'; p_day: string; p_minutes: number }; Returns: undefined };
