@@ -36,7 +36,7 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
   return (
     <div className="space-y-5">
       <PageHeader
-        title={group.name}
+        title={group.is_owner ? <ManageGroupDialog group={group} members={members ?? []} /> : group.name}
         back={{ href: '/aluno/grupos', label: 'Grupos' }}
         text={`${plural(group.members, 'pessoa')}, ${plural(group.goal_days, 'treino')} por pessoa na semana`}
       />
@@ -87,7 +87,7 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
         </Card>
       )}
 
-      <ManageGroupDialog group={group} members={members ?? []} />
+      {!group.is_owner && <ManageGroupDialog group={group} members={[]} />}
     </div>
   );
 }
