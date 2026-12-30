@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Flag } from 'lucide-react';
+import Link from 'next/link';
+import { Flag, Medal } from 'lucide-react';
 import { toast } from 'sonner';
 import { RankAvatar } from '@/components/rank/rank-avatar';
 import { MedalBadge } from '@/components/rank/medal-badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { medal } from '@/lib/challenges';
 import { formatPoints, groupMedals, MEDALS, seasonLabel, timeInApp, type RankProfile } from '@/lib/rank';
 import { createClient } from '@/lib/supabase/client';
@@ -139,6 +140,14 @@ function ProfileBody({ profile }: { profile: RankProfile }) {
         ))}
       </dl>
       <p className="text-center text-sm text-muted-foreground">No TreinaPro desde {seasonLabel(member_since)}</p>
+
+      {is_me && (
+        <DialogClose asChild>
+          <Button asChild variant="outline" className="h-11 w-full">
+            <Link href="/aluno/conta/medalhas"><Medal /> Minhas medalhas</Link>
+          </Button>
+        </DialogClose>
+      )}
 
       <section aria-label="Conquistas" className="space-y-3">
         <h3 className="font-display text-lg font-extrabold">Conquistas</h3>
