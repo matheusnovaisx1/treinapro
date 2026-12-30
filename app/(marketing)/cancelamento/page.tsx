@@ -75,9 +75,8 @@ export default function CancelamentoPage() {
         <ul>
           <li>
             <strong>Personal trainer:</strong> use <strong>Configurações → Excluir minha conta</strong>. A assinatura é
-            cancelada na hora, sem esperar o fim do período pago. Os treinos, o histórico, as avaliações e as mensagens
-            dos alunos que ainda estão com você também são apagados. Para que eles guardem o histórico, encerre antes o
-            acompanhamento na página de cada aluno.
+            cancelada na hora, sem esperar o fim do período pago. Suas anotações, modelos, desafios e mensagens são
+            apagados. Seus alunos continuam com os treinos, o histórico e as avaliações deles e recebem um aviso.
           </li>
           <li>
             <strong>Quem treina:</strong> use <strong>Minha conta → Excluir minha conta</strong>. Seus treinos,

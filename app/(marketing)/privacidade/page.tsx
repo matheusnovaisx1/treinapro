@@ -141,7 +141,8 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Outros usuários do app, se você estiver no rank,</strong> veem apelido, região, posição, pontos, dias
-            e minutos de treino. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm a nota
+            e minutos de treino. Ao tocar em você, veem também suas medalhas, o
+            total de dias que valeram ponto e o mês em que sua conta foi criada. Regiões com menos de {RANK_RULES.minRegionParticipants} participantes não têm a nota
             divulgada.
           </li>
           <li>
@@ -223,9 +224,9 @@ export default function PrivacidadePage() {
           </li>
         </ul>
         <p>
-          <strong>Se você tem um personal:</strong> quando ele exclui a conta dele, os treinos, o histórico, as
-          anamneses, as avaliações e as mensagens de quem ainda está vinculado a ele também são apagados. Para guardar
-          seu histórico, encerre o vínculo antes, em <strong>Minha conta</strong>.
+          <strong>Se você tem um personal:</strong> quando ele exclui a conta dele, você continua com seus
+          treinos, histórico, avaliações e fotos e recebe um aviso. As mensagens entre vocês e as anotações dele são
+          apagadas.
         </p>
       </LegalSection>
 

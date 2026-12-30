@@ -41,8 +41,8 @@ export default function TermosPage() {
         <ul>
           <li>Você cria a conta com e-mail e senha ou pelo Google, como personal ou para treinar.</li>
           <li>
-            Quem treina pode usar o app sem personal. Para ter um, precisa aceitar o convite dele, que vale por 7 dias
-            e só pode ser usado uma vez.
+            Quem treina pode usar o app sem personal. Para ter um, precisa abrir o link de convite dele e
+            aceitar.
           </li>
           <li>O TreinaPro é destinado a maiores de 18 anos. Ao aceitar estes termos, você declara ter essa idade.</li>
         </ul>
