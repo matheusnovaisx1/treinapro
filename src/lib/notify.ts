@@ -53,6 +53,15 @@ export function feeReminderNotice(personalName: string | null | undefined, days:
   return { title, body: `Toque para pagar ${firstName(personalName, 'seu personal')} ou avisar que já pagou.`, url: '/aluno/mensalidade' };
 }
 
+// Sem nome nem objetivo: o aviso aparece com a tela bloqueada.
+export function contactRequestNotice(): PushPayload {
+  return { title: 'Alguém quer treinar com você!', body: 'Toque para ver o contato e responder.', url: '/personal/novos-alunos' };
+}
+
+export function contactAcceptedNotice(personalName: string | null | undefined): PushPayload {
+  return { title: `${firstName(personalName, 'O personal')} aceitou você!`, body: 'Toque para começar a treinar junto.', url: '/aluno/personais' };
+}
+
 /**
  * Avisa uma pessoa em todos os aparelhos dela, uma única vez por chave. Nunca lança
  * erro: roda depois da resposta e não pode atrapalhar o que já foi salvo.

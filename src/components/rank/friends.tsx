@@ -83,7 +83,7 @@ export function NoFriendsYet() {
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <DumbbellMascot size={84} />
       <p className="max-w-xs text-sm text-muted-foreground">
-        Mande o link para quem treina com você. Quando a pessoa pedir para entrar, você aceita aqui.
+        Busque pelo apelido ou compartilhe seu link. Quando o pedido for aceito, vocês aparecem aqui.
       </p>
     </div>
   );

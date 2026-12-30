@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { sendLessonReminders } from '@/lib/lesson-reminders';
 import { getWebPush, type PushPayload } from '@/lib/push';
 import { pickReminder } from '@/lib/reminders';
 import { computeStreak } from '@/lib/streak';
@@ -13,7 +14,8 @@ const PAGE = 1000;
 // GET /api/cron/lembrete-treino
 // Cron diário (9h em Brasília). Quem recebe e o que recebe está em pickReminder.
 // Cada pessoa recebe no máximo um aviso por dia, somando os de amigo (push_claim_day),
-// e quem desligou os lembretes em Minha conta não recebe nada daqui.
+// fora o de aula marcada (sendLessonReminders). Quem desligou os lembretes em Minha
+// conta não recebe nada daqui.
 // Protegido pelo CRON_SECRET. Retorna diagnóstico.
 export async function GET(request: Request) {
   // Fail-closed: sem CRON_SECRET configurado, o endpoint fica indisponível
@@ -38,6 +40,7 @@ export async function GET(request: Request) {
 
   // Perfis que são alunos, entre os inscritos, e seus student_id.
   const userIds = Array.from(new Set(subs.map((s) => s.user_id)));
+  const lessonReminders = isTest ? 0 : await sendLessonReminders(admin, userIds);
   const { data: students } = await admin
     .from('students')
     .select('id, profile_id')
@@ -148,6 +151,7 @@ export async function GET(request: Request) {
     ok: true,
     totalSubs: subs.length,
     alunos: profileToStudent.size,
+    lessonReminders,
     people: messages.size,
     sent,
     removed: stale.length,

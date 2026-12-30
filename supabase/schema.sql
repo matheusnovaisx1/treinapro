@@ -1216,7 +1216,7 @@ returns table (region_id smallint) as $$
 $$ language sql security definer stable set search_path = public;
 
 -- ---------- AMIGOS ----------
--- Convite por link e aceite dos dois lados. Não há busca por nome nem e-mail.
+-- Convite por link ou busca pelo apelido do rank, com aceite dos dois lados.
 create table rank_friend_codes (
   profile_id uuid primary key references rank_participants(profile_id) on delete cascade,
   code text not null unique
@@ -3284,6 +3284,469 @@ $$ language plpgsql security definer set search_path = public;
 
 revoke all on function detach_student(uuid, uuid), release_students(uuid) from public, anon, authenticated;
 grant execute on function release_students(uuid) to service_role;
+
+-- 034 — Alunos novos pelo app: personais por região e pedido de contato
+-- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 030. A versão
+-- anterior do site continua funcionando. Pode ser aplicada mais de uma vez.
+--
+-- * o personal só aparece na busca se preencher o anúncio, e sai quando quiser;
+-- * só quem treina sem personal vê a busca e pede contato;
+-- * nome, WhatsApp e mensagem do aluno chegam apenas ao personal escolhido;
+-- * ao recusar, cancelar, fechar com um personal ou passar 60 dias, o contato some.
+-- =========================================================
+
+create table if not exists personal_listings (
+  profile_id uuid primary key references profiles(id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 2 and 40),
+  -- Declarado pelo personal; o app não confere no conselho, e a tela diz isso.
+  cref text not null check (cref ~ '^[0-9]{6}-[GP]/[A-Z]{2}$'),
+  about text check (char_length(about) <= 300),
+  region_ids smallint[] not null default '{}',
+  online boolean not null default false,
+  consent_at timestamptz not null default now(),
+  check (online or cardinality(region_ids) > 0)
+);
+
+create table if not exists contact_requests (
+  id uuid primary key default uuid_generate_v4(),
+  student_id uuid not null references profiles(id) on delete cascade,
+  personal_id uuid not null references profiles(id) on delete cascade,
+  personal_name text not null, -- continua legível se o personal sair da busca
+  student_name text,
+  phone text,
+  region_id smallint references rank_regions(id),
+  goal text check (goal in ('emagrecer', 'massa', 'saude', 'desempenho', 'comecar')),
+  message text check (char_length(message) <= 300),
+  status text not null default 'novo' check (status in ('novo', 'chamado', 'aceito', 'recusado')),
+  created_at timestamptz not null default now(),
+  unique (student_id, personal_id)
+);
+create index if not exists idx_contact_requests_personal on contact_requests(personal_id, created_at desc);
+
+-- Sem policy de escrita: tudo passa pelas funções abaixo.
+alter table personal_listings enable row level security;
+alter table contact_requests enable row level security;
+revoke all on personal_listings, contact_requests from anon, authenticated;
+drop policy if exists "personal_listings_select_own" on personal_listings;
+create policy "personal_listings_select_own" on personal_listings for select using (profile_id = auth.uid());
+grant select on personal_listings to authenticated;
+
+-- ---------- ANÚNCIO DO PERSONAL ----------
+create or replace function personal_listing_save(
+  p_display_name text, p_cref text, p_about text, p_region_ids smallint[], p_online boolean
+)
+returns void as $$
+declare
+  v_regions smallint[];
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'personal') then
+    raise exception 'NOT_AUTHORIZED: só personais aparecem na busca';
+  end if;
+  select coalesce(array_agg(r.id order by r.id), '{}') into v_regions from rank_regions r where r.id = any (p_region_ids);
+
+  insert into personal_listings (profile_id, display_name, cref, about, region_ids, online)
+  values (
+    auth.uid(), regexp_replace(btrim(p_display_name), '\s+', ' ', 'g'), upper(btrim(p_cref)),
+    nullif(btrim(p_about), ''), v_regions, coalesce(p_online, false)
+  )
+  on conflict (profile_id) do update set
+    display_name = excluded.display_name, cref = excluded.cref, about = excluded.about,
+    region_ids = excluded.region_ids, online = excluded.online;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function personal_listing_leave()
+returns void as $$
+  delete from personal_listings where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- ---------- BUSCA ----------
+-- Quem treina sem personal. Fica de fora quem já tem, para a busca não tirar aluno
+-- de ninguém.
+create or replace function is_solo_student()
+returns boolean as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'aluno' and personal_id is null);
+$$ language sql security definer stable set search_path = public;
+
+-- Primeiro quem atende na região, depois só online. A ordem muda a cada dia, para
+-- ninguém ficar sempre no topo.
+create or replace function personal_directory(p_region_id integer default null)
+returns table (
+  id uuid, display_name text, cref text, about text, region_ids smallint[], online boolean, avatar_url text
+) as $$
+  select l.profile_id, l.display_name, l.cref, l.about, l.region_ids, l.online, coalesce(p.avatar_url, p.brand_logo_url)
+  from personal_listings l join profiles p on p.id = l.profile_id
+  where is_solo_student()
+    and (p_region_id is null or p_region_id = any (l.region_ids) or l.online)
+  order by coalesce(p_region_id = any (l.region_ids), false) desc,
+    md5(l.profile_id::text || (now() at time zone 'America/Sao_Paulo')::date::text)
+  limit 60;
+$$ language sql security definer stable set search_path = public;
+
+-- ---------- PEDIDO DE CONTATO ----------
+create or replace function contact_request_send(
+  p_personal_id uuid, p_name text, p_phone text, p_region_id integer, p_goal text, p_message text
+)
+returns uuid as $$
+declare
+  v_id uuid;
+  v_personal_name text;
+  v_name text := regexp_replace(btrim(p_name), '\s+', ' ', 'g');
+  v_phone text := regexp_replace(p_phone, '\D', '', 'g');
+begin
+  -- Trava a própria linha: dois envios ao mesmo tempo não passam do limite.
+  perform 1 from profiles where id = auth.uid() for update;
+  if not is_solo_student() then
+    raise exception 'NOT_AUTHORIZED: só quem treina sem personal pede contato';
+  end if;
+  select l.display_name into v_personal_name from personal_listings l where l.profile_id = p_personal_id;
+  if v_personal_name is null then
+    raise exception 'NOT_LISTED';
+  end if;
+  if coalesce(char_length(v_name), 0) not between 2 and 60 or coalesce(v_phone, '') !~ '^[1-9][0-9]{9,10}$' then
+    raise exception 'INVALID_CONTACT';
+  end if;
+
+  delete from contact_requests where created_at < now() - interval '60 days';
+  if exists (select 1 from contact_requests where student_id = auth.uid() and personal_id = p_personal_id) then
+    raise exception 'ALREADY_SENT';
+  end if;
+  if (select count(*) from contact_requests where student_id = auth.uid() and status <> 'recusado') >= 3 then
+    raise exception 'TOO_MANY';
+  end if;
+
+  insert into contact_requests (student_id, personal_id, personal_name, student_name, phone, region_id, goal, message)
+  values (auth.uid(), p_personal_id, v_personal_name, v_name, v_phone, p_region_id, p_goal, nullif(btrim(p_message), ''))
+  returning id into v_id;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Recusado não pode ser apagado pelo aluno: senão ele pediria de novo na mesma hora.
+create or replace function contact_request_cancel(p_id uuid)
+returns void as $$
+  delete from contact_requests where id = p_id and student_id = auth.uid() and status <> 'recusado';
+$$ language sql security definer set search_path = public;
+
+-- Do lado do aluno. O convite só aparece depois que o personal aceita.
+create or replace function contact_requests_mine()
+returns table (id uuid, personal_id uuid, personal_name text, status text, created_at timestamptz, invite_token text) as $$
+  select c.id, c.personal_id, c.personal_name, c.status, c.created_at,
+    case when c.status = 'aceito' then
+      (select i.token from invites i where i.personal_id = c.personal_id and i.reusable and i.status = 'pending' limit 1)
+    end
+  from contact_requests c
+  where c.student_id = auth.uid() and c.created_at >= now() - interval '60 days'
+  order by c.created_at desc;
+$$ language sql security definer stable set search_path = public;
+
+-- Do lado do personal.
+create or replace function contact_requests_inbox()
+returns table (
+  id uuid, student_name text, phone text, region_id smallint, goal text, message text, status text, created_at timestamptz
+) as $$
+  select c.id, c.student_name, c.phone, c.region_id, c.goal, c.message, c.status, c.created_at
+  from contact_requests c
+  where c.personal_id = auth.uid() and c.status <> 'recusado' and c.created_at >= now() - interval '60 days'
+  order by c.created_at desc;
+$$ language sql security definer stable set search_path = public;
+
+-- Devolve o aluno, para o servidor avisar no celular. Recusar apaga o contato.
+create or replace function contact_request_answer(p_id uuid, p_status text)
+returns uuid as $$
+declare
+  v_student uuid;
+begin
+  if p_status is null or p_status not in ('chamado', 'aceito', 'recusado') then
+    raise exception 'INVALID_STATUS';
+  end if;
+  update contact_requests set
+    status = case when status = 'aceito' and p_status = 'chamado' then status else p_status end,
+    student_name = case when p_status = 'recusado' then null else student_name end,
+    phone = case when p_status = 'recusado' then null else phone end,
+    region_id = case when p_status = 'recusado' then null else region_id end,
+    goal = case when p_status = 'recusado' then null else goal end,
+    message = case when p_status = 'recusado' then null else message end
+  where id = p_id and personal_id = auth.uid() and status <> 'recusado'
+    and created_at >= now() - interval '60 days'
+  returning student_id into v_student;
+  if v_student is null then
+    raise exception 'NOT_FOUND';
+  end if;
+  return v_student;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Quem passou a ter personal não procura mais: os pedidos e o telefone somem.
+create or replace function contact_requests_close()
+returns trigger as $$
+begin
+  delete from contact_requests where student_id = new.id;
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace trigger trg_contact_requests_close
+  after update of personal_id on profiles
+  for each row when (new.personal_id is not null and old.personal_id is distinct from new.personal_id)
+  execute function contact_requests_close();
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  personal_listing_save(text, text, text, smallint[], boolean), personal_listing_leave(), is_solo_student(),
+  personal_directory(integer), contact_request_send(uuid, text, text, integer, text, text), contact_request_cancel(uuid),
+  contact_requests_mine(), contact_requests_inbox(), contact_request_answer(uuid, text), contact_requests_close()
+from public, anon, authenticated;
+grant execute on function
+  personal_listing_save(text, text, text, smallint[], boolean), personal_listing_leave(),
+  personal_directory(integer), contact_request_send(uuid, text, text, integer, text, text), contact_request_cancel(uuid),
+  contact_requests_mine(), contact_requests_inbox(), contact_request_answer(uuid, text)
+to authenticated;
+=======
+-- Aplicar após a 031, antes de publicar a busca por apelido.
+create or replace function public.rank_friend_search(p_query text)
+returns table (profile_code uuid, display_name text, photo text, status text)
+language sql stable security definer set search_path = public as $$
+  select p.profile_code, p.display_name, public.rank_photo(p.show_photo, a.photo_name),
+    case when f.id is null then 'nenhum'
+         when f.accepted_at is not null then 'amigos'
+         when f.requester_id = auth.uid() then 'enviado'
+         else 'recebido' end
+  from rank_participants p
+  join profiles a on a.id = p.profile_id
+  left join rank_friendships f
+    on (f.requester_id = auth.uid() and f.addressee_id = p.profile_id)
+    or (f.requester_id = p.profile_id and f.addressee_id = auth.uid())
+  where exists (select 1 from rank_participants where profile_id = auth.uid())
+    and p.profile_id <> auth.uid()
+    and char_length(btrim(p_query)) between 2 and 24
+    and strpos(lower(p.display_name), lower(btrim(p_query))) > 0
+  order by lower(p.display_name) = lower(btrim(p_query)) desc,
+           lower(p.display_name), p.profile_code
+  limit 20;
+$$;
+
+-- Reutiliza o fluxo de convite (limite, pedido recíproco e aceite).
+-- O código do link nunca sai do banco nesta operação.
+create or replace function public.rank_friend_add(p_profile_code uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_other uuid;
+  v_code text;
+begin
+  if not exists (select 1 from rank_participants where profile_id = auth.uid()) then
+    raise exception 'NOT_PARTICIPANT';
+  end if;
+  select profile_id into v_other from rank_participants
+    where profile_code = p_profile_code and profile_id <> auth.uid();
+  if v_other is null then raise exception 'INVALID_PROFILE'; end if;
+
+  insert into rank_friend_codes (profile_id, code)
+    values (v_other, left(replace(gen_random_uuid()::text, '-', ''), 12))
+    on conflict (profile_id) do nothing;
+  select code into v_code from rank_friend_codes where profile_id = v_other for share;
+  return rank_friend_request(v_code);
+end;
+$$;
+
+revoke all on function public.rank_friend_search(text), public.rank_friend_add(uuid) from public, anon;
+grant execute on function public.rank_friend_search(text), public.rank_friend_add(uuid) to authenticated;
+
+-- ==================================================
+
+-- ---------------------------------------------------------
+-- AGENDA DE AULAS (ver migration 035)
+-- ---------------------------------------------------------
+create table if not exists lessons (
+  id uuid primary key default gen_random_uuid(),
+  personal_id uuid not null references profiles(id) on delete cascade,
+  student_id uuid not null references students(id) on delete cascade,
+  -- Aulas marcadas juntas ("toda segunda e quarta") têm o mesmo series_id.
+  series_id uuid,
+  starts_at timestamptz not null,
+  minutes integer not null check (minutes between 15 and 240),
+  place text check (char_length(place) <= 80),
+  -- marcada: espera o aluno; remarcar: espera o personal.
+  status text not null default 'marcada' check (status in ('marcada', 'confirmada', 'remarcar', 'cancelada')),
+  proposed_at timestamptz,
+  note text check (char_length(note) <= 200),
+  -- Quem mexeu por último. Tudo que muda na mesma ação tem o mesmo updated_at.
+  updated_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_lessons_personal on lessons(personal_id, starts_at);
+create index if not exists idx_lessons_student on lessons(student_id, starts_at);
+create index if not exists idx_lessons_starts on lessons(starts_at);
+
+alter table lessons enable row level security;
+revoke all on lessons from anon, authenticated;
+grant select on lessons to authenticated;
+grant all on lessons to service_role;
+
+drop policy if exists "lessons_personal_select" on lessons;
+create policy "lessons_personal_select" on lessons for select to authenticated
+  using (personal_id = (select auth.uid()) and is_personal_of_student(student_id));
+
+drop policy if exists "lessons_student_select" on lessons;
+create policy "lessons_student_select" on lessons for select to authenticated
+  using (is_owner_of_student(student_id));
+
+-- ---------- PERSONAL ----------
+-- Dias e hora são os de Brasília. Devolve uma das aulas criadas.
+create or replace function lesson_create(p_student_id uuid, p_days date[], p_time time, p_minutes integer, p_place text default null)
+returns uuid as $$
+declare
+  v_series uuid := case when cardinality(p_days) > 1 then gen_random_uuid() end;
+  v_id uuid;
+begin
+  if not exists (
+    select 1 from students s where s.id = p_student_id and s.personal_id = auth.uid() and s.profile_id <> s.personal_id
+  ) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  if p_time is null or coalesce(cardinality(p_days), 0) not between 1 and 200 then
+    raise exception 'INVALID';
+  end if;
+  if exists (
+    select 1 from unnest(p_days) d
+    where d is null or (d + p_time) at time zone 'America/Sao_Paulo' <= now() or d > current_date + 400
+  ) then
+    raise exception 'PAST';
+  end if;
+
+  with created as (
+    insert into lessons (personal_id, student_id, series_id, starts_at, minutes, place, updated_by)
+    select auth.uid(), p_student_id, v_series, (d + p_time) at time zone 'America/Sao_Paulo', p_minutes,
+      nullif(trim(p_place), ''), auth.uid()
+    from (select distinct unnest(p_days) as d) x
+    returning id, starts_at
+  )
+  select id into v_id from created order by starts_at limit 1;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Muda dia, hora, duração ou local. Com p_following, as próximas da mesma repetição que
+-- caem no mesmo dia da semana e hora mudam junto. Mudou o horário, o aluno confirma de novo.
+create or replace function lesson_move(
+  p_id uuid, p_day date, p_time time, p_minutes integer, p_place text default null, p_following boolean default false
+)
+returns void as $$
+declare
+  v lessons%rowtype;
+  v_new timestamptz := (p_day + p_time) at time zone 'America/Sao_Paulo';
+begin
+  select * into v from lessons where id = p_id for update;
+  if v.id is null or v.personal_id <> auth.uid() or not is_personal_of_student(v.student_id) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  if v.status = 'cancelada' then raise exception 'CHANGED'; end if;
+  if v_new is null then raise exception 'INVALID'; end if;
+  if v_new <= now() or p_day > current_date + 400 then raise exception 'PAST'; end if;
+
+  update lessons l set
+    starts_at = l.starts_at + (v_new - v.starts_at),
+    minutes = p_minutes,
+    place = nullif(trim(p_place), ''),
+    status = case when v_new <> v.starts_at or l.status = 'remarcar' then 'marcada' else l.status end,
+    proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where l.id = v.id or (
+    p_following and l.series_id = v.series_id and l.status <> 'cancelada' and l.starts_at > v.starts_at
+    and to_char(l.starts_at at time zone 'America/Sao_Paulo', 'ID HH24:MI') = to_char(v.starts_at at time zone 'America/Sao_Paulo', 'ID HH24:MI')
+  );
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Aceita o horário que o aluno sugeriu. p_proposed é o que estava na tela: se o aluno
+-- mudou a sugestão no meio tempo, nada acontece.
+create or replace function lesson_accept(p_id uuid, p_proposed timestamptz)
+returns void as $$
+begin
+  if p_proposed <= now() then raise exception 'PAST'; end if;
+  update lessons set starts_at = proposed_at, status = 'confirmada', proposed_at = null, note = null,
+    updated_by = auth.uid(), updated_at = now()
+  where id = p_id and personal_id = auth.uid() and is_personal_of_student(student_id)
+    and status = 'remarcar' and proposed_at = p_proposed;
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Com p_following, cancela esta e todas as próximas marcadas junto com ela.
+create or replace function lesson_cancel(p_id uuid, p_following boolean default false)
+returns void as $$
+declare
+  v lessons%rowtype;
+begin
+  select * into v from lessons where id = p_id for update;
+  if v.id is null or v.personal_id <> auth.uid() or not is_personal_of_student(v.student_id) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  update lessons set status = 'cancelada', proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where status <> 'cancelada' and starts_at > now()
+    and (id = v.id or (p_following and series_id = v.series_id and starts_at > v.starts_at));
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- ALUNO ----------
+-- Confirma o que estava na tela: p_seen é o updated_at mais novo que ele viu. Aula que
+-- mudou depois disso fica de fora, para ninguém confirmar um horário que não leu.
+create or replace function lesson_confirm(p_ids uuid[], p_seen timestamptz)
+returns integer as $$
+declare
+  v_count integer;
+begin
+  update lessons set status = 'confirmada', proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where id = any(p_ids) and is_owner_of_student(student_id) and personal_id = my_personal_id()
+    and status in ('marcada', 'remarcar') and starts_at > now() and updated_at <= p_seen;
+  get diagnostics v_count = row_count;
+  if v_count = 0 then raise exception 'CHANGED'; end if;
+  return v_count;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Pede para remarcar. Dia e hora são uma sugestão e podem faltar.
+create or replace function lesson_ask_change(p_id uuid, p_seen timestamptz, p_day date default null, p_time time default null, p_note text default null)
+returns void as $$
+declare
+  v_new timestamptz := (p_day + p_time) at time zone 'America/Sao_Paulo';
+begin
+  if v_new <= now() or p_day > current_date + 400 then raise exception 'PAST'; end if;
+  update lessons set status = 'remarcar', proposed_at = v_new, note = nullif(trim(p_note), ''),
+    updated_by = auth.uid(), updated_at = now()
+  where id = p_id and is_owner_of_student(student_id) and personal_id = my_personal_id()
+    and status <> 'cancelada' and starts_at > now() and updated_at <= p_seen;
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- FIM DO ACOMPANHAMENTO ----------
+-- Quem troca ou encerra não fica com aula marcada com o personal antigo.
+create or replace function lessons_drop_upcoming()
+returns trigger as $$
+begin
+  delete from lessons where student_id = new.id and personal_id = old.personal_id and starts_at > now();
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace trigger trg_lessons_drop_upcoming
+  after update of personal_id on students
+  for each row when (old.personal_id is distinct from new.personal_id)
+  execute function lessons_drop_upcoming();
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  lesson_create(uuid, date[], time, integer, text), lesson_move(uuid, date, time, integer, text, boolean),
+  lesson_accept(uuid, timestamptz), lesson_cancel(uuid, boolean), lesson_confirm(uuid[], timestamptz),
+  lesson_ask_change(uuid, timestamptz, date, time, text), lessons_drop_upcoming()
+from public, anon, authenticated;
+grant execute on function
+  lesson_create(uuid, date[], time, integer, text), lesson_move(uuid, date, time, integer, text, boolean),
+  lesson_accept(uuid, timestamptz), lesson_cancel(uuid, boolean), lesson_confirm(uuid[], timestamptz),
+  lesson_ask_change(uuid, timestamptz, date, time, text)
+to authenticated;
 
 
 -- =========================================================

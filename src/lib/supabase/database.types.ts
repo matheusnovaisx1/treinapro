@@ -10,6 +10,7 @@
 
 import type { FeeCharge, FeeMine, FeeRow } from '@/lib/fees';
 import type { GroupKind, GroupMember, GroupSummary } from '@/lib/groups';
+import type { Lesson } from '@/lib/lessons';
 import type { PixKeyType } from '@/lib/pix';
 import type { UsageReport } from '@/lib/usage';
 
@@ -27,9 +28,14 @@ export type MedalKind = 'geral' | 'regiao' | 'aerobico' | 'musculacao' | 'consta
 export type FriendStatus = 'eu' | 'nenhum' | 'enviado' | 'recebido' | 'amigos';
 export type MicrocycleStatus = 'upcoming' | 'current' | 'done' | 'skipped';
 
+export type ContactGoal = 'emagrecer' | 'massa' | 'saude' | 'desempenho' | 'comecar';
+export type ContactStatus = 'novo' | 'chamado' | 'aceito' | 'recusado';
+
 export type Database = {
   public: {
     Tables: {
+      // Agenda de aulas (ver migration 035); escrita só pelas funções lesson_*.
+      lessons: { Row: Lesson; Insert: never; Update: never; Relationships: [] };
       profiles: {
         Row: {
           id: string;
@@ -427,6 +433,20 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      personal_listings: {
+        Row: {
+          profile_id: string;
+          display_name: string;
+          cref: string;
+          about: string | null;
+          region_ids: number[];
+          online: boolean;
+          consent_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       rank_medals: {
         Row: {
           id: string;
@@ -559,6 +579,11 @@ export type Database = {
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
       rank_friend_code: { Args: { p_renew?: boolean }; Returns: string | null };
       rank_friend_preview: { Args: { p_code: string }; Returns: { display_name: string; status: FriendStatus }[] };
+      rank_friend_search: {
+        Args: { p_query: string };
+        Returns: { profile_code: string; display_name: string; photo: string | null; status: FriendStatus }[];
+      };
+      rank_friend_add: { Args: { p_profile_code: string }; Returns: FriendStatus };
       rank_friend_request: { Args: { p_code: string }; Returns: FriendStatus };
       rank_friend_accept: { Args: { p_id: string }; Returns: undefined };
       rank_friend_remove: { Args: { p_id: string }; Returns: undefined };
@@ -609,6 +634,73 @@ export type Database = {
       link_notices_mine: { Args: Record<string, never>; Returns: { other_name: string | null }[] };
       link_notices_seen: { Args: Record<string, never>; Returns: undefined };
       release_students: { Args: { p_personal: string }; Returns: number };
+      lesson_create: { Args: { p_student_id: string; p_days: string[]; p_time: string; p_minutes: number; p_place?: string | null }; Returns: string };
+      lesson_move: {
+        Args: { p_id: string; p_day: string; p_time: string; p_minutes: number; p_place?: string | null; p_following?: boolean };
+        Returns: undefined;
+      };
+      lesson_accept: { Args: { p_id: string; p_proposed: string }; Returns: undefined };
+      lesson_cancel: { Args: { p_id: string; p_following?: boolean }; Returns: undefined };
+      lesson_confirm: { Args: { p_ids: string[]; p_seen: string }; Returns: number };
+      lesson_ask_change: {
+        Args: { p_id: string; p_seen: string; p_day?: string | null; p_time?: string | null; p_note?: string | null };
+        Returns: undefined;
+      };
+      // Alunos novos pelo app (ver migration 034)
+      personal_listing_save: {
+        Args: { p_display_name: string; p_cref: string; p_about: string; p_region_ids: number[]; p_online: boolean };
+        Returns: undefined;
+      };
+      personal_listing_leave: { Args: Record<string, never>; Returns: undefined };
+      personal_directory: {
+        Args: { p_region_id?: number };
+        Returns: {
+          id: string;
+          display_name: string;
+          cref: string;
+          about: string | null;
+          region_ids: number[];
+          online: boolean;
+          avatar_url: string | null;
+        }[];
+      };
+      contact_request_send: {
+        Args: {
+          p_personal_id: string;
+          p_name: string;
+          p_phone: string;
+          p_region_id: number | null;
+          p_goal: ContactGoal | null;
+          p_message: string;
+        };
+        Returns: string;
+      };
+      contact_request_cancel: { Args: { p_id: string }; Returns: undefined };
+      contact_requests_mine: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          personal_id: string;
+          personal_name: string;
+          status: ContactStatus;
+          created_at: string;
+          invite_token: string | null;
+        }[];
+      };
+      contact_requests_inbox: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          student_name: string;
+          phone: string;
+          region_id: number | null;
+          goal: ContactGoal | null;
+          message: string | null;
+          status: ContactStatus;
+          created_at: string;
+        }[];
+      };
+      contact_request_answer: { Args: { p_id: string; p_status: string }; Returns: string };
       push_claim_once: { Args: { p_key: string }; Returns: boolean };
       // Mensalidades com Pix (ver migration 038)
       fee_settings_mine: {

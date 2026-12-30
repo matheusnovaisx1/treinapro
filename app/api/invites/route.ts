@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { nanoid } from 'nanoid';
+import { classInviteToken } from '@/lib/class-invite';
 import { createClient } from '@/lib/supabase/server';
-import { getPlanTier } from '@/lib/plans';
 
 // POST /api/invites  { trocar?: true }
 // Devolve o link da turma do personal autenticado, que serve para todos os alunos dele.
@@ -24,42 +23,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
   }
 
-  const tier = getPlanTier(profile.plan);
-
-  if (tier.studentLimit !== null) {
-    const { count } = await supabase.from('students').select('id', { count: 'exact', head: true }).eq('personal_id', user.id);
-
-    if ((count ?? 0) >= tier.studentLimit) {
-      return NextResponse.json({ error: 'PLAN_LIMIT_REACHED' }, { status: 402 });
-    }
-  }
-
   const body = await request.json().catch(() => ({}));
-  const current = () =>
-    supabase.from('invites').select('token').eq('personal_id', user.id).eq('reusable', true).eq('status', 'pending').maybeSingle();
-  const reply = (token: string) => NextResponse.json({ inviteUrl: `${process.env.NEXT_PUBLIC_APP_URL}/convite/${token}` });
-
-  if (body.trocar === true) {
-    const { error } = await supabase
-      .from('invites')
-      .update({ status: 'expired' })
-      .eq('personal_id', user.id)
-      .eq('reusable', true)
-      .eq('status', 'pending');
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  } else {
-    const { data } = await current();
-    if (data) return reply(data.token);
-  }
-
-  const token = nanoid(24);
-  const { error } = await supabase
-    .from('invites')
-    .insert({ personal_id: user.id, token, reusable: true, expires_at: '2100-01-01T00:00:00Z' });
-  if (!error) return reply(token);
-
-  // Duas chamadas ao mesmo tempo: a outra já criou o link.
-  const { data: raced } = await current();
-  if (raced) return reply(raced.token);
-  return NextResponse.json({ error: error.message }, { status: 500 });
+  const { token, error } = await classInviteToken(supabase, user.id, profile.plan, body.trocar === true);
+  if (token) return NextResponse.json({ inviteUrl: `${process.env.NEXT_PUBLIC_APP_URL}/convite/${token}` });
+  return NextResponse.json({ error }, { status: error === 'PLAN_LIMIT_REACHED' ? 402 : 500 });
 }
