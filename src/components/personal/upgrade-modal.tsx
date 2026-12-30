@@ -1,26 +1,28 @@
 'use client';
 
 import { useState } from 'react';
-import { Crown, Loader2, Check } from 'lucide-react';
+import { Crown, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { formatCurrencyBRL } from '@/lib/utils';
-import { PLAN_TIERS, type PlanId } from '@/lib/plans';
+import { PlanCard } from '@/components/plan-card';
+import { offeredPlans } from '@/lib/plan-offer';
+import type { PlanId } from '@/lib/plans';
 
 export function UpgradeModal({
   open,
   onOpenChange,
   currentPlan = 'free',
+  paidOpen,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   currentPlan?: PlanId;
+  paidOpen: boolean;
 }) {
   const [loadingTier, setLoadingTier] = useState<PlanId | null>(null);
 
   // Mostra apenas os planos pagos acima do plano atual do personal.
-  const options = PLAN_TIERS.filter((p) => p.id !== 'free' && p.id !== currentPlan);
+  const options = offeredPlans(paidOpen).filter((p) => p.id !== 'free' && p.id !== currentPlan);
 
   async function handleUpgrade(tier: PlanId) {
     setLoadingTier(tier);
@@ -44,29 +46,16 @@ export function UpgradeModal({
           </div>
           <DialogTitle className="text-center">Você atingiu o limite do seu plano</DialogTitle>
           <DialogDescription className="text-center">
-            Escolha um plano com mais espaço para continuar cadastrando alunos.
+            {paidOpen
+              ? 'Escolha um plano com mais espaço para continuar cadastrando alunos.'
+              : 'Os planos com mais alunos ainda não abriram. Eles chegam em breve, com estes preços.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-2">
           {options.map((plan) => (
-            <Card key={plan.id} className={plan.id === 'pro' ? 'border-accent' : undefined}>
-              <CardContent className="flex h-full flex-col p-4">
-                <h3 className="font-display font-semibold">{plan.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {plan.studentLimit ? `Até ${plan.studentLimit} alunos` : 'Alunos ilimitados'}
-                </p>
-                <p className="mt-2 font-display text-2xl font-bold">
-                  {formatCurrencyBRL(plan.price)}
-                  <span className="text-xs font-normal text-muted-foreground">/mês</span>
-                </p>
-                <ul className="mt-3 flex-1 space-y-1.5 text-xs">
-                  {plan.features.slice(0, 3).map((f) => (
-                    <li key={f} className="flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-success" /> {f}
-                    </li>
-                  ))}
-                </ul>
+            <PlanCard key={plan.id} name={plan.name} price={plan.price} features={plan.features.slice(0, 3)} soon={!paidOpen}>
+              {paidOpen && (
                 <Button
                   variant="accent"
                   size="sm"
@@ -77,13 +66,13 @@ export function UpgradeModal({
                   {loadingTier === plan.id && <Loader2 className="h-4 w-4 animate-spin" />}
                   Assinar {plan.name}
                 </Button>
-              </CardContent>
-            </Card>
+              )}
+            </PlanCard>
           ))}
         </div>
 
         <Button variant="ghost" onClick={() => onOpenChange(false)}>
-          Agora não
+          {paidOpen ? 'Agora não' : 'Entendi'}
         </Button>
       </DialogContent>
     </Dialog>

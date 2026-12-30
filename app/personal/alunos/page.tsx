@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { paidPlansOpen } from '@/lib/plan-offer';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { StudentsList } from '@/components/personal/students-list';
 
@@ -35,7 +36,7 @@ export default async function AlunosPage() {
           <h1 className="font-display text-2xl font-bold">Alunos</h1>
           <p className="text-sm text-muted-foreground">Gerencie sua carteira de alunos.</p>
         </div>
-        <InviteStudentDialog currentPlan={profile?.plan} />
+        <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
       </div>
 
       <StudentsList students={studentsWithActivity as any} />

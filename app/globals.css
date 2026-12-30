@@ -230,3 +230,8 @@ main h1.font-display.text-2xl + p {
 @media (prefers-reduced-motion: reduce) {
   .tp-flame, .tp-tap:active { animation: none; transform: none; }
 }
+
+/* Só no navegador: some no app instalado (data-app vem de app/layout.tsx). */
+html[data-app] .tp-browser-only {
+  display: none;
+}

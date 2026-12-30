@@ -10,6 +10,7 @@ import { LinkCard } from '@/components/link-card';
 import { cn, dayInBrasilia, initials, plural } from '@/lib/utils';
 import { weeklyStats } from '@/lib/weekly-stats';
 import { getPlanTier } from '@/lib/plans';
+import { paidPlansOpen } from '@/lib/plan-offer';
 
 const DAY = 86_400_000;
 
@@ -83,7 +84,7 @@ export default async function PersonalDashboardPage() {
             {hasStudents ? 'Veja como estão seus alunos.' : 'Vamos colocar seu primeiro aluno para treinar?'}
           </p>
         </div>
-        <InviteStudentDialog currentPlan={profile?.plan} />
+        <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
       </header>
 
       <FirstStepsCard
