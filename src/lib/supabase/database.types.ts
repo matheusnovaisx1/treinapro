@@ -35,6 +35,7 @@ export type Database = {
           full_name: string | null;
           email: string;
           avatar_url: string | null;
+          photo_name: string | null;
           personal_id: string | null;
           stripe_customer_id: string | null;
           stripe_subscription_id: string | null;
@@ -368,6 +369,7 @@ export type Database = {
           health_consent_at: string | null;
           friend_alerts: boolean;
           alert_pushed_at: string | null;
+          show_photo: boolean;
         };
         Insert: never;
         Update: never;
@@ -515,6 +517,7 @@ export type Database = {
           in_prize: boolean;
           manual: boolean;
           profile_code: string;
+          photo: string | null;
         }[];
       };
       // Perfil que abre ao tocar em alguém (ver migration 030)
@@ -527,8 +530,10 @@ export type Database = {
           active_days: number;
           is_me: boolean;
           medals: { season: string; kind: MedalKind; place: number }[];
+          photo: string | null;
         }[];
       };
+      rank_set_photo: { Args: { p_on: boolean }; Returns: undefined };
       rank_warm_regions: { Args: Record<string, never>; Returns: { region_id: number }[] };
       rank_friend_code: { Args: { p_renew?: boolean }; Returns: string | null };
       rank_friend_preview: { Args: { p_code: string }; Returns: { display_name: string; status: FriendStatus }[] };
@@ -550,6 +555,7 @@ export type Database = {
           in_prize: boolean;
           manual: boolean;
           profile_code: string;
+          photo: string | null;
         }[];
       };
       // Duelo semanal e aviso de amigo (ver migration 020)
@@ -632,6 +638,7 @@ export type Database = {
           in_prize: boolean;
           manual: boolean;
           profile_code: string;
+          photo: string | null;
         }[];
       };
       rank_group_members_list: { Args: { p_group: string }; Returns: GroupMember[] };
