@@ -144,7 +144,7 @@ export function RegionHeatMap({
         </Button>
       </div>
 
-      <div className="rounded-md bg-muted px-4 py-3 text-sm" aria-live="polite">
+      <div className="rounded-2xl bg-muted px-4 py-3 text-sm" aria-live="polite">
         {selected ? (
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">

@@ -1,10 +1,8 @@
+import { PageHeader } from '@/components/nav/page-header';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { initials } from '@/lib/utils';
+import { cn, initials } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default async function PersonalChatListPage() {
@@ -44,36 +42,35 @@ export default async function PersonalChatListPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Conversas</h1>
-        <p className="text-sm text-muted-foreground">Fale com seus alunos direto pelo app.</p>
-      </div>
+      <PageHeader
+        title="Conversas"
+      />
 
       {rows.length ? (
-        <div className="space-y-2">
+        <ul className="overflow-hidden rounded-3xl bg-card">
           {rows.map((r) => (
-            <Link key={r.studentId} href={`/personal/alunos/${r.studentId}/chat`} className="tp-tap block">
-              <Card className="transition-colors hover:border-accent">
-                <CardContent className="flex items-center gap-3 p-3">
-                  <Avatar className="h-11 w-11">
-                    <AvatarImage src={r.avatar ?? undefined} />
-                    <AvatarFallback>{initials(r.name)}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-medium">{r.name}</span>
-                      {r.unread > 0 && <Badge variant="accent">{r.unread}</Badge>}
-                    </div>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {r.last ? r.last.text : 'Nenhuma mensagem ainda'}
-                    </p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            </Link>
+            <li key={r.studentId} className="group">
+              <Link href={`/personal/alunos/${r.studentId}/chat`} className="flex items-center gap-3.5 pl-4 hover:bg-foreground/5 active:bg-foreground/5">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage src={r.avatar ?? undefined} alt="" className="object-cover" />
+                  <AvatarFallback className="text-sm">{initials(r.name)}</AvatarFallback>
+                </Avatar>
+                <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch border-b py-3.5 pr-4 group-last:border-0">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{r.name}</span>
+                    <span className={cn('block truncate text-sm', r.unread ? 'font-bold' : 'text-muted-foreground')}>{r.last ? r.last.text : 'Mande a primeira mensagem'}</span>
+                  </span>
+                  {r.unread > 0 && (
+                    <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground">
+                      {r.unread}
+                      <span className="sr-only"> não lidas</span>
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <EmptyState emoji="💬" title="Nenhuma conversa ainda" description="Você ainda não tem alunos ativos para conversar." />
       )}

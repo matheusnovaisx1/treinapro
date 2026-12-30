@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
@@ -58,10 +59,11 @@ export default async function NovoTreinoPage(props: {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{searchParams.clone ? 'Clonar treino' : 'Novo treino'}</h1>
-        <p className="text-sm text-muted-foreground">Comece de um treino pronto ou escolha os exercícios. Arraste para reordenar.</p>
-      </div>
+      <PageHeader
+        title={searchParams.clone ? 'Clonar treino' : 'Novo treino'}
+        back={{ href: `/personal/alunos/${params.studentId}`, label: 'o aluno' }}
+        text="Comece de um treino pronto ou escolha os exercícios. Arraste para reordenar."
+      />
       <WorkoutBuilder studentId={params.studentId} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} initialWorkout={initialWorkout} readyMade={readyMade} />
     </div>
   );

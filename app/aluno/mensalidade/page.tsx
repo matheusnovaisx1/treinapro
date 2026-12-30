@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Hourglass } from 'lucide-react';
@@ -33,17 +34,14 @@ export default async function MensalidadePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <header>
-        <h1 className="font-display text-2xl font-bold">Mensalidade</h1>
-        <p className="text-muted-foreground">
-          {fee.amount_cents
-            ? `${brl(fee.amount_cents)} para ${fee.personal_name ?? 'seu personal'}, todo dia ${fee.due_day}.`
-            : `Com ${fee.personal_name ?? 'seu personal'}.`}
-        </p>
-      </header>
+      <PageHeader
+        title="Mensalidade"
+        back={{ href: '/aluno/personal', label: 'Meu personal' }}
+        text={fee.amount_cents ? `${brl(fee.amount_cents)} para ${fee.personal_name ?? 'seu personal'}, todo dia ${fee.due_day}.` : `Com ${fee.personal_name ?? 'seu personal'}.`}
+      />
 
       {open.map((c) => (
-        <section key={c.id} className="space-y-4 rounded-3xl border bg-card p-5">
+        <section key={c.id} className="space-y-4 rounded-3xl bg-card p-5">
           <div className="text-center">
             <h2 className="text-sm font-bold text-muted-foreground first-letter:uppercase">{monthName(c.month, today)}</h2>
             <p className="font-display text-4xl font-extrabold">{brl(c.amount_cents)}</p>
@@ -69,7 +67,7 @@ export default async function MensalidadePage() {
       ))}
 
       {!open.length && (
-        <section className="rounded-3xl border bg-card p-6 text-center">
+        <section className="rounded-3xl bg-card p-6 text-center">
           <p className="text-4xl">✅</p>
           <h2 className="mt-2 font-display text-lg font-bold">Tudo em dia</h2>
           <p className="text-sm text-muted-foreground">Quando a próxima estiver perto de vencer, ela aparece aqui.</p>
@@ -79,7 +77,7 @@ export default async function MensalidadePage() {
       {!!past.length && (
         <section className="space-y-2">
           <h2 className="px-1 font-display font-bold">Histórico</h2>
-          <ul className="divide-y rounded-3xl border bg-card">
+          <ul className="divide-y rounded-3xl bg-card">
             {past.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 p-4">
                 <div>

@@ -18,7 +18,7 @@ export function LinkCard({
   tone?: 'accent' | 'gold';
 }) {
   return (
-    <Link href={href} className="tp-tap flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-accent">
+    <Link href={href} className="tp-tap flex items-center gap-4 rounded-3xl bg-card p-4 transition-colors hover:bg-secondary">
       <span
         className={cn(
           'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',

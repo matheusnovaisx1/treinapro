@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -33,17 +34,11 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-5">
-      <div>
-        <Link href="/aluno/grupos" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground">
-          <ArrowLeft className="h-4 w-4" /> Grupos
-        </Link>
-        <h1 className="break-words font-display text-3xl font-extrabold leading-tight">
-          <span aria-hidden>{GROUP_KINDS[group.kind].emoji}</span> {group.name}
-        </h1>
-        <p className="text-muted-foreground">
-          {plural(group.members, 'pessoa')} · {plural(group.goal_days, 'treino')} por pessoa na semana
-        </p>
-      </div>
+      <PageHeader
+        title={group.name}
+        back={{ href: '/aluno/grupos', label: 'Grupos' }}
+        text={`${plural(group.members, 'pessoa')}, ${plural(group.goal_days, 'treino')} por pessoa na semana`}
+      />
 
       <GroupGoalCard group={group} members={members ?? []} week={currentWeek([]).days[0].date} />
 
@@ -58,7 +53,7 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl font-extrabold">Rank do grupo</h2>
-            <nav className="inline-flex rounded-full bg-muted p-1 text-sm" aria-label="Período do rank">
+            <nav className="inline-flex rounded-2xl bg-foreground/[0.05] p-1 text-sm" aria-label="Período do rank">
               {[
                 { label: 'Semana', href: `/aluno/grupos/${id}`, active: !isMonth },
                 { label: 'Mês', href: `/aluno/grupos/${id}?rank=mes`, active: isMonth },
@@ -68,7 +63,7 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
                   href={i.href}
                   scroll={false}
                   aria-current={i.active ? 'page' : undefined}
-                  className={cn('rounded-full px-4 py-2 font-bold', i.active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+                  className={cn('rounded-xl px-4 py-2 font-bold', i.active ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground')}
                 >
                   {i.label}
                 </Link>

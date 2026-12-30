@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EndLinkCard } from '@/components/end-link-card';
@@ -42,7 +43,7 @@ export default async function AlunoContaPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-display text-2xl font-bold">Minha conta</h1>
+      <PageHeader title="Minha conta" back={{ href: '/aluno/mais', label: 'Mais' }} />
 
       <Card>
         <CardContent className="space-y-5 p-5 text-sm">
@@ -57,8 +58,10 @@ export default async function AlunoContaPage() {
         </CardContent>
       </Card>
 
-      <EnableNotifications explainUnsupported />
-      <ReminderSwitch initial={push?.reminders ?? true} />
+      <section id="avisos" aria-label="Avisos" className="scroll-mt-6 space-y-3">
+        <EnableNotifications explainUnsupported />
+        <ReminderSwitch initial={push?.reminders ?? true} />
+      </section>
 
       {!!assessments && (
         <LinkCard

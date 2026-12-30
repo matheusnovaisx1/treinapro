@@ -39,7 +39,7 @@ const JOURNEYS = [
 
 function Tile({ label, value, note }: { label: string; value: number; note: string }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-3xl bg-card p-4">
       <p className="text-sm font-bold">{label}</p>
       <p className="mt-1 font-display text-4xl font-extrabold">{value.toLocaleString('pt-BR')}</p>
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>

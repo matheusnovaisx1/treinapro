@@ -35,24 +35,24 @@ export function ExerciseGrid({
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {exercises.map((ex) => {
         const thumb = youtubeThumbnail(ex.video_url);
         const demo = demoFor(ex.name);
         return (
-          <Card key={ex.id} className="overflow-hidden">
+          <Card key={ex.id} className="flex overflow-hidden sm:block">
             {thumb ? (
-              <div className="relative h-32 w-full bg-muted">
+              <div className="relative w-28 shrink-0 bg-muted sm:h-32 sm:w-full">
                 <Image src={thumb} alt={ex.name} fill className="object-cover" />
               </div>
             ) : (
               demo && (
-                <div className="flex h-32 justify-center bg-muted py-2">
-                  <DemoFrame demo={demo} t={stillPhase(demo)} className="h-full" />
+                <div className="flex w-28 shrink-0 items-center justify-center bg-muted p-2 sm:h-32 sm:w-full">
+                  <DemoFrame demo={demo} t={stillPhase(demo)} className="h-20 sm:h-full" />
                 </div>
               )
             )}
-            <CardContent className="space-y-2 p-4">
+            <CardContent className="min-w-0 flex-1 space-y-1.5 p-4">
               <p className="font-medium leading-tight">{ex.name}</p>
               <div className="flex flex-wrap gap-1">
                 {!ex.is_public && <Badge>Próprio</Badge>}

@@ -39,7 +39,7 @@ export function MedalGrid({
           return (
             <li
               key={kind}
-              className={cn('flex flex-col items-center rounded-lg border bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
+              className={cn('flex flex-col items-center rounded-3xl bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
             >
               <MedalBadge kind={kind} count={mine.length} />
               <p className="mt-3 text-sm font-bold leading-tight">{info.label}</p>

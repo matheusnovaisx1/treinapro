@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ImportWorkout } from '@/components/import-workout';
@@ -21,10 +22,11 @@ export default async function ImportarTreinoPage(props: { params: Promise<{ stud
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Importar treino</h1>
-        <p className="text-sm text-muted-foreground">Traga para este aluno um treino que está em outro app.</p>
-      </div>
+      <PageHeader
+        title="Importar treino"
+        back={{ href: `/personal/alunos/${student.id}`, label: 'o aluno' }}
+        text="Traga para este aluno um treino que está em outro app."
+      />
       <ImportWorkout studentId={student.id} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} />
     </div>
   );

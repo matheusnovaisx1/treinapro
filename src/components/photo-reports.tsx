@@ -36,10 +36,10 @@ export function PhotoReports({ photos }: { photos: Reported[] }) {
       <h2 className="font-display text-lg font-bold">Fotos denunciadas</h2>
       <ul className="space-y-3">
         {photos.map((p) => (
-          <li key={p.photo} className="flex items-center gap-4 rounded-lg border bg-card p-4">
+          <li key={p.photo} className="flex items-center gap-4 rounded-3xl bg-card p-4">
             <Avatar className="h-24 w-24 rounded-lg">
               <AvatarImage src={photoUrl(p.photo)} alt={`Foto de ${p.display_name}`} />
-              <AvatarFallback className="rounded-lg bg-muted" />
+              <AvatarFallback className="rounded-2xl bg-muted" />
             </Avatar>
             <div className="min-w-0 flex-1 space-y-3">
               <div>

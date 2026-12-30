@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextDayKey, splitWorkouts } from './workouts';
+import { nextDayKey, splitWorkouts, upcomingDay } from './workouts';
 
 const keys = (s: string) => s.split('').map((key) => ({ key }));
 
@@ -14,6 +14,18 @@ describe('nextDayKey', () => {
   });
   it('continua com números quando as letras acabam', () => {
     expect(nextDayKey(keys('ABCDEFGHIJKLMNOPQRSTUVWXYZ'))).toBe('27');
+  });
+});
+
+describe('upcomingDay', () => {
+  it('segue para o próximo dia e volta ao primeiro no fim', () => {
+    expect(upcomingDay(keys('ABC'), 'A')?.key).toBe('B');
+    expect(upcomingDay(keys('ABC'), 'C')?.key).toBe('A');
+  });
+  it('começa pelo primeiro sem histórico ou se o dia foi apagado', () => {
+    expect(upcomingDay(keys('ABC'), null)?.key).toBe('A');
+    expect(upcomingDay(keys('BC'), 'A')?.key).toBe('B');
+    expect(upcomingDay([], 'A')).toBeNull();
   });
 });
 

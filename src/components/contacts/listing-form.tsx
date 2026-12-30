@@ -114,7 +114,7 @@ export function ListingForm({ current, suggested }: { current: Listing | null; s
           maxLength={300}
           rows={3}
           placeholder="Ex.: ajudo iniciantes a pegar gosto pelo treino. Atendo de manhã."
-          className="w-full rounded-md border border-input bg-transparent p-3 text-base sm:text-sm"
+          className="w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-base sm:text-sm"
           value={about}
           onChange={(e) => setAbout(e.target.value)}
         />

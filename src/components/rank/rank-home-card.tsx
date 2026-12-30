@@ -28,7 +28,7 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
   const leaders = rows.filter((r) => r.n <= 3);
 
   return (
-    <section aria-labelledby="rank-inicio" className="rounded-3xl border bg-card p-5">
+    <section aria-labelledby="rank-inicio" className="rounded-3xl bg-card p-5">
       <Link href="/aluno/rank" className="tp-tap flex items-center gap-4">
         {mine && (
           <span className="shrink-0 font-display text-4xl font-black leading-none tracking-tight text-gold tabular-nums">
@@ -47,7 +47,7 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
       </Link>
 
       {leaders.length ? (
-        <ol aria-label="Primeiros colocados do DF" className="mt-4 grid grid-cols-3 gap-2 border-t pt-4">
+        <ol aria-label="Primeiros colocados do DF" className="mt-4 grid grid-cols-3 gap-2">
           {leaders.map((r) => (
             <li key={r.n}>
               <ProfileButton
@@ -59,8 +59,8 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
                 )}
               >
                 <span className="relative mb-1.5" aria-hidden>
-                  <RankAvatar name={r.display_name} photo={r.photo} className="h-12 w-12 bg-muted text-lg" />
-                  <span className="absolute -bottom-1.5 -right-2 text-xl leading-none">{PLACE[r.place - 1]}</span>
+                  <RankAvatar name={r.display_name} photo={r.photo} className="h-14 w-14 bg-foreground/10 text-xl" />
+                  <span className="absolute -bottom-1.5 -right-2 text-2xl leading-none">{PLACE[r.place - 1]}</span>
                 </span>
                 <span className="sr-only">{r.place}º lugar</span>
                 <span className="w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
@@ -71,11 +71,11 @@ export function RankHomeCard({ rows, joined }: { rows: RankRow[] | null; joined:
           ))}
         </ol>
       ) : (
-        <p className="mt-4 border-t pt-4 text-sm font-bold">Ninguém pontuou neste mês. O primeiro lugar está livre!</p>
+        <p className="mt-4 text-sm font-bold">Ninguém pontuou neste mês. O primeiro lugar está livre!</p>
       )}
 
       {!joined && (
-        <Button asChild variant="accent" className="mt-4 h-11 w-full">
+        <Button asChild variant="accent" className="mt-4 h-12 w-full">
           <Link href="/aluno/rank">Entrar no rank</Link>
         </Button>
       )}

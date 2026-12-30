@@ -3,8 +3,7 @@ import { CalendarDays, MessageSquare, Phone, CalendarRange } from 'lucide-react'
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/nav/page-header';
 import { EndLinkCard } from '@/components/end-link-card';
 import { StudentTabs } from '@/components/personal/student-tabs';
 import { isPendingAssessment, measureNumber } from '@/lib/assessments';
@@ -47,49 +46,36 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
 
   const profile = student.profile as any;
 
+  const actions = [
+    { href: `/personal/alunos/${student.id}/chat`, label: 'Chat', icon: MessageSquare },
+    ...(profile?.phone
+      ? [{ href: whatsappLink(profile.phone, `Oi ${profile.full_name?.split(' ')[0] ?? ''}! `), label: 'WhatsApp', icon: Phone, external: true }]
+      : []),
+    { href: `/personal/agenda?aluno=${student.id}`, label: 'Marcar aula', icon: CalendarDays },
+    { href: `/personal/alunos/${student.id}/plano`, label: 'Plano', icon: CalendarRange },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <Avatar className="h-14 w-14 shrink-0">
-            <AvatarImage src={profile?.avatar_url ?? undefined} />
-            <AvatarFallback className="text-base">{initials(profile?.full_name)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate font-display text-2xl font-bold">{profile?.full_name ?? 'Aluno'}</h1>
-              <Badge variant={student.status === 'active' ? 'success' : 'secondary'} className="shrink-0">
-                {student.status === 'active' ? 'Ativo' : student.status}
-              </Badge>
-            </div>
-            <p className="truncate text-sm text-muted-foreground">{profile?.email}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {profile?.phone && (
-            <Button variant="outline" asChild>
-              <a href={whatsappLink(profile.phone, `Oi ${profile.full_name?.split(' ')[0] ?? ''}! `)} target="_blank" rel="noreferrer">
-                <Phone className="h-4 w-4" /> WhatsApp
-              </a>
-            </Button>
-          )}
-          <Button variant="outline" asChild>
-            <Link href={`/personal/agenda?aluno=${student.id}`}>
-              <CalendarDays className="h-4 w-4" /> Marcar aula
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href={`/personal/alunos/${student.id}/plano`}>
-              <CalendarRange className="h-4 w-4" /> Periodização
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href={`/personal/alunos/${student.id}/chat`}>
-              <MessageSquare className="h-4 w-4" /> Chat
-            </Link>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title={profile?.full_name ?? 'Aluno'} back={{ href: '/personal/alunos', label: 'Alunos' }}>
+        <Avatar className="h-12 w-12">
+          <AvatarImage src={profile?.avatar_url ?? undefined} alt="" className="object-cover" />
+          <AvatarFallback className="text-sm">{initials(profile?.full_name)}</AvatarFallback>
+        </Avatar>
+      </PageHeader>
+
+      <nav aria-label="Ações com o aluno" className="flex gap-2">
+        {actions.map(({ href, label, icon: Icon, external = false }) => (
+          <Link
+            key={label}
+            href={href}
+            {...(external && { target: '_blank', rel: 'noreferrer' })}
+            className="tp-tap flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl bg-card px-1 py-3 text-xs font-bold hover:bg-secondary"
+          >
+            <Icon className="h-5 w-5 text-accent" /> {label}
+          </Link>
+        ))}
+      </nav>
 
       <StudentTabs
         studentId={student.id}

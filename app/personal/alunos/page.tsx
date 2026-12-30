@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { createClient } from '@/lib/supabase/server';
 import { paidPlansOpen } from '@/lib/plan-offer';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
@@ -31,13 +32,9 @@ export default async function AlunosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Alunos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie sua carteira de alunos.</p>
-        </div>
+      <AreaTabs>
         <InviteStudentDialog currentPlan={profile?.plan} paidOpen={paidPlansOpen()} />
-      </div>
+      </AreaTabs>
 
       <StudentsList students={studentsWithActivity as any} />
     </div>

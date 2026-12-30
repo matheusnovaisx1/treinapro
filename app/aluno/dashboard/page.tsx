@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Award, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Repeat, Swords, UserSearch } from 'lucide-react';
+import { ArrowRight, CalendarDays, Camera, ChevronDown, ClipboardList, Dumbbell, Flame, MessageSquare, Swords, UserSearch, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { feeToPay, StudentFeeCard } from '@/components/fee-home-card';
@@ -21,7 +21,7 @@ import { StartWorkoutLabel } from '@/components/aluno/start-workout-label';
 import { lessonWhen } from '@/lib/lessons';
 import { loadProgress } from '@/lib/student-progress';
 import { isPendingAssessment } from '@/lib/assessments';
-import { splitWorkouts } from '@/lib/workouts';
+import { splitWorkouts, upcomingDay } from '@/lib/workouts';
 import { dayInBrasilia, plural } from '@/lib/utils';
 import { GROUP_COOKIE, GROUP_KINDS } from '@/lib/groups';
 import { FRIEND_COOKIE, isFriendCode, joinedBeforeProfile, season } from '@/lib/rank';
@@ -48,7 +48,7 @@ export default async function AlunoDashboardPage() {
         .eq('is_active', true)
         .order('created_at', { ascending: false })
     : { data: null };
-  const { routine: workout, extras } = splitWorkouts(activeWorkouts ?? []);
+  const { routine: workout } = splitWorkouts(activeWorkouts ?? []);
 
   let nextDay: any = null;
   if (workout) {
@@ -61,8 +61,7 @@ export default async function AlunoDashboardPage() {
       .limit(1)
       .maybeSingle();
 
-    const lastIndex = lastLog ? days.findIndex((d) => d.key === lastLog.day_key) : -1;
-    nextDay = days[(lastIndex + 1) % (days.length || 1)] ?? null;
+    nextDay = upcomingDay(days, lastLog?.day_key);
   }
 
   // Desafio ativo + posição do aluno no ranking.
@@ -94,7 +93,7 @@ export default async function AlunoDashboardPage() {
     : { data: null };
   const pendingAssessments = (requestedAssessments ?? []).filter(isPendingAssessment).length;
 
-  const { streak, activeDays, week, upNext } = await loadProgress(supabase, user!.id, student?.id);
+  const { streak, activeDays, week } = await loadProgress(supabase, user!.id, student?.id);
   const { trainedToday } = streak;
 
   // Meta da semana: um treino para cada dia da rotina ativa.
@@ -105,7 +104,7 @@ export default async function AlunoDashboardPage() {
   const jar = await cookies();
   const groupCode = jar.get(GROUP_COOKIE)?.value;
   const friendCode = jar.get(FRIEND_COOKIE)?.value;
-  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: personals }, { data: nextLessons }, { data: fee }] =
+  const [{ data: rankRows }, { data: rankMe }, { data: rankAlerts }, { data: groups }, { data: groupInvites }, { data: friendInvites }, { data: linkNotices }, { count: unread }, { data: contacts }, { data: nextLessons }, { data: fee }] =
     await Promise.all([
       supabase.rpc('rank_board_rows', { p_season: season(), p_limit: 3 }),
       supabase.from('rank_participants').select('consent_at').eq('profile_id', user!.id).maybeSingle(),
@@ -123,7 +122,6 @@ export default async function AlunoDashboardPage() {
             .is('read_at', null)
         : { count: 0 },
       isSolo ? supabase.rpc('contact_requests_mine') : { data: null },
-      isSolo ? supabase.rpc('personal_directory', {}) : { data: null },
       student && profile?.personal_id
         ? supabase
             .from('lessons')
@@ -239,19 +237,9 @@ export default async function AlunoDashboardPage() {
       ? [
           {
             href: '/aluno/agenda',
-            icon: <CalendarDays className="h-6 w-6" />,
+            icon: <CalendarDays />,
             title: `Aula ${lessonWhen(nextLesson.starts_at)}`,
             text: nextLesson.status === 'remarcar' ? 'Você pediu para remarcar' : 'Confirmada com seu personal',
-          },
-        ]
-      : []),
-    ...(personals?.length && !accepted
-      ? [
-          {
-            href: '/aluno/personais',
-            icon: <UserSearch className="h-6 w-6" />,
-            title: 'Quer um personal?',
-            text: 'Veja quem atende na sua região',
           },
         ]
       : []),
@@ -261,6 +249,7 @@ export default async function AlunoDashboardPage() {
       title: g.name,
       text: `${g.team_days} de ${plural(g.team_goal, 'treino')} na semana`,
     })),
+    { href: '/aluno/amigos', icon: <Users />, title: 'Amigos', text: 'Busque pelo apelido e veja os pontos de cada um' },
     ...(activeChallenge
       ? [
           {
@@ -271,29 +260,10 @@ export default async function AlunoDashboardPage() {
           },
         ]
       : []),
-    ...(extras.length
-      ? [
-          {
-            href: '/aluno/treinos',
-            icon: <Dumbbell className="h-6 w-6" />,
-            title: extras.length === 1 ? extras[0].name : `${extras.length} treinos extras`,
-            text: 'Para fazer quando quiser',
-          },
-        ]
-      : []),
-    ...(isSolo && workout
-      ? [{ href: '/aluno/rotina', icon: <Repeat className="h-6 w-6" />, title: 'Trocar ou editar treino', text: workout.name }]
-      : []),
-    {
-      href: '/aluno/evolucao',
-      icon: <Award className="h-6 w-6" />,
-      title: 'Minha evolução',
-      text: upNext ? `Próxima medalha: ${upNext.label}` : 'Sua sequência e suas medalhas',
-    },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {goalMet && <CelebrateOnce id={`goal-${week.days[0].date}`} />}
 
       <header className="flex items-start justify-between gap-3 pb-1">
@@ -312,7 +282,7 @@ export default async function AlunoDashboardPage() {
         {streak.current > 0 && (
           <Link
             href="/aluno/evolucao"
-            className="tp-tap flex h-11 shrink-0 items-center gap-1.5 rounded-full border bg-card pl-3 pr-4 font-display text-lg font-extrabold"
+            className="tp-tap flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-card pl-3 pr-4 font-display text-lg font-extrabold"
             aria-label={`Sequência de ${plural(streak.current, 'dia')}. Ver minha evolução`}
           >
             <Flame className="tp-flame h-5 w-5 fill-accent text-accent" /> {streak.current}
@@ -320,18 +290,7 @@ export default async function AlunoDashboardPage() {
         )}
       </header>
 
-      {firstNotice}
-      {!!otherNotices.length && (
-        <details className="group !mt-1">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 text-sm font-bold text-muted-foreground [&::-webkit-details-marker]:hidden">
-            {otherNotices.length === 1 ? 'Mais 1 aviso' : `Mais ${otherNotices.length} avisos`}
-            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <div className="space-y-3 pt-1">{otherNotices}</div>
-        </details>
-      )}
-
-      <ProfileNotice show={!!rankMe && joinedBeforeProfile(rankMe.consent_at)} />
+      <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
 
       {rankFirst && rankCard}
 
@@ -382,11 +341,22 @@ export default async function AlunoDashboardPage() {
         </EmptyState>
       )}
 
-      <WeekStrip week={week} target={weeklyTarget} streak={streak} activeDays={activeDays} />
+      {firstNotice}
+      {!!otherNotices.length && (
+        <details className="group !mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 text-sm font-bold text-muted-foreground [&::-webkit-details-marker]:hidden">
+            {otherNotices.length === 1 ? 'Mais 1 aviso' : `Mais ${otherNotices.length} avisos`}
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-3 pt-1">{otherNotices}</div>
+        </details>
+      )}
+
+      <ProfileNotice show={!!rankMe && joinedBeforeProfile(rankMe.consent_at)} />
 
       {!rankFirst && rankCard}
 
-      <LinkList label="Atalhos" items={shortcuts} />
+      <LinkList title="Para você" items={shortcuts} />
 
       <EnableNotifications />
     </div>

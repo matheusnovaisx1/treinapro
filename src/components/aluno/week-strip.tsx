@@ -26,7 +26,7 @@ export function WeekStrip({
   const days = week.days.map((d) => ({ ...d, done: d.done || activeDays.includes(d.date) }));
   const rested = (d: (typeof days)[number]) => !d.done && !d.isToday && !d.isFuture && !!streak?.start && d.date > streak.start;
   return (
-    <section aria-label={showStreak ? 'Sua sequência e sua semana' : 'Sua semana'} className="rounded-3xl border bg-card p-5">
+    <section aria-label={showStreak ? 'Sua sequência e sua semana' : 'Sua semana'} className={cn(showStreak && 'rounded-3xl bg-card p-5')}>
       {showStreak && streak && (
         <div className="mb-5 flex items-center gap-4 border-b pb-5">
           <span
@@ -56,7 +56,7 @@ export function WeekStrip({
           {goalMet ? 'Meta batida!' : target > 0 ? `${week.workouts} de ${target} treinos` : plural(days.filter((d) => d.done).length, 'dia treinado', 'dias treinados')}
         </p>
       </div>
-      <ol className="mt-4 grid grid-cols-7 gap-1.5">
+      <ol className="mt-3 grid grid-cols-7 gap-1.5">
         {days.map((d, i) => (
           <li key={d.date} className="flex flex-col items-center gap-1.5">
             <span aria-hidden className={cn('text-xs font-bold', d.isToday ? 'text-accent' : 'text-muted-foreground')}>
@@ -66,7 +66,7 @@ export function WeekStrip({
               className={cn(
                 'flex aspect-square w-full max-w-11 items-center justify-center rounded-full',
                 d.done && (goalMet ? 'bg-gold text-gold-foreground' : 'bg-success text-success-foreground'),
-                !d.done && (d.isToday ? 'border-2 border-dashed border-accent' : d.isFuture ? 'bg-muted/50' : 'bg-muted')
+                !d.done && (d.isToday ? 'border-2 border-dashed border-accent' : d.isFuture ? 'bg-foreground/[0.05]' : 'bg-foreground/10')
               )}
             >
               {d.done && <Check className="h-5 w-5" strokeWidth={3} aria-hidden />}

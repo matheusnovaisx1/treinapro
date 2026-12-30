@@ -308,7 +308,7 @@ export function WorkoutRunner({
             );
           });
           return block.length > 1 ? (
-            <div key={bi} className="space-y-2 rounded-xl border border-accent/40 bg-accent/5 p-2">
+            <div key={bi} className="space-y-2 rounded-2xl bg-accent/10 p-2">
               <span className="ml-1 text-xs font-semibold text-accent">
                 {supersetLabel(block.length)} · faça em sequência, sem descanso entre eles
               </span>
@@ -331,7 +331,7 @@ export function WorkoutRunner({
 
       {/* Barra de descanso: fica acima da navegação inferior no mobile. */}
       {restEndsAt && restRemaining > 0 && (
-        <div className="tp-dock fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 sm:bottom-4">
+        <div className="tp-dock fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl px-4 lg:bottom-4">
           <div className="flex items-center gap-3 rounded-xl border bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             <Timer className="h-5 w-5 text-accent" />
             <span className="font-display text-2xl font-bold tabular-nums">{formatClock(restRemaining)}</span>

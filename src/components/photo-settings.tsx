@@ -95,7 +95,7 @@ export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState
         />
       </div>
       {uploaded && shown !== null && (
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border p-3">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
           <span>
             <span className="block text-sm font-bold">Mostrar minha foto no rank</span>
             <span className="block text-xs text-muted-foreground">Todos que usam o app poderão ver.</span>
@@ -104,7 +104,7 @@ export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState
         </label>
       )}
       {hidden && (
-        <p className="rounded-md bg-muted p-3 text-sm">
+        <p className="rounded-2xl bg-muted p-3 text-sm">
           Sua foto recebeu denúncias e está fora do rank até ser conferida. Se preferir, troque por outra.
         </p>
       )}

@@ -103,7 +103,7 @@ const PODIUM_W = W - PODIUM_X * 2;
 
 // Cores da marca no tema escuro (globals.css). Fixas: o card sai igual em qualquer tema.
 const INK = '#1f0c05';
-const BG = '#110f0e';
+const BG = '#0d0e12';
 const CREAM = '#f7f5f2';
 const MUTED = '#b8aba0';
 const GOLD = '#ffc800';

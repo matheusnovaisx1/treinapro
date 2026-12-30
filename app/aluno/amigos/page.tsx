@@ -1,4 +1,5 @@
 import { Trophy } from 'lucide-react';
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { LinkCard } from '@/components/link-card';
 import { FriendSearch } from '@/components/rank/friend-search';
 import { FriendRequests, ManageFriendsDialog } from '@/components/rank/friends';
@@ -18,7 +19,7 @@ export default async function AmigosPage() {
   if (!me) {
     return (
       <div className="space-y-5">
-        <h1 className="font-display text-3xl font-extrabold">Amigos</h1>
+        <AreaTabs />
         <LinkCard href="/aluno/rank" icon={<Trophy />} title="Entrar no rank"
           text="Escolha seu apelido para buscar amigos e acompanhar os pontos de cada um." />
       </div>
@@ -38,12 +39,12 @@ export default async function AmigosPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-3xl font-extrabold">Amigos</h1>
-      <div className="rounded-3xl border bg-card p-4">
+      <AreaTabs />
+      <div className="rounded-3xl bg-card p-5">
         <FriendSearch key={JSON.stringify(relations.data)} />
       </div>
       <FriendRequests requests={requests} />
-      <section className="rounded-3xl border bg-card p-4">
+      <section className="rounded-3xl bg-card p-5">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-xl font-bold">Meus amigos</h2>
           <span className="rounded-full bg-muted px-2 text-sm font-bold">{friends.length}</span>
@@ -57,7 +58,7 @@ export default async function AmigosPage() {
                   className="flex w-full items-center gap-3 rounded-xl py-3 text-left hover:bg-muted">
                   <RankAvatar name={friend.display_name} photo={friend.photo} className="h-10 w-10 bg-muted" />
                   <span className="min-w-0 flex-1 truncate font-bold">{friend.display_name}</span>
-                  <span className="shrink-0 font-display font-extrabold tabular-nums text-accent">
+                  <span className="shrink-0 font-display font-extrabold tabular-nums">
                     {formatPoints(friend.points)} {friend.points === 1 ? 'ponto' : 'pontos'}
                   </span>
                 </ProfileButton>

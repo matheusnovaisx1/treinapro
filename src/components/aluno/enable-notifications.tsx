@@ -99,7 +99,7 @@ export function EnableNotifications({
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
           {state === 'denied' ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">

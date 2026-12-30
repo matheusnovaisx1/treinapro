@@ -66,7 +66,7 @@ export function AnamneseTemplateDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="accent">
-          <Plus className="h-4 w-4" /> Novo modelo
+          <Plus /> Nova
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto">

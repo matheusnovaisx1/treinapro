@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
@@ -54,10 +55,11 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
   const charging = (students ?? []).some((s) => s.amount_cents);
 
   const header = (
-    <header>
-      <h1 className="font-display text-2xl font-bold">Mensalidades</h1>
-      <p className="text-muted-foreground">Seus alunos pagam direto no seu Pix, sem taxa.</p>
-    </header>
+    <PageHeader
+      title="Mensalidades"
+      back={{ href: '/personal/mais', label: 'Mais' }}
+      text="Seus alunos pagam direto no seu Pix, sem taxa."
+    />
   );
 
   if (!students?.length && !rows.length) {
@@ -95,7 +97,7 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
       )}
 
       {(charging || !!rows.length || month !== thisMonth) && (
-        <section className="rounded-3xl border bg-card">
+        <section className="rounded-3xl bg-card">
           <div className="flex items-center justify-between p-2">
             <Button variant="ghost" size="icon" className="h-11 w-11" asChild>
               <Link href={`/personal/mensalidades?mes=${shiftMonth(month, -1).slice(0, 7)}`} aria-label="Mês anterior">
@@ -141,7 +143,7 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
             <h2 className="px-1 font-display font-bold">
               {title} <span className="text-muted-foreground">{group.length}</span>
             </h2>
-            <ul className="divide-y rounded-3xl border bg-card">
+            <ul className="divide-y rounded-3xl bg-card">
               {group.map((c) => (
                 <FeeRow key={c.id} charge={c} pix={pix} today={today} />
               ))}
@@ -153,7 +155,7 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
       {month === thisMonth && !!students?.length && (
         <section className="space-y-2">
           <h2 className="px-1 font-display font-bold">Valor de cada aluno</h2>
-          <ul className="divide-y rounded-3xl border bg-card">
+          <ul className="divide-y rounded-3xl bg-card">
             {students.map((s) => (
               <li key={s.student_id} className="flex items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
@@ -175,7 +177,7 @@ export default async function MensalidadesPage({ searchParams }: { searchParams:
       )}
 
       {month === thisMonth && (pix || charging) && (
-        <section className="divide-y rounded-3xl border bg-card">
+        <section className="divide-y rounded-3xl bg-card">
           <FeeReminderSwitch initial={settings?.auto_remind ?? true} />
           {pix && (
             <div className="flex items-center gap-3 p-4">

@@ -17,9 +17,9 @@ export function EmptyState({
 }) {
   return (
     <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+      <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
         {illustration ?? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-3xl">{emoji}</div>
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-foreground/5 text-3xl">{emoji}</div>
         )}
         <div className="space-y-1">
           <p className="font-display text-lg font-bold">{title}</p>

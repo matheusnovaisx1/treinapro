@@ -16,7 +16,7 @@ export function DemoCard({ name, detail, demo }: { name: string; detail: string;
   }, []);
 
   return (
-    <li ref={ref} className="rounded-3xl border bg-card p-4">
+    <li ref={ref} className="rounded-3xl bg-card p-4">
       <div className="flex aspect-[5/4] items-center">
         {visible ? <ExerciseDemoPlayer demo={demo} /> : <DemoFrame demo={demo} t={0} className="w-full" />}
       </div>

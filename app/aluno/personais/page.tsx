@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { InviteMyPersonal } from '@/components/contacts/invite-my-personal';
@@ -39,10 +40,10 @@ export default async function PersonaisPage(props: { searchParams: Promise<{ reg
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Encontrar personal</h1>
-        <p className="text-muted-foreground">Escolha quem combina com você. Preço e horário vocês acertam na conversa.</p>
-      </div>
+      <PageHeader
+        title="Encontrar personal"
+        text="Escolha quem combina com você. Preço e horário vocês acertam na conversa."
+      />
 
       {!!requests?.length && <MyRequests requests={requests} />}
 

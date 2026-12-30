@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { EnsureSoloAccount } from '@/components/aluno/ensure-solo-account';
@@ -23,10 +24,11 @@ export default async function ImportarRotinaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Importar treino</h1>
-        <p className="text-sm text-muted-foreground">Traga o treino que você já faz em outro app.</p>
-      </div>
+      <PageHeader
+        title="Importar treino"
+        back={{ href: '/aluno/rotina', label: 'a escolha de treino' }}
+        text="Traga o treino que você já faz em outro app."
+      />
       <ImportWorkout solo studentId={student.id} personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} />
     </div>
   );

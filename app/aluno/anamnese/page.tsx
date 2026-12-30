@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -25,10 +26,11 @@ export default async function AlunoAnamnesePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Anamnese</h1>
-        <p className="text-sm text-muted-foreground">Suas informações de saúde ajudam seu personal a montar treinos seguros.</p>
-      </div>
+      <PageHeader
+        title="Anamnese"
+        back={{ href: '/aluno/personal', label: 'Meu personal' }}
+        text="Suas informações de saúde ajudam seu personal a montar treinos seguros."
+      />
 
       {pending && !healthConsent ? (
         <HealthConsentCard />
