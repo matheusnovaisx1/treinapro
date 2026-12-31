@@ -175,8 +175,6 @@ html.tp-app .tp-scroll {
 }
 html.tp-app .tp-dock {
   position: absolute;
-  background-color: hsl(var(--card));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 html.tp-app .tp-sticky {
   top: 0.5rem;
