@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { InviteToGroupButton } from '@/components/groups/internal-invites';
 import { ManageGroupDialog } from '@/components/groups/group-actions';
+import { RankGroupStories } from '@/components/groups/group-workout-stories';
 import { GroupGoalCard } from '@/components/groups/group-goal-card';
 import { RankList } from '@/components/rank/rank-list';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,6 +41,8 @@ export default async function GroupPage(props: { params: Promise<{ id: string }>
         back={{ href: '/aluno/grupos', label: 'Grupos' }}
         text={`${plural(group.members, 'pessoa')}, ${plural(group.goal_days, 'treino')} por pessoa na semana`}
       />
+
+      <RankGroupStories groupId={id} />
 
       <GroupGoalCard group={group} members={members ?? []} week={currentWeek([]).days[0].date} />
 
