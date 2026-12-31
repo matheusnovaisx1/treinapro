@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { UserPlus } from 'lucide-react';
 import { CelebrateOnce } from '@/components/celebrate-once';
 import { MedalBadge } from '@/components/rank/medal-badge';
@@ -14,7 +15,8 @@ export function ReferralCard({
   season,
   hasMedal,
 }: {
-  code: string;
+  /** Vazio para quem ainda não entrou no rank: o link nasce com o apelido. */
+  code: string | null;
   referrals: { waiting: number; trained: number };
   season: string;
   hasMedal: boolean;
@@ -32,19 +34,25 @@ export function ReferralCard({
           <p className="mt-1 text-sm text-muted-foreground">
             {hasMedal
               ? 'Mês que vem tem outra. Continue trazendo gente para treinar.'
-              : `Ela é sua quando alguém criar a conta pelo seu link e treinar em ${REFERRAL_DAYS} dias diferentes.`}
+              : `Ela é sua quando alguém criar a conta pelo seu link e treinar em ${REFERRAL_DAYS} dias diferentes.${code ? '' : ' Para ter o seu link, entre no rank. É de graça.'}`}
           </p>
         </div>
       </div>
       {status && <p className="rounded-2xl bg-muted px-4 py-3 text-sm font-semibold">{status}</p>}
-      <Button
-        size="lg"
-        variant="secondary"
-        className="w-full"
-        onClick={() => shareLink('Estou treinando pelo TreinaPro. Crie sua conta grátis e vem treinar comigo! 💪', `/amigo/${code}`)}
-      >
-        <UserPlus /> Convidar para o app
-      </Button>
+      {code ? (
+        <Button
+          size="lg"
+          variant="secondary"
+          className="w-full"
+          onClick={() => shareLink('Estou treinando pelo TreinaPro. Crie sua conta grátis e vem treinar comigo! 💪', `/amigo/${code}`)}
+        >
+          <UserPlus /> Convidar para o app
+        </Button>
+      ) : (
+        <Button size="lg" variant="secondary" className="w-full" asChild>
+          <Link href="/aluno/rank">Entrar no rank</Link>
+        </Button>
+      )}
     </section>
   );
 }
