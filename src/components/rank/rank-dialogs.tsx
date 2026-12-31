@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CircleHelp, Settings2, Share2 } from 'lucide-react';
+import { PhotoSettings, type PhotoState } from '@/components/photo-settings';
 import { ParticipationForm } from '@/components/rank/participation-form';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -30,21 +31,30 @@ export function JoinDialog({ regions, suggestedName }: { regions: Region[]; sugg
   );
 }
 
-export function EditDialog({ regions, current }: { regions: Region[]; current: { region_id: number; display_name: string } }) {
+export function EditDialog({
+  regions,
+  current,
+  photo,
+}: {
+  regions: Region[];
+  current: { region_id: number; display_name: string };
+  photo: PhotoState;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/10 hover:bg-black/20"
-        aria-label="Editar apelido, região ou sair do rank"
+        aria-label="Editar foto, apelido, região ou sair do rank"
       >
         <Settings2 className="h-5 w-5" />
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Seus dados no rank</DialogTitle>
-          <DialogDescription>Mude o apelido ou a região, ou saia do rank.</DialogDescription>
+          <DialogDescription>Mude a foto, o apelido ou a região, ou saia do rank.</DialogDescription>
         </DialogHeader>
+        <PhotoSettings {...photo} />
         <ParticipationForm regions={regions} current={current} suggestedName="" onSaved={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -55,8 +65,8 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-11 px-3">
-          <CircleHelp /> Como pontuar
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Como pontuar">
+          <CircleHelp />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -70,7 +80,7 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
             [RANK_RULES.dayPoints + RANK_RULES.maxMinutes, 'pontos no máximo por dia'],
             [RANK_RULES.bestDaysPerWeek, 'melhores dias por semana'],
           ].map(([n, text]) => (
-            <div key={text} className="rounded-md bg-muted px-2 py-3">
+            <div key={text} className="rounded-2xl bg-muted px-2 py-3">
               <p className="font-display text-2xl font-extrabold">{n}</p>
               <p className="text-xs text-muted-foreground">{text}</p>
             </div>
@@ -89,8 +99,7 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
           <li>Com relógio ou anel, valem também musculação, bike, natação e outros treinos com batimentos medidos.</li>
           {manualOpen ? (
             <li>
-              Durante os testes, dá para registrar o treino à mão. Ele soma pontos com a marca “manual”, mas não vale medalha nem
-              prêmio.
+              Durante os testes, dá para registrar o treino à mão. Ele soma pontos com a marca “manual”, mas não vale medalha.
             </li>
           ) : (
             <li>Treino digitado à mão ou só com cronômetro não vale.</li>
@@ -99,7 +108,7 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
             No duelo da semana, vence o lado com a maior média de pontos por inscrito, de segunda a domingo. O resultado fecha na
             quarta-feira, para dar tempo de todos enviarem os treinos.
           </li>
-          {!PRIZE_ENABLED && <li>Participar é de graça. Ainda não há taxa nem prêmio em dinheiro.</li>}
+          {!PRIZE_ENABLED && <li>Participar é de graça.</li>}
         </ul>
       </DialogContent>
     </Dialog>

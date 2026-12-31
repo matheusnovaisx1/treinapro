@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Loader2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PlanCard } from '@/components/plan-card';
+import { startCheckout } from '@/lib/stripe/start-checkout';
 import { PLAN_TIERS, type PlanId } from '@/lib/plans';
 
 export function PlanManager({ plan, paidOpen }: { plan: PlanId; paidOpen: boolean }) {
@@ -15,19 +16,14 @@ export function PlanManager({ plan, paidOpen }: { plan: PlanId; paidOpen: boolea
 
   useEffect(() => {
     if (searchParams.get('success')) toast.success('Assinatura ativada! 🎉');
+    if (searchParams.get('changed')) toast.success('Plano alterado!');
     if (searchParams.get('canceled')) toast.info('Assinatura não concluída.');
   }, [searchParams]);
 
   async function handleUpgrade(tier: PlanId) {
     setLoadingTier(tier);
-    const res = await fetch('/api/stripe/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tier }),
-    });
-    const body = await res.json();
+    await startCheckout(tier);
     setLoadingTier(null);
-    if (body.url) window.location.href = body.url;
   }
 
   async function handleManage() {
@@ -55,7 +51,7 @@ export function PlanManager({ plan, paidOpen }: { plan: PlanId; paidOpen: boolea
               {paidOpen && !isCurrent && tier.id !== 'free' && (
                 <Button variant="accent" size="sm" className="mt-4 w-full" onClick={() => handleUpgrade(tier.id)} disabled={loadingTier !== null}>
                   {loadingTier === tier.id && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Assinar
+                  {plan === 'free' ? 'Assinar' : `Trocar para ${tier.name}`}
                 </Button>
               )}
             </PlanCard>

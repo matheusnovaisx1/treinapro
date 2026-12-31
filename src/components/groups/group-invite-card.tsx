@@ -51,7 +51,7 @@ export function GroupInviteCard({
   }
 
   return (
-    <section className="rounded-lg bg-gold p-5 text-gold-foreground" aria-label="Convite de grupo">
+    <section className="rounded-3xl bg-gold p-5 text-gold-foreground" aria-label="Convite de grupo">
       <h2 className="break-words font-display text-2xl font-extrabold leading-tight">
         {GROUP_KINDS[invite.kind].emoji} {invite.owner_name} chamou você para {invite.name}
       </h2>

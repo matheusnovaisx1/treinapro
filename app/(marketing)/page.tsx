@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Check, ClipboardList, Download, Dumbbell, LineChart, MessageSquare } from 'lucide-react';
-import { WeekStrip } from '@/components/aluno/week-strip';
-import { WorkoutHero } from '@/components/aluno/workout-hero';
+import { ArrowRight, Check, Download } from 'lucide-react';
 import { DemoCard } from '@/components/marketing/demo-card';
 import { InstalledAppRedirect } from '@/components/marketing/installed-app-redirect';
 import { RegionPicker } from '@/components/marketing/region-picker';
@@ -31,21 +29,6 @@ const freeStudents = plural(getPlanTier('free').studentLimit ?? 1, 'aluno');
 // Sem o Stripe configurado ninguém consegue assinar, então a página só oferece o grátis.
 const showPaidPlans = paidPlansOpen();
 
-const duelRules = [
-  {
-    title: 'Toda segunda começa outro',
-    text: 'O app sorteia quem enfrenta quem. O duelo vai até domingo.',
-  },
-  {
-    title: 'Região pequena também ganha',
-    text: 'Vale a média de pontos por inscrito, não o tamanho da região.',
-  },
-  {
-    title: 'Dá para descansar',
-    text: `Só contam seus ${RANK_RULES.bestDaysPerWeek} melhores dias da semana. ${RANK_RULES.minMinutes} minutos no dia já pontuam.`,
-  },
-];
-
 const demos = [
   { name: 'Agachamento livre', detail: 'Pernas' },
   { name: 'Flexão de braço', detail: 'Peito e braços' },
@@ -53,39 +36,11 @@ const demos = [
   { name: 'Pular corda', detail: 'Aeróbico' },
 ];
 
-// Semana de exemplo para a ilustração do celular.
-const sampleWeek = {
-  workouts: 3,
-  days: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((letter, i) => ({
-    letter,
-    date: String(i),
-    done: [0, 1, 3].includes(i),
-    isToday: i === 4,
-    isFuture: i > 4,
-  })),
-};
-
 const personalFeatures = [
-  {
-    icon: Dumbbell,
-    title: 'Monte o treino uma vez',
-    text: 'Escolha na biblioteca ou crie seus exercícios, salve como modelo e use com outros alunos.',
-  },
-  {
-    icon: LineChart,
-    title: 'Veja a evolução',
-    text: 'Cargas e medidas em gráficos, com os treinos que o aluno registra.',
-  },
-  {
-    icon: ClipboardList,
-    title: 'Anamnese e avaliação no celular',
-    text: 'Mande o PAR-Q ou as suas perguntas e receba fotos e medidas.',
-  },
-  {
-    icon: MessageSquare,
-    title: 'Conversa com o aluno',
-    text: 'O chat fica junto do treino, separado do seu WhatsApp.',
-  },
+  'Treinos prontos ou seus, salvos como modelo',
+  'Cargas e medidas em gráficos',
+  'Anamnese e avaliação pelo celular',
+  'Chat separado do seu WhatsApp',
 ];
 
 const sampleStudents = [
@@ -97,7 +52,7 @@ const sampleStudents = [
 const questions: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: 'Quanto custa para treinar?',
-    a: 'Nada. Treinos, sequência e rank são grátis para quem treina, e não pedimos cartão. O rank não tem taxa nem prêmio em dinheiro.',
+    a: 'Nada. Treinos, sequência e rank são grátis para quem treina, e não pedimos cartão.',
   },
   {
     q: 'Preciso ter personal?',
@@ -108,8 +63,12 @@ const questions: { q: string; a: string; link?: { href: string; label: string } 
     a: 'Entre no rank e registre o que treinou e por quantos minutos. Não precisa de relógio. Durante os testes, esses pontos aparecem com a marca “manual” e não valem as medalhas do rank.',
   },
   {
+    q: 'Como funciona o duelo entre as regiões?',
+    a: `Toda segunda o app escolhe quem enfrenta quem, e o duelo vai até domingo. Vale a média de pontos por inscrito, então região pequena também ganha. Contam seus ${RANK_RULES.bestDaysPerWeek} melhores dias da semana, com ${RANK_RULES.minMinutes} minutos ou mais. Região com menos de ${RANK_RULES.minRegionParticipants} inscritos joga em um time com outras.`,
+  },
+  {
     q: 'O que os outros veem de mim no rank?',
-    a: 'O apelido que você escolher, sua região, seus pontos, dias e minutos de treino. O app não usa GPS, e você pode sair do rank quando quiser.',
+    a: 'O apelido que você escolher, sua região, seus pontos, medalhas, dias e minutos de treino e o mês em que entrou no app. A foto é opcional. O app não usa GPS, e você pode sair do rank quando quiser.',
   },
   {
     q: 'Tem aplicativo para baixar?',
@@ -135,35 +94,38 @@ export default function LandingPage() {
         </Button>
       </header>
 
-      <section className="container grid gap-10 pb-16 pt-4 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-14 lg:pb-24">
+      <section className="container grid gap-10 pb-12 pt-4 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-14 lg:pb-24">
         <div>
           <h1 className="!text-[2.75rem] font-display !font-black leading-[1.02] tracking-tight sm:!text-6xl lg:!text-7xl">
             Qual região do DF treina mais?
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted-foreground">
-            Treine, some pontos e coloque a sua no topo do rank. Os treinos já vêm prontos, e é de graça.
+            Treine, some pontos e coloque a sua no topo do rank. É de graça.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" variant="accent" asChild>
-              <Link href={signup.aluno}>
-                Quero treinar <ArrowRight className="h-5 w-5" />
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <a href="#personal">Sou personal</a>
-            </Button>
+          <Button size="lg" variant="accent" className="mt-7 w-full sm:w-auto" asChild>
+            <Link href={signup.aluno}>
+              Quero treinar <ArrowRight className="h-5 w-5" />
+            </Link>
+          </Button>
+          <div className="mt-3 flex justify-center gap-x-6 font-bold sm:justify-start">
+            <a href="#personal" className="flex min-h-11 items-center hover:underline">
+              Sou personal
+            </a>
+            {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
+            <a href="/baixar" className="flex min-h-11 items-center gap-2 text-accent hover:underline">
+              <Download className="h-5 w-5" aria-hidden /> Baixar o app
+            </a>
           </div>
-          {/* Link comum, e não <Link>: o Android só oferece a instalação quando a página carrega inteira. */}
-          <a href="/baixar" className="mt-5 inline-flex items-center gap-2 py-2 font-bold text-accent hover:underline">
-            <Download className="h-5 w-5" aria-hidden /> Baixar o app no celular
-          </a>
         </div>
         <RegionPicker signupHref={signup.aluno} />
       </section>
 
-      <section className="bg-accent py-16 text-accent-foreground sm:py-24">
+      <section className="bg-accent py-12 text-accent-foreground sm:py-20">
         <div className="container">
           <h2 className={heading}>Toda semana tem duelo</h2>
+          <p className="mt-3 max-w-xl text-lg font-semibold">
+            Sua região contra outra, de segunda a domingo. Com {RANK_RULES.minMinutes} minutos de treino no dia, você já ajuda a sua.
+          </p>
           <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-1 rounded-3xl bg-background px-2 pt-6 text-foreground sm:gap-6 sm:px-10">
             <div className="flex flex-col items-center">
               <p className="text-center font-display text-lg font-extrabold leading-tight sm:text-4xl">Time Fogo</p>
@@ -177,60 +139,42 @@ export default function LandingPage() {
               <MovingMascot sport="corda" className="w-full max-w-60" />
             </div>
           </div>
-          <ul className="mt-10 grid gap-8 sm:grid-cols-3">
-            {duelRules.map((rule) => (
-              <li key={rule.title}>
-                <h3 className="font-display text-xl font-extrabold">{rule.title}</h3>
-                <p className="mt-1 font-semibold">{rule.text}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 max-w-2xl font-semibold">
-            Enquanto uma região tem menos de {RANK_RULES.minRegionParticipants} inscritos, ela joga em um time com outras. Chame os vizinhos e
-            ela ganha o próprio duelo.
-          </p>
           <Button size="lg" className={`mt-8 w-full sm:w-auto ${bandButton}`} asChild>
             <Link href={signup.aluno}>Entrar na disputa</Link>
           </Button>
         </div>
       </section>
 
-      <section className="container py-16 sm:py-24">
-        <h2 className={`max-w-2xl ${heading}`}>Não sabe por onde começar? O treino já vem pronto.</h2>
+      <section className="container py-12 sm:py-20">
+        <h2 className={`max-w-2xl ${heading}`}>O treino já vem pronto</h2>
         <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-          Para casa ou academia. São {Object.keys(EXERCISE_DEMOS).length} exercícios com o movimento e as dicas de como fazer.
+          Para casa ou academia, com o movimento de {Object.keys(EXERCISE_DEMOS).length} exercícios.
         </p>
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
-            {demos.map(({ name, detail }) => (
-              <DemoCard key={name} name={name} detail={detail} demo={demoFor(name)!} />
-            ))}
-          </ul>
-          <div role="img" aria-label="Exemplo da tela inicial: o treino do dia e os dias treinados na semana">
-            <div aria-hidden className="pointer-events-none mx-auto max-w-sm space-y-3">
-              <WorkoutHero headingLevel="p" eyebrow="Treino de hoje" dayKey="A" title="Pernas e abdômen" detail="5 exercícios">
-                <span className="flex h-12 items-center justify-center rounded-2xl bg-accent-foreground font-extrabold text-accent">
-                  Iniciar treino
-                </span>
-              </WorkoutHero>
-              <WeekStrip week={sampleWeek} target={4} />
-            </div>
-          </div>
-        </div>
-        <Button size="lg" variant="accent" className="mt-10 w-full sm:w-auto" asChild>
+        <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {demos.map(({ name, detail }) => (
+            <DemoCard key={name} name={name} detail={detail} demo={demoFor(name)!} />
+          ))}
+        </ul>
+        <Button size="lg" variant="accent" className="mt-8 w-full sm:w-auto" asChild>
           <Link href={signup.aluno}>Escolher meu treino</Link>
         </Button>
       </section>
 
-      <section id="personal" className="scroll-mt-4 border-t bg-card py-16 sm:py-24">
+      <section id="personal" className="scroll-mt-4 border-t bg-card py-12 sm:py-20">
         <div className="container">
           <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
             <div>
-              <h2 className={heading}>Personal: saiba quem treinou sem precisar perguntar</h2>
+              <h2 className={heading}>Personal: saiba quem treinou</h2>
               <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-                Convide pelo WhatsApp, monte o treino e ele aparece no celular do aluno. Quem está parado há mais tempo vem no topo da
-                sua lista.
+                Convide pelo WhatsApp e o treino aparece no celular do aluno.
               </p>
+              <ul className="mt-5 space-y-2 font-semibold">
+                {personalFeatures.map((text) => (
+                  <li key={text} className="flex items-center gap-3">
+                    <Check className="h-5 w-5 shrink-0 text-accent" aria-hidden /> {text}
+                  </li>
+                ))}
+              </ul>
               <Button size="lg" variant="accent" className="mt-7 w-full sm:w-auto" asChild>
                 <Link href={signup.personal}>
                   Criar conta de personal <ArrowRight className="h-5 w-5" />
@@ -261,23 +205,11 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <ul className="mt-14 grid gap-x-10 gap-y-8 sm:grid-cols-2">
-            {personalFeatures.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <Icon className="mt-1 h-6 w-6 shrink-0 text-accent" aria-hidden />
-                <div>
-                  <h3 className="font-display text-lg font-bold">{title}</h3>
-                  <p className="mt-1 text-muted-foreground">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
           {showPaidPlans && <Plans />}
         </div>
       </section>
 
-      <section className="container max-w-3xl py-16 sm:py-24">
+      <section className="container max-w-3xl py-12 sm:py-20">
         <h2 className={heading}>Antes de começar</h2>
         <div className="mt-8 divide-y border-y">
           {questions.map(({ q, a, link }) => (
@@ -301,7 +233,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="bg-accent pt-14 text-accent-foreground">
+      <section className="bg-accent pt-12 text-accent-foreground">
         <div className="container flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="sm:pb-14">
             <h2 className={heading}>Sua região começa com você.</h2>

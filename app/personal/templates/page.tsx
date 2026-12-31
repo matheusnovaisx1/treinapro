@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import Link from 'next/link';
 import { LayoutTemplate, Plus, Pencil } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -35,19 +36,13 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Modelos de treino</h1>
-          <p className="text-sm text-muted-foreground">
-            Monte uma rotina uma vez e aplique para vários alunos de uma vez.
-          </p>
-        </div>
+      <AreaTabs>
         <Button variant="accent" asChild>
           <Link href="/personal/templates/novo">
-            <Plus className="h-4 w-4" /> Novo modelo
+            <Plus className="h-4 w-4" /> Novo
           </Link>
         </Button>
-      </div>
+      </AreaTabs>
 
       {list.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -58,7 +53,7 @@ export default async function TemplatesPage() {
               <Card key={t.id}>
                 <CardContent className="flex flex-col gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
                       <LayoutTemplate className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">

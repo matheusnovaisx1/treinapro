@@ -36,7 +36,7 @@ function CardPreview({ card, path }: { card: RankCard; path: string }) {
       .then((blob) => {
         if (closed) return;
         url = URL.createObjectURL(blob);
-        setImage({ file: new File([blob], 'rank-treinapro.png', { type: 'image/png' }), url });
+        setImage({ file: new File([blob], 'card-treinapro.png', { type: 'image/png' }), url });
       })
       .catch(() => !closed && setFailed(true));
     return () => {
@@ -70,7 +70,7 @@ function CardPreview({ card, path }: { card: RankCard; path: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="mx-auto aspect-[9/16] h-[min(52dvh,30rem)] overflow-hidden rounded-lg bg-muted" aria-busy={!image}>
+      <div className="mx-auto aspect-[9/16] h-[min(52dvh,30rem)] overflow-hidden rounded-2xl bg-muted" aria-busy={!image}>
         {/* eslint-disable-next-line @next/next/no-img-element -- imagem gerada no aparelho */}
         {image && <img src={image.url} alt={`Card: ${card.name}, ${card.hero} ${card.caption}`} className="h-full w-full" />}
       </div>

@@ -133,7 +133,7 @@ export function WorkoutDayEditor({
                   );
                 });
                 return block.length > 1 ? (
-                  <div key={bi} className="space-y-2 rounded-lg border border-accent/40 bg-accent/5 p-2">
+                  <div key={bi} className="space-y-2 rounded-2xl bg-accent/10 p-2">
                     <span className="ml-1 text-xs font-semibold text-accent">{supersetLabel(block.length)}</span>
                     {rows}
                   </div>

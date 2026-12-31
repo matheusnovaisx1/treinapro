@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { ChatThread } from '@/components/chat/chat-thread';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,9 +24,9 @@ export default async function AlunoChatPage() {
   const { data: personal } = await supabase.from('profiles').select('full_name').eq('id', profile.personal_id).single();
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">Chat</h1>
-      <ChatThread currentUserId={user!.id} otherUserId={profile.personal_id} otherName={personal?.full_name ?? 'Seu personal'} />
+    <div className="space-y-4">
+      <PageHeader title={personal?.full_name ?? 'Seu personal'} back={{ href: '/aluno/personal', label: 'Meu personal' }} />
+      <ChatThread currentUserId={user!.id} otherUserId={profile.personal_id} />
     </div>
   );
 }

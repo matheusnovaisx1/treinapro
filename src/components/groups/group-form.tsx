@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 type Current = { id: string; name: string; kind: GroupKind; goal_days: number };
 
-const option = 'flex cursor-pointer items-center justify-center gap-2 rounded-md border font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring';
+const option = 'flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-transparent bg-foreground/[0.07] font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring';
 const chosen = 'border-accent bg-accent text-accent-foreground';
 
 /** Criar um grupo ou, com `current`, mudar nome, tipo e meta. */

@@ -34,3 +34,8 @@ export function endOtherRoutines(supabase: SupabaseClient<Database>, studentIds:
     .eq('is_active', true)
     .not('id', 'in', `(${keepIds.join(',')})`);
 }
+
+/** O dia seguinte ao último feito, voltando ao primeiro no fim da rotina. */
+export function upcomingDay<T extends { key: string }>(days: T[], lastKey: string | null | undefined): T | null {
+  return days[(days.findIndex((d) => d.key === lastKey) + 1) % (days.length || 1)] ?? null;
+}

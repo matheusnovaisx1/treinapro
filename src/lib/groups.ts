@@ -49,6 +49,8 @@ export function groupMessage(g: Pick<GroupSummary, 'my_days' | 'my_goal' | 'team
 }
 
 const ERRORS: Record<string, string> = {
+  INVALID_MEMBER: "Essa pessoa já é admin ou saiu do grupo. Atualize a lista.",
+  INVITE_UNAVAILABLE: "Este convite não está mais disponível. Atualize a lista.",
   NOT_PARTICIPANT: 'Entre no rank primeiro.',
   TOO_MANY_GROUPS: `Você já está em ${GROUP_RULES.maxGroups} grupos. Saia de um para entrar em outro.`,
   GROUP_FULL: `Este grupo já tem ${GROUP_RULES.maxMembers} pessoas.`,

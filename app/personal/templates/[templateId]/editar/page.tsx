@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { notFound } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { createClient } from '@/lib/supabase/server';
@@ -35,10 +36,11 @@ export default async function EditarTemplatePage(props: { params: Promise<{ temp
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Editar modelo</h1>
-        <p className="text-sm text-muted-foreground">Ajuste os exercícios do modelo. Alunos já atribuídos não mudam.</p>
-      </div>
+      <PageHeader
+        title="Editar modelo"
+        back={{ href: '/personal/templates', label: 'Modelos' }}
+        text="Ajuste os exercícios do modelo. Alunos já atribuídos não mudam."
+      />
       <TemplateBuilder
         personalId={user!.id}
         exercisesLibrary={(exercises as any) ?? []}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHeader } from '@/components/nav/page-header';
 import { Button } from '@/components/ui/button';
 import { hasPremiumFeatures } from '@/lib/plans';
 import { createClient } from '@/lib/supabase/server';
@@ -18,10 +19,11 @@ export default async function MarcaPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Marca e página pública</h1>
-        <p className="text-sm text-muted-foreground">Personalize a experiência dos seus alunos e capte novos alunos.</p>
-      </div>
+      <PageHeader
+        title="Marca e página pública"
+        back={{ href: '/personal/mais', label: 'Perfil' }}
+        text="Personalize a experiência dos seus alunos e capte novos alunos."
+      />
       {!hasPremiumFeatures(profile?.plan) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent p-4 text-sm">
           <p className="min-w-0 flex-1">

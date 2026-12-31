@@ -48,7 +48,7 @@ export function DuelCard({
         {open ? (
           <Tug duel={mine} />
         ) : (
-          <p className="rounded-md bg-muted px-4 py-3 text-sm">
+          <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
             O placar abre quando {RANK_RULES.minRegionParticipants} pessoas de cada lado pontuarem na semana.
           </p>
         )}
@@ -82,7 +82,7 @@ export function DuelCard({
             <summary className="cursor-pointer py-1 text-sm font-bold">Outros duelos da semana</summary>
             <ul className="space-y-1.5 pt-2">
               {others.map((d) => (
-                <li key={d.duel} className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2.5 text-sm">
+                <li key={d.duel} className="flex items-center gap-2 rounded-2xl bg-muted/60 px-3 py-2.5 text-sm">
                   <span className="min-w-0 flex-1 truncate text-right font-bold">{duelSide(d, 1, names)}</span>
                   <span className="shrink-0 font-display font-extrabold tabular-nums">
                     {score(d.score_1)} × {score(d.score_2)}
@@ -94,7 +94,7 @@ export function DuelCard({
           </details>
         )}
         <p className="text-xs text-muted-foreground">
-          A nota é a média de pontos por inscrito de cada lado. O sorteio muda toda segunda-feira.
+          A nota é a média de pontos por inscrito de cada lado. O adversário muda toda segunda-feira.
         </p>
       </CardContent>
     </Card>
@@ -143,7 +143,7 @@ function LastResult({ duel, names }: { duel: DuelRow | undefined; names: Names }
         ? '🎉 Seu lado venceu a semana passada'
         : 'Seu lado perdeu a semana passada. Hora do troco!';
   return (
-    <div className="rounded-md bg-muted px-4 py-3">
+    <div className="rounded-2xl bg-muted px-4 py-3">
       <p className="font-bold">{title}</p>
       <p className="text-sm tabular-nums text-muted-foreground">{line}</p>
     </div>

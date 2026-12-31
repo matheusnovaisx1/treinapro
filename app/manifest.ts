@@ -9,9 +9,14 @@ export default function manifest(): MetadataRoute.Manifest {
     // Rota que se auto-corrige: sem login vai para /login; se for personal,
     // o layout redireciona para o painel dele.
     start_url: '/aluno/dashboard',
+    // Sem isto o app instalado vale só para /aluno/, a pasta do start_url: o personal e o
+    // login ficam de fora, e o iPhone abre essas telas com as barras do navegador.
+    scope: '/',
+    // Igual ao padrão (o start_url), para não virar outro app se o start_url mudar um dia.
+    id: '/aluno/dashboard',
     display: 'standalone',
-    background_color: '#110f0e',
-    theme_color: '#110f0e',
+    background_color: '#0d0e12',
+    theme_color: '#0d0e12',
     orientation: 'portrait',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

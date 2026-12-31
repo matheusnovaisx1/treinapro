@@ -1,4 +1,6 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
+import { starterOptions } from '@/lib/ready-made';
 import { TemplateBuilder } from '@/components/personal/template-builder';
 
 export default async function NovoTemplatePage() {
@@ -14,13 +16,12 @@ export default async function NovoTemplatePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Novo modelo de treino</h1>
-        <p className="text-sm text-muted-foreground">
-          Monte a rotina uma vez. Depois você atribui para vários alunos de uma vez.
-        </p>
-      </div>
-      <TemplateBuilder personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} />
+      <PageHeader
+        title="Novo modelo de treino"
+        back={{ href: '/personal/templates', label: 'Modelos' }}
+        text="Monte a rotina uma vez. Depois você atribui para vários alunos de uma vez."
+      />
+      <TemplateBuilder personalId={user!.id} exercisesLibrary={(exercises as any) ?? []} readyMade={starterOptions(exercises ?? [])} />
     </div>
   );
 }

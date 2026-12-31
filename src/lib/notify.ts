@@ -30,12 +30,59 @@ export function workoutDoneNotice(studentName: string | null | undefined, studen
   };
 }
 
+// Sem valores: o aviso aparece com a tela bloqueada.
+export function feeInformedNotice(studentName: string | null | undefined): PushPayload {
+  return {
+    title: `${firstName(studentName, 'Um aluno')} avisou que pagou`,
+    body: 'Confira no seu banco e confirme no app.',
+    url: '/personal/mensalidades',
+  };
+}
+
+export function feeConfirmedNotice(personalName: string | null | undefined): PushPayload {
+  return {
+    title: 'Pagamento confirmado',
+    body: `${firstName(personalName, 'Seu personal')} confirmou sua mensalidade. Obrigado!`,
+    url: '/aluno/mensalidade',
+  };
+}
+
+/** days: quantos dias faltam para vencer (negativo quando já passou). */
+export function feeReminderNotice(personalName: string | null | undefined, days: number): PushPayload {
+  const title = days > 0 ? `Sua mensalidade vence em ${days} dias` : days === 0 ? 'Sua mensalidade vence hoje' : 'Sua mensalidade está em aberto';
+  return { title, body: `Toque para pagar ${firstName(personalName, 'seu personal')} ou avisar que já pagou.`, url: '/aluno/mensalidade' };
+}
+
+// Sem nome nem objetivo: o aviso aparece com a tela bloqueada.
+export function contactRequestNotice(): PushPayload {
+  return { title: 'Alguém quer treinar com você!', body: 'Toque para ver o contato e responder.', url: '/personal/novos-alunos' };
+}
+
+export function contactAcceptedNotice(personalName: string | null | undefined): PushPayload {
+  return { title: `${firstName(personalName, 'O personal')} aceitou você!`, body: 'Toque para começar a treinar junto.', url: '/aluno/personais' };
+}
+
+export function referralNotice(friends: number, newMedal: boolean): PushPayload {
+  return {
+    title: friends === 1 ? 'Seu amigo pegou o ritmo!' : `${friends} amigos pegaram o ritmo!`,
+    body: newMedal ? 'Você ganhou a medalha “Trouxe um amigo”.' : 'Quem você trouxe já treinou em 3 dias.',
+    url: newMedal ? '/aluno/conta/medalhas' : '/aluno/amigos',
+  };
+}
+
 /**
  * Avisa uma pessoa em todos os aparelhos dela, uma única vez por chave. Nunca lança
  * erro: roda depois da resposta e não pode atrapalhar o que já foi salvo.
  */
 export async function notifyOnce(admin: Admin, userId: string, key: string, payload: PushPayload): Promise<number> {
   try {
+    // Chat e consultas já são contados diretamente nas respectivas tabelas.
+    if (payload.url && !key.startsWith('msg:') && !key.startsWith('contato:')) {
+      const path = key.startsWith('treino:') ? '/aluno/treinos'
+        : key.startsWith('treinou:') ? '/personal/alunos' : payload.url;
+      const { error } = await admin.rpc('menu_notify', { p_user: userId, p_key: key, p_path: path });
+      if (error) console.error('Falha ao registrar aviso do menu:', error.code);
+    }
     if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
     const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId);
     if (!subs?.length) return 0;

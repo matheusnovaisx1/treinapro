@@ -11,11 +11,11 @@ export function PseHistoryChart({ data }: { data: { date: string; pse: number }[
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(217 18% 25%)" />
-          <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'hsl(215 15% 65%)' }} />
-          <YAxis domain={[0, 10]} tick={{ fontSize: 11, fill: 'hsl(215 15% 65%)' }} />
-          <Tooltip contentStyle={{ background: 'hsl(217 24% 14%)', border: '1px solid hsl(217 18% 25%)', borderRadius: 12, color: 'hsl(210 20% 96%)' }} labelStyle={{ color: 'hsl(210 20% 96%)' }} />
-          <Line type="monotone" dataKey="pse" stroke="hsl(24 95% 53%)" strokeWidth={2} dot={{ r: 3 }} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
+          <YAxis domain={[0, 10]} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
+          <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, color: 'hsl(var(--foreground))' }} labelStyle={{ color: 'hsl(var(--foreground))' }} />
+          <Line type="monotone" dataKey="pse" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>

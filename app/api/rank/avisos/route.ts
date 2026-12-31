@@ -35,7 +35,7 @@ export async function POST() {
   const payload: PushPayload = {
     title: `${due[0].actor_name} passou você no rank!`,
     body: 'Bora treinar e dar o troco?',
-    url: '/aluno/rank?aba=amigos',
+    url: '/aluno/amigos',
   };
   const webpush = getWebPush();
   const stale: string[] = [];

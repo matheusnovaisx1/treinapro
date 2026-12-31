@@ -1,6 +1,8 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { PlanManager } from '@/components/personal/plan-manager';
+import { FailedRenewalNotice } from '@/components/personal/failed-renewal-notice';
 import { paidPlansOpen } from '@/lib/plan-offer';
 
 export default async function PlanoPage() {
@@ -9,20 +11,22 @@ export default async function PlanoPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user!.id).single();
+  const { data: profile } = await supabase.from('profiles').select('plan, stripe_customer_id').eq('id', user!.id).single();
 
   const paidOpen = paidPlansOpen();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Planos</h1>
-        <p className="mt-1 text-muted-foreground">
-          {paidOpen
-            ? 'Escolha seu plano e cuide da sua assinatura.'
-            : 'Os planos pagos ainda não abriram e nada é cobrado.'}
-        </p>
-      </div>
+      <PageHeader
+        title="Planos"
+        back={{ href: '/personal/mais', label: 'Perfil' }}
+        text={paidOpen ? 'Escolha seu plano e cuide da sua assinatura.' : 'Os planos pagos ainda não abriram e nada é cobrado.'}
+      />
+      {paidOpen && (
+        <Suspense fallback={null}>
+          <FailedRenewalNotice customerId={profile?.stripe_customer_id} onPlanPage />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <PlanManager plan={profile?.plan ?? 'free'} paidOpen={paidOpen} />
       </Suspense>

@@ -1,10 +1,11 @@
 import type Stripe from 'stripe';
+import { PHOTO_BUCKET } from '@/lib/photo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const BUCKETS = ['assessment-photos', 'avatars', 'brand-logos'];
 const PAGE = 100;
 
-export type DeleteStep = 'read' | 'list_files' | 'stripe' | 'remove_files' | 'delete_user';
+export type DeleteStep = 'read' | 'list_files' | 'stripe' | 'remove_files' | 'release_students' | 'delete_user';
 
 export class DeleteAccountError extends Error {
   constructor(
@@ -29,33 +30,6 @@ async function listFiles(admin: SupabaseClient<any>, bucket: string, folder: str
       const path = `${folder}/${item.name}`;
       if (item.id) files.push({ bucket, path });
       else files.push(...(await listFiles(admin, bucket, path))); // id nulo = subpasta
-    }
-    if ((data?.length ?? 0) < PAGE) return files;
-  }
-}
-
-/**
- * Fotos das avaliações dos alunos deste personal. As avaliações somem junto com a conta dele,
- * então as fotos ficariam sem dono. Só entram caminhos da pasta do próprio aluno e alunos
- * cujo perfil aponta para este personal.
- */
-async function listStudentPhotos(admin: SupabaseClient<any>, userId: string): Promise<FileRef[]> {
-  const files: FileRef[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin
-      .from('students')
-      .select('profile_id, profile:profiles!students_profile_id_fkey(personal_id), assessments(images)')
-      .eq('personal_id', userId)
-      .order('id')
-      .range(from, from + PAGE - 1);
-    if (error) throw new DeleteAccountError('list_files', error.message);
-    for (const s of (data ?? []) as any[]) {
-      if (s.profile?.personal_id !== userId) continue;
-      for (const a of s.assessments ?? []) {
-        for (const path of a.images ?? []) {
-          if (path.startsWith(`${s.profile_id}/`) && !path.includes('..')) files.push({ bucket: 'assessment-photos', path });
-        }
-      }
     }
     if ((data?.length ?? 0) < PAGE) return files;
   }
@@ -94,23 +68,28 @@ async function cancelSubscriptions(
 export async function deleteAccount(admin: SupabaseClient<any>, stripe: Stripe, userId: string): Promise<void> {
   const { data: profile, error } = await admin
     .from('profiles')
-    .select('stripe_customer_id, stripe_subscription_id')
+    .select('stripe_customer_id, stripe_subscription_id, photo_name')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw new DeleteAccountError('read', error.message);
 
-  const files = await listStudentPhotos(admin, userId);
+  const files: FileRef[] = [];
   for (const bucket of BUCKETS) files.push(...(await listFiles(admin, bucket, userId)));
+  if (profile?.photo_name) files.push({ bucket: PHOTO_BUCKET, path: profile.photo_name });
 
   if (profile) await cancelSubscriptions(stripe, userId, profile);
 
-  for (const bucket of BUCKETS) {
+  for (const bucket of [...BUCKETS, PHOTO_BUCKET]) {
     const paths = Array.from(new Set(files.filter((f) => f.bucket === bucket).map((f) => f.path)));
     for (let i = 0; i < paths.length; i += PAGE) {
       const { error: removeError } = await admin.storage.from(bucket).remove(paths.slice(i, i + PAGE));
       if (removeError) throw new DeleteAccountError('remove_files', removeError.message);
     }
   }
+
+  // Os alunos ficam com treinos, histórico, avaliações e fotos: os dados são deles.
+  const { error: releaseError } = await admin.rpc('release_students', { p_personal: userId });
+  if (releaseError) throw new DeleteAccountError('release_students', releaseError.message);
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) throw new DeleteAccountError('delete_user', deleteError.message);

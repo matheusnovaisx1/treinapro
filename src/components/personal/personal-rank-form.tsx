@@ -55,8 +55,8 @@ export function PersonalRankForm({ current, suggestedName }: { current: string |
           onChange={(e) => setName(e.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Todos no app veem esse nome, a nota da turma e quantos alunos contam. Se sua página pública estiver ligada, o rank também leva
-          até ela.
+          Seu perfil mostra o nome, os pontos da turma, o total de alunos ativos, as avaliações e as regiões
+          cadastradas na busca. Seus alunos ativos podem dar uma nota de 1 a 5 estrelas.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

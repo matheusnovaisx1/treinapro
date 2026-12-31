@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Dumbbell, HeartPulse, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Dumbbell, HeartPulse, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -91,15 +91,15 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="accent" size="lg" className="w-full">
-          <Pencil /> Registrar treino
+        <Button className="h-14 flex-1 rounded-2xl bg-accent-foreground text-base font-extrabold text-accent">
+          <Plus /> Registrar treino
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Registrar treino</DialogTitle>
           <DialogDescription>
-            Só durante os testes. Aparece no rank com a marca “manual” e não vale medalha nem prêmio.
+            Só durante os testes. Aparece no rank com a marca “manual” e não vale medalha.
           </DialogDescription>
         </DialogHeader>
 
@@ -111,7 +111,7 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
                 <label
                   key={value}
                   className={cn(
-                    'flex h-14 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm font-bold sm:text-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                    'flex h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-transparent bg-foreground/[0.07] text-sm font-bold sm:text-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
                     kind === value && 'border-accent bg-accent text-accent-foreground'
                   )}
                 >
@@ -128,7 +128,7 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
               id="manual-day"
               value={day}
               onChange={(e) => setDay(e.target.value)}
-              className="h-11 w-full rounded-md border border-input bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 w-full rounded-[0.875rem] border border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {days.map((d) => (
                 <option key={d.value} value={d.value}>
@@ -178,7 +178,7 @@ export function ManualEntryCard({ days, entries }: { days: DayOption[]; entries:
                 const label = `${KINDS.find((k) => k.value === e.kind)!.label}, ${e.minutes} min`;
                 const when = days.find((d) => d.value === e.day)?.label ?? e.day;
                 return (
-                  <li key={e.id} className="flex items-center justify-between gap-2 rounded-md bg-muted pl-3 text-sm">
+                  <li key={e.id} className="flex items-center justify-between gap-2 rounded-2xl bg-muted pl-3 text-sm">
                     <span className="min-w-0 py-2">
                       <span className="block font-bold">{label}</span>
                       <span className="text-muted-foreground">{when}</span>

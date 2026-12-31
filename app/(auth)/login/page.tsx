@@ -104,7 +104,7 @@ function LoginForm() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {searchParams.get('erro') === 'link' && (
-              <p className="rounded-md bg-destructive/10 p-3 text-sm">Não deu para entrar por esse link. Tente de novo por aqui.</p>
+              <p className="rounded-2xl bg-destructive/10 p-3 text-sm">Não deu para entrar por esse link. Tente de novo por aqui.</p>
             )}
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>

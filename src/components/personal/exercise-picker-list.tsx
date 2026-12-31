@@ -30,7 +30,7 @@ export function ExercisePickerList({
             aria-pressed={selectedIds ? selected : undefined}
             onClick={() => onPick(ex)}
             className={cn(
-              'flex items-center gap-3 rounded-xl border bg-card p-2 pr-3 text-left transition-colors',
+              'flex items-center gap-3 rounded-3xl bg-card p-2 pr-3 text-left transition-colors',
               selected && 'border-accent bg-accent/10',
             )}
           >

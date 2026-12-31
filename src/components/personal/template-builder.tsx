@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ReadyMadePicker } from '@/components/personal/ready-made-picker';
+import type { ReadyMade } from '@/lib/ready-made';
 import { WorkoutDayEditor, type WorkoutDay } from '@/components/personal/workout-day-editor';
 import type { ExerciseRow } from '@/components/personal/exercise-grid';
 
@@ -18,11 +20,13 @@ export function TemplateBuilder({
   exercisesLibrary,
   initialTemplate,
   templateId,
+  readyMade = [],
 }: {
   personalId: string;
   exercisesLibrary: ExerciseRow[];
   initialTemplate?: { name: string; days: WorkoutDay[] };
   templateId?: string;
+  readyMade?: ReadyMade[];
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -80,6 +84,15 @@ export function TemplateBuilder({
 
   return (
     <div className="space-y-6">
+      {days.every((d) => !d.exercises.length) && (
+        <ReadyMadePicker
+          options={readyMade}
+          onPick={(option, chosenDays) => {
+            setDays(chosenDays);
+            setName((n) => n.trim() || option.name);
+          }}
+        />
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Modelo de treino</CardTitle>

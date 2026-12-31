@@ -1,13 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MascotShapes } from '@/components/ui/mascot';
-import { phaseAt, type ExerciseDemo, type FrontPose, type Limb, type Point, type SidePose } from '@/lib/exercise-demos';
+import { MASCOT_LOOKS, MascotShapes, ShirtDumbbell, type MascotLook } from '@/components/ui/mascot';
+import { EXERCISE_DEMOS, phaseAt, type ExerciseDemo, type FrontPose, type Limb, type Point, type SidePose } from '@/lib/exercise-demos';
 
 type SideDemo = Extract<ExerciseDemo, { view: 'side' }>;
 type FrontDemo = Extract<ExerciseDemo, { view: 'front' }>;
 /** Membro já calculado: começo, articulação do meio e ponta. */
 type Bones = [Point, Point, Point];
+
+// Os cabelos se revezam na ordem da lista; o mesmo exercício tem sempre o mesmo boneco.
+// O salto de 2 a cada volta deixa os quatro exercícios da página inicial com cabelos diferentes.
+const LOOKS = new Map<ExerciseDemo, MascotLook>(
+  Object.values(EXERCISE_DEMOS).map((demo, i) => [demo, MASCOT_LOOKS[(i + 2 * Math.floor(i / MASCOT_LOOKS.length)) % MASCOT_LOOKS.length]]),
+);
+const lookOf = (demo: ExerciseDemo) => LOOKS.get(demo) ?? 'simples';
 
 const LEG = 34;
 const FRONT_LEG = 32.3;
@@ -73,10 +80,10 @@ function between<T>(poses: T[], t: number): [T, T, number] {
   return [poses[i], poses[i + 1], at - i];
 }
 
-function Head({ at, turn = 0 }: { at: Point; turn?: number }) {
+function Head({ at, turn = 0, side, look }: { at: Point; turn?: number; side?: boolean; look: MascotLook }) {
   return (
-    <g transform={`${place(at, turn)} scale(0.5) translate(-50 -50)`}>
-      <MascotShapes />
+    <g transform={`${place(at, turn)} scale(0.58) translate(-50 -51)`}>
+      <MascotShapes side={side} look={look} />
     </g>
   );
 }
@@ -211,8 +218,9 @@ function SideDrawing({ demo, t }: { demo: SideDemo; t: number }) {
       <path d={line(...leg)} stroke={BODY} strokeWidth="10" />
       {sole(foot, mix(a.toe ?? 0, b.toe ?? 0, k))}
       <path d={line(hip, shoulder)} stroke={SHIRT} strokeWidth="17" />
+      <ShirtDumbbell transform={`${place(mixP(hip, shoulder, 0.55), lean)} scale(1.25)`} />
       <Pad demo={demo} spots={spots} />
-      <Head at={head} turn={lean} />
+      <Head at={head} turn={lean} side look={lookOf(demo)} />
       {!demo.onBack && <SideHeld demo={demo} arm={arm} />}
       {demo.held === 'corda-naval' && <path d={wave(hand)} stroke={GEAR} strokeWidth="5" />}
       <path d={line(...arm)} stroke={HOLE} strokeWidth="12" />
@@ -274,8 +282,9 @@ function FrontDrawing({ demo, t }: { demo: FrontDemo; t: number }) {
         ))}
         <g transform={`translate(${twist.toFixed(1)} 0)`}>
           <path d={`M-7 ${(top + 1).toFixed(1)}H7L5 ${(hipY - 2).toFixed(1)}H-5Z`} fill={SHIRT} stroke={SHIRT} strokeWidth="14" />
+          {!demo.bent && <ShirtDumbbell transform={`translate(0 ${(top + torso * 0.4).toFixed(1)}) scale(1.7)`} />}
           {!demo.bent && <path d={line(head, [0, top - 4])} stroke={BODY} strokeWidth="8" />}
-          <Head at={head} />
+          <Head at={head} look={lookOf(demo)} />
         </g>
         {together ? (
           <>

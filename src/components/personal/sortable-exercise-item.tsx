@@ -51,7 +51,7 @@ export function SortableExerciseItem({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex flex-col gap-3 rounded-md border bg-background p-3 sm:flex-row sm:flex-wrap sm:items-end"
+      className="flex flex-col gap-3 rounded-2xl bg-background p-3 sm:flex-row sm:flex-wrap sm:items-end"
     >
       {/* No tablet e no computador: nome e botões na primeira linha, campos na segunda. */}
       <div className="flex min-w-0 items-center gap-3 sm:flex-1 sm:basis-[calc(100%-10rem)] sm:self-center">
