@@ -18,8 +18,8 @@ export const PLAN_TIERS: PlanTier[] = [
     id: 'free',
     name: 'Grátis',
     price: 0,
-    studentLimit: 3,
-    features: ['Até 3 alunos ativos', 'Treinos, anamnese e avaliações ilimitados', 'Gráficos de evolução', 'Chat com o aluno'],
+    studentLimit: 1,
+    features: ['1 aluno ativo', 'Treinos, anamnese e avaliações ilimitados', 'Gráficos de evolução', 'Chat com o aluno'],
   },
   {
     id: 'pro',

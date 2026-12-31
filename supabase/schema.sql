@@ -308,7 +308,7 @@ create index idx_push_subscriptions_user_id on push_subscriptions(user_id);
 
 -- =========================================================
 -- FUNÇÃO: limite de alunos por plano
--- free: 3 alunos · pro e premium: ilimitado
+-- free: 1 aluno · pro e premium: ilimitado
 -- Mantenha os números abaixo sincronizados com PLAN_TIERS em src/lib/plans.ts
 -- =========================================================
 create or replace function enforce_student_plan_limit()
@@ -321,7 +321,7 @@ begin
   select plan into v_plan from profiles where id = new.personal_id;
 
   v_limit := case v_plan
-    when 'free' then 3
+    when 'free' then 1
     else null -- pro e premium: sem limite
   end;
 
