@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarClock, ClipboardList, Crown, Medal, UserSearch, Wallet } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { InviteStudentDialog } from '@/components/personal/invite-student-dialog';
 import { OverviewPerformanceChart } from '@/components/personal/overview-performance-chart';
+import { FailedRenewalNotice } from '@/components/personal/failed-renewal-notice';
 import { FirstStepsCard } from '@/components/personal/first-steps-card';
 import { TodayList } from '@/components/personal/today-list';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
@@ -42,7 +44,7 @@ export default async function PersonalDashboardPage() {
     { count: lessonRequests },
     { data: feeRows },
   ] = await Promise.all([
-    supabase.from('profiles').select('full_name, plan').eq('id', user!.id).single(),
+    supabase.from('profiles').select('full_name, plan, stripe_customer_id').eq('id', user!.id).single(),
     supabase
       .from('students')
       .select(
@@ -163,6 +165,12 @@ export default async function PersonalDashboardPage() {
         {/* Sem aluno, o convite é o primeiro passo logo abaixo. */}
         {hasStudents && invite}
       </header>
+
+      {paidPlansOpen() && profile?.plan !== 'free' && (
+        <Suspense fallback={null}>
+          <FailedRenewalNotice customerId={profile?.stripe_customer_id} />
+        </Suspense>
+      )}
 
       <LinkNoticeCard notices={linkNotices ?? []} to="personal" />
 

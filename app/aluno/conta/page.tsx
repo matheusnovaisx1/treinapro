@@ -10,6 +10,7 @@ import { ReminderSwitch } from '@/components/aluno/reminder-switch';
 import { RevokeHealthConsent } from '@/components/aluno/revoke-health-consent';
 import { Camera } from 'lucide-react';
 import { LinkCard } from '@/components/link-card';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { hasConsent } from '@/lib/consents';
 
@@ -101,6 +102,8 @@ export default async function AlunoContaPage() {
       <OwnerNumbersLink />
 
       <DeleteAccountCard email={profile?.email ?? user!.email ?? ''} role="aluno" />
+
+      <LegalLinks className="justify-center" />
     </div>
   );
 }

@@ -308,7 +308,7 @@ create index idx_push_subscriptions_user_id on push_subscriptions(user_id);
 
 -- =========================================================
 -- FUNÇÃO: limite de alunos por plano
--- free: 1 aluno · pro: 3 alunos · premium: ilimitado
+-- free: 3 alunos · pro e premium: ilimitado
 -- Mantenha os números abaixo sincronizados com PLAN_TIERS em src/lib/plans.ts
 -- =========================================================
 create or replace function enforce_student_plan_limit()
@@ -321,9 +321,8 @@ begin
   select plan into v_plan from profiles where id = new.personal_id;
 
   v_limit := case v_plan
-    when 'free' then 1
-    when 'pro' then 3
-    else null -- premium: sem limite
+    when 'free' then 3
+    else null -- pro e premium: sem limite
   end;
 
   if v_limit is not null then
@@ -438,7 +437,8 @@ grant update (
 create view public_personal_profiles as
   select id, full_name, avatar_url, bio, phone, brand_color, brand_logo_url, public_slug
   from profiles
-  where is_public_page_enabled = true and public_slug is not null;
+  where is_public_page_enabled = true and public_slug is not null
+    and plan = 'premium';
 
 -- Somente leitura: a view ignora a RLS e o Supabase concede escrita por padrão.
 revoke all on public_personal_profiles from anon, authenticated;

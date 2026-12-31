@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import { StudentTabs } from '@/components/personal/student-tabs';
 import { isPendingAssessment, measureNumber } from '@/lib/assessments';
 import { initials } from '@/lib/utils';
+import { hasPremiumFeatures } from '@/lib/plans';
 import { whatsappLink } from '@/lib/whatsapp';
 import type { EvolutionPoint } from '@/components/personal/evolution-chart';
 
@@ -26,11 +27,12 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
 
   if (!student) notFound();
 
-  const [{ data: anamneses }, { data: assessments }, { data: workouts }, { data: templates }] = await Promise.all([
+  const [{ data: anamneses }, { data: assessments }, { data: workouts }, { data: templates }, { data: owner }] = await Promise.all([
     supabase.from('anamneses').select('*').eq('student_id', student.id).order('sent_at', { ascending: false }),
     supabase.from('assessments').select('*').eq('student_id', student.id).order('created_at', { ascending: false }),
     supabase.from('workouts').select('*').eq('student_id', student.id).order('created_at', { ascending: false }),
     supabase.from('anamnese_templates').select('*').or(`personal_id.eq.${user!.id},personal_id.is.null`),
+    supabase.from('profiles').select('plan').eq('id', user!.id).single(),
   ]);
 
   const workoutIds = (workouts ?? []).map((w) => w.id);
@@ -87,6 +89,7 @@ export default async function StudentProfilePage(props: { params: Promise<{ stud
         workoutLogs={workoutLogs ?? []}
         templates={templates ?? []}
         evolutionData={evolutionData}
+        canExportReport={hasPremiumFeatures(owner?.plan)}
       />
     </div>
   );

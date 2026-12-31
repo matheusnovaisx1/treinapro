@@ -98,8 +98,8 @@ npm run dev
 ## Configurar Stripe
 
 1. Crie dois produtos no Stripe com preço recorrente mensal:
-   - **"TreinaPro Pro"** (ex: R$ 29,90) → copie o `price_id` para `STRIPE_PRO_PRICE_ID`
-   - **"TreinaPro Premium"** (ex: R$ 59,90) → copie o `price_id` para `STRIPE_PREMIUM_PRICE_ID`
+   - **"TreinaPro Pro"** (R$ 39,90) → copie o `price_id` para `STRIPE_PRO_PRICE_ID`
+   - **"TreinaPro Premium"** (R$ 59,90) → copie o `price_id` para `STRIPE_PREMIUM_PRICE_ID`
    Os valores exibidos no app vêm de `src/lib/plans.ts` — se mudar o preço no Stripe,
    atualize esse arquivo também para os dois ficarem coerentes.
 2. Em desenvolvimento, use a Stripe CLI para redirecionar webhooks:
@@ -108,7 +108,16 @@ npm run dev
    ```
 3. Em produção, cadastre o endpoint `https://SEU_DOMINIO/api/stripe/webhook` no
    Dashboard e assine os eventos: `checkout.session.completed`,
-   `customer.subscription.updated`, `customer.subscription.deleted`.
+   `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`,
+   `charge.dispute.created`.
+4. Em **Settings > Billing > Customer portal**, ative a troca de plano ("Customers can
+   switch plans"), inclua os preços Pro e Premium (precisam ser de produtos diferentes)
+   e escolha cobrar a diferença proporcional na hora. Sem isso, quem já assina não
+   consegue trocar de plano. Teste e produção têm configurações separadas.
+5. Em **Settings > Billing > Subscriptions and emails**, deixe ligadas as novas tentativas
+   de cobrança e escolha **cancelar a assinatura** quando todas falharem. O app mantém o
+   plano pago enquanto a assinatura está em atraso (`past_due`), então, sem o cancelamento,
+   quem parou de pagar ficaria com o plano.
 
 ## Deploy (Vercel)
 
@@ -172,8 +181,8 @@ Este é um projeto grande — está sendo entregue em partes.
   quanto em `/personal/alunos/[studentId]/chat`
 
 **Parte 6 — Stripe:**
-- `POST /api/stripe/checkout`: cria sessão de assinatura Premium (cria customer se
-  necessário)
+- `POST /api/stripe/checkout`: cria sessão de assinatura Pro ou Premium (cria customer se
+  necessário); para quem já assina, abre a troca de plano no portal do Stripe
 - `POST /api/stripe/webhook`: sincroniza `profiles.plan` com `checkout.session.completed`,
   `customer.subscription.updated` e `customer.subscription.deleted`
 - `POST /api/stripe/portal`: portal do cliente para gerenciar/cancelar assinatura
@@ -228,9 +237,9 @@ para **TreinaPro**, com uma identidade visual própria:
 
 ### Três planos em vez de dois
 
-- **Grátis** — 1 aluno
-- **Pro** — até 3 alunos (R$ 29,90/mês)
-- **Premium** — alunos ilimitados (R$ 59,90/mês)
+- **Grátis** — até 3 alunos
+- **Pro** — alunos ilimitados (R$ 39,90/mês)
+- **Premium** — alunos ilimitados, marca própria, página pública e relatório em PDF (R$ 59,90/mês)
 
 Fonte única de verdade: `src/lib/plans.ts` (nomes, preços, limites, features). O
 trigger `enforce_student_plan_limit` no banco foi atualizado para os 3 níveis — se

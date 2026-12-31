@@ -5,8 +5,8 @@ import { Crown, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PlanCard } from '@/components/plan-card';
-import { offeredPlans } from '@/lib/plan-offer';
-import type { PlanId } from '@/lib/plans';
+import { startCheckout } from '@/lib/stripe/start-checkout';
+import { PLAN_TIERS, type PlanId } from '@/lib/plans';
 
 export function UpgradeModal({
   open,
@@ -22,19 +22,12 @@ export function UpgradeModal({
   const [loadingTier, setLoadingTier] = useState<PlanId | null>(null);
 
   // Mostra apenas os planos pagos acima do plano atual do personal.
-  const options = offeredPlans(paidOpen).filter((p) => p.id !== 'free' && p.id !== currentPlan);
+  const options = PLAN_TIERS.filter((p) => p.id !== 'free' && p.id !== currentPlan);
 
   async function handleUpgrade(tier: PlanId) {
     setLoadingTier(tier);
-    const res = await fetch('/api/stripe/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tier }),
-    });
-    const body = await res.json();
+    await startCheckout(tier);
     setLoadingTier(null);
-
-    if (body.url) window.location.href = body.url;
   }
 
   return (

@@ -16,6 +16,7 @@ import { initials, validateImageFile } from '@/lib/utils';
 const PRESET_COLORS = ['#ea580c', '#16a34a', '#2563eb', '#db2777', '#7c3aed', '#0891b2'];
 
 type Props = {
+  canPublish: boolean;
   userId: string;
   initial: {
     phone: string | null;
@@ -27,7 +28,7 @@ type Props = {
   };
 };
 
-export function BrandSettingsForm({ userId, initial }: Props) {
+export function BrandSettingsForm({ canPublish, userId, initial }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [phone, setPhone] = useState(initial.phone ?? '');
@@ -170,7 +171,7 @@ export function BrandSettingsForm({ userId, initial }: Props) {
             <Switch checked={publicEnabled} onCheckedChange={setPublicEnabled} id="public-page" />
             <Label htmlFor="public-page">Ativar página pública</Label>
           </div>
-          {initial.is_public_page_enabled && initial.public_slug && (
+          {canPublish && initial.is_public_page_enabled && initial.public_slug && (
             <Button variant="ghost" size="sm" asChild>
               <a href={`/p/${initial.public_slug}`} target="_blank" rel="noreferrer">
                 Ver página pública <ExternalLink className="h-4 w-4" />

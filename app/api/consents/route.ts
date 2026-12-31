@@ -4,8 +4,8 @@ import { isCrossOrigin } from '@/lib/same-origin';
 import { CONSENT_VERSIONS, type ConsentKind } from '@/lib/consents';
 
 // POST   /api/consents  { kind }  registra o consentimento na versão atual
-// DELETE /api/consents  { kind }  revoga
-async function authorize(request: Request) {
+// DELETE /api/consents  { kind }  revoga (só dados de saúde: sair dos termos é excluir a conta)
+async function authorize(request: Request, kinds: ConsentKind[]) {
   if (isCrossOrigin(request)) return { error: NextResponse.json({ error: 'CROSS_ORIGIN' }, { status: 403 }) };
 
   const {
@@ -14,14 +14,14 @@ async function authorize(request: Request) {
   if (!user) return { error: NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 }) };
 
   const body = await request.json().catch(() => null);
-  if (body?.kind !== 'dados_saude') {
+  if (!kinds.includes(body?.kind)) {
     return { error: NextResponse.json({ error: 'INVALID_KIND' }, { status: 400 }) };
   }
   return { userId: user.id, kind: body.kind as ConsentKind };
 }
 
 export async function POST(request: Request) {
-  const auth = await authorize(request);
+  const auth = await authorize(request, ['termos', 'dados_saude']);
   if (auth.error) return auth.error;
 
   const { error } = await createAdminClient()
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = await authorize(request);
+  const auth = await authorize(request, ['dados_saude']);
   if (auth.error) return auth.error;
 
   const { error } = await createAdminClient()

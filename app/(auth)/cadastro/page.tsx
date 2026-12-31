@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { UsagePing } from '@/components/usage-ping';
 import { DumbbellMascot } from '@/components/ui/mascot';
 
@@ -155,7 +156,7 @@ function SignupForm() {
           <DumbbellMascot size={72} />
           <CardTitle className="mt-2">{role === 'personal' ? 'Criar conta de personal' : 'Criar conta para treinar'}</CardTitle>
           <CardDescription>
-            {role === 'personal' ? 'Grátis para o primeiro aluno, sem cartão de crédito' : 'Grátis, sem cartão de crédito'}
+            {role === 'personal' ? 'Grátis para até 3 alunos, sem cartão de crédito' : 'Grátis, sem cartão de crédito'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -196,6 +197,7 @@ function SignupForm() {
               Entrar
             </Link>
           </p>
+          <LegalLinks className="mt-4 justify-center" />
         </CardContent>
       </Card>
     </main>
