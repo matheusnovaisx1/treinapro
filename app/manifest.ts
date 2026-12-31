@@ -16,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/aluno/dashboard',
     display: 'standalone',
     background_color: '#0d0e12',
-    theme_color: '#0d0e12',
+    theme_color: '#1d1b22',
     orientation: 'portrait',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
