@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MovingMascot, StillMascot } from '@/components/ui/sport-mascots';
 import { UsagePing } from '@/components/usage-ping';
+import { COMPANY, legalReady } from '@/lib/legal';
 import { demoFor, EXERCISE_DEMOS } from '@/lib/exercise-demos';
 import { paidPlansOpen } from '@/lib/plan-offer';
 import { getPlanTier, PLAN_TIERS } from '@/lib/plans';
@@ -250,7 +251,14 @@ export default function LandingPage() {
 
       <footer className="py-8">
         <div className="container flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row">
-          <span>© {new Date().getFullYear()} TreinaPro.</span>
+          <span>
+            © {new Date().getFullYear()} TreinaPro.
+            {legalReady() && (
+              <span className="block">
+                {COMPANY.nome}, {COMPANY.documento}. {COMPANY.endereco}. {COMPANY.email}
+              </span>
+            )}
+          </span>
           <div className="flex items-center gap-4">
             <Link href="/termos" className="hover:underline">
               Termos de Uso

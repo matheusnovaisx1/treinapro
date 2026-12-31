@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { TermsGate } from '@/components/legal/terms-gate';
+import { needsTermsAcceptance } from '@/lib/consents';
 import { HealthAutoSync, HealthWelcome } from '@/components/rank/health-sync';
 import { UsagePing } from '@/components/usage-ping';
 import { AppScroll } from '@/components/app-scroll';
@@ -19,6 +21,8 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
   const { data: profile } = await supabase.from('profiles').select('role, personal_id, avatar_url, full_name').eq('id', user.id).single();
   if (!profile) redirect('/login');
   if (profile.role !== 'aluno') redirect('/personal/dashboard');
+
+  if (await needsTermsAcceptance(supabase, user.id)) return <TermsGate />;
 
   const [{ data: rank, error: rankError }, { data: personal }, { count: unread }] = await Promise.all([
     supabase.from('rank_participants').select('health_consent_at').eq('profile_id', user.id).maybeSingle(),

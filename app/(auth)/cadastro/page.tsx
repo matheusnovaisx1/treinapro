@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { UsagePing } from '@/components/usage-ping';
 import { DumbbellMascot } from '@/components/ui/mascot';
 
@@ -196,6 +197,7 @@ function SignupForm() {
               Entrar
             </Link>
           </p>
+          <LegalLinks className="mt-4 justify-center" />
         </CardContent>
       </Card>
     </main>

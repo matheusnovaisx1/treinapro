@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/nav/page-header';
 import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
+import { PurchaseTerms } from '@/components/legal/purchase-terms';
 import { PlanManager } from '@/components/personal/plan-manager';
 import { FailedRenewalNotice } from '@/components/personal/failed-renewal-notice';
 import { paidPlansOpen } from '@/lib/plan-offer';
@@ -30,6 +31,7 @@ export default async function PlanoPage() {
       <Suspense fallback={null}>
         <PlanManager plan={profile?.plan ?? 'free'} paidOpen={paidOpen} />
       </Suspense>
+      {paidOpen && <PurchaseTerms />}
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function referralNotice(friends: number, newMedal: boolean): PushPayload 
   return {
     title: friends === 1 ? 'Seu amigo pegou o ritmo!' : `${friends} amigos pegaram o ritmo!`,
     body: newMedal ? 'Você ganhou a medalha “Trouxe um amigo”.' : 'Quem você trouxe já treinou em 3 dias.',
-    url: newMedal ? '/aluno/conta/medalhas' : '/aluno/amigos',
+    url: newMedal ? '/aluno/conta/medalhas' : '/aluno/mais',
   };
 }
 

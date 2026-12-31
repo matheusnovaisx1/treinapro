@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Share2 } from 'lucide-react';
+import { FoldedList } from '@/components/folded-list';
 import { PageHeader } from '@/components/nav/page-header';
 import { MonthSwitch } from '@/components/rank/rank-tabs';
 import { ShareCardDialog } from '@/components/rank/share-card';
@@ -69,7 +70,7 @@ export default async function ResumoPage(props: { searchParams: Promise<{ mes?: 
           <section>
             <h2 className="mb-2 px-1 font-display text-lg font-bold">Cargas que subiram</h2>
             {recap.gains.length ? (
-              <ul className="rounded-3xl bg-card px-5">
+              <FoldedList more={(n) => `Ver as ${n} cargas`}>
                 {recap.gains.map((g) => (
                   <li key={g.id} className="flex items-center justify-between gap-3 border-b py-3.5 last:border-0">
                     <span className="min-w-0 truncate font-bold">{g.name}</span>
@@ -78,7 +79,7 @@ export default async function ResumoPage(props: { searchParams: Promise<{ mes?: 
                     </span>
                   </li>
                 ))}
-              </ul>
+              </FoldedList>
             ) : (
               <p className="rounded-3xl bg-card p-5 text-sm text-muted-foreground">
                 Anote o peso durante o treino. Quando ele passar o seu maior, aparece aqui.
@@ -89,7 +90,7 @@ export default async function ResumoPage(props: { searchParams: Promise<{ mes?: 
           <section>
             <h2 className="mb-2 px-1 font-display text-lg font-bold">Medalhas do mês</h2>
             {recap.medals.length ? (
-              <ul className="rounded-3xl bg-card px-5">
+              <FoldedList more={(n) => `Ver as ${n} medalhas`}>
                 {recap.medals.map((m) => (
                   <li key={m.id} className="flex items-center gap-3.5 border-b py-3 last:border-0">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-gold bg-gold/20">
@@ -101,7 +102,7 @@ export default async function ResumoPage(props: { searchParams: Promise<{ mes?: 
                     </span>
                   </li>
                 ))}
-              </ul>
+              </FoldedList>
             ) : (
               <p className="rounded-3xl bg-card p-5 text-sm text-muted-foreground">Nenhuma medalha neste mês.</p>
             )}

@@ -159,7 +159,7 @@ export function HealthWelcome({ userId, joined, consented }: HealthProps) {
         </DialogHeader>
         {step === 'ask' && (
           <p className="text-sm text-muted-foreground">
-            Na próxima tela, ative todos os itens e toque em Permitir. Se preferir deixar para depois, é só ligar na tela Rank.
+            Na próxima tela, ative todos os itens e toque em Permitir. Se preferir deixar para depois, é só ligar na tela Rank{joined ? '' : ', depois de entrar no rank'}.
           </p>
         )}
         <DialogFooter className="gap-2 sm:space-x-0">

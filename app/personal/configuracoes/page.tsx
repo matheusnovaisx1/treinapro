@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EditNameForm } from '@/components/edit-name-form';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
 import { ReminderSwitch } from '@/components/aluno/reminder-switch';
@@ -41,6 +42,8 @@ export default async function ConfiguracoesPage() {
       <OwnerNumbersLink />
 
       <DeleteAccountCard email={profile?.email ?? ''} />
+
+      <LegalLinks className="justify-center" />
     </div>
   );
 }
