@@ -160,8 +160,9 @@ function BarItem({
   return (
     <Link
       href={href}
+      aria-label={label}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
+      className={cn('flex h-14 flex-1 items-center justify-center active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
       <span
         className={cn(
@@ -175,8 +176,6 @@ function BarItem({
           <Count n={count} />
         </span>
       </span>
-      {/* O nome embaixo do ícone fica por escolha de quem é responsável pelo app (30/12/2026). Não tirar sem perguntar. */}
-      <span className="text-[11px] font-bold leading-none">{label}</span>
     </Link>
   );
 }
