@@ -19,10 +19,12 @@ export type PhotoState = {
   shown: boolean | null;
   /** Escondida do rank por denúncias, até a revisão. */
   hidden?: boolean;
+  /** Exibe a preferência de visibilidade no rank. */
+  showRankToggle?: boolean;
 };
 
 /** Colocar, trocar ou tirar a foto da conta, e escolher se ela aparece no rank. */
-export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState) {
+export function PhotoSettings({ url, uploaded, name, shown, hidden, showRankToggle = true }: PhotoState) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,7 @@ export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState
           }}
         />
       </div>
-      {uploaded && shown !== null && (
+      {showRankToggle && uploaded && shown !== null && (
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
           <span>
             <span className="block text-sm font-bold">Mostrar minha foto no rank</span>
@@ -103,15 +105,56 @@ export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState
           <Switch checked={shown} onCheckedChange={toggle} disabled={busy} aria-label="Mostrar minha foto no rank" />
         </label>
       )}
-      {hidden && (
+      {showRankToggle && hidden && (
         <p className="rounded-2xl bg-muted p-3 text-sm">
           Sua foto recebeu denúncias e está fora do rank até ser conferida. Se preferir, troque por outra.
         </p>
       )}
       <p className="text-xs text-muted-foreground">
         Se você tem personal, ele e quem está nos mesmos desafios que você veem sua foto.
-        {shown !== null && ' No rank, ela só aparece se você ligar.'}
+        {showRankToggle && shown !== null && ' No rank, ela só aparece se você ligar.'}
       </p>
+    </div>
+  );
+}
+
+/** Preferência de visibilidade separada do editor da foto, exibida em Configurações. */
+export function RankPhotoVisibility({ uploaded, shown, hidden = false }: { uploaded: boolean; shown: boolean | null; hidden?: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function toggle(on: boolean) {
+    setBusy(true);
+    const { error } = await createClient().rpc('rank_set_photo', { p_on: on });
+    setBusy(false);
+    if (error) {
+      toast.error('Não foi possível mudar. Tente de novo.');
+      return;
+    }
+    toast.success(on ? 'Sua foto aparece no rank' : 'Sua foto não aparece mais no rank');
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-3">
+      {uploaded && shown !== null ? (
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
+          <span>
+            <span className="block text-sm font-bold">Mostrar minha foto no rank</span>
+            <span className="block text-xs text-muted-foreground">Todos que usam o app poderão ver.</span>
+          </span>
+          <Switch checked={shown} onCheckedChange={toggle} disabled={busy} aria-label="Mostrar minha foto no rank" />
+        </label>
+      ) : (
+        <p className="rounded-2xl bg-muted p-4 text-sm text-muted-foreground">
+          {uploaded ? 'Entre no rank para escolher se sua foto aparece.' : 'Adicione uma foto ao perfil e entre no rank para controlar sua visibilidade.'}
+        </p>
+      )}
+      {hidden && (
+        <p className="rounded-2xl bg-muted p-3 text-sm">
+          Sua foto recebeu denúncias e está fora do rank até ser conferida. Se preferir, troque por outra.
+        </p>
+      )}
     </div>
   );
 }
