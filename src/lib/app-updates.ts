@@ -1,23 +1,23 @@
-// Adicione as novidades no início, na ordem de lançamento.
+// As cinco mais recentes, da mais nova para a mais antiga. Vale para aluno e personal.
 export const APP_UPDATES = [
   {
-    title: 'Perfil na barra de navegação',
-    text: 'Toque na foto para abrir seu perfil. Alunos também podem consultar pontos e medalhas.',
+    title: 'Avisos na barra de baixo',
+    text: 'Um número em cima do ícone mostra quantas mensagens e avisos novos você tem.',
   },
   {
-    title: 'Histórico de medalhas',
-    text: 'Em Minha conta, veja as medalhas conquistadas em cada mês e acompanhe seu progresso.',
+    title: 'Torcida entre amigos',
+    text: 'Quem treina pode reagir ao treino dos amigos, na tela Amigos.',
   },
   {
-    title: 'Mais administradores nos grupos',
-    text: 'Quem administra um grupo pode promover outros participantes.',
+    title: 'Indique um amigo',
+    text: 'Quem treina ganha uma medalha quando alguém entra pelo seu link e treina em 3 dias. Fica no Perfil.',
   },
   {
-    title: 'Amigos por pontuação',
-    text: 'A lista de amigos mostra primeiro quem tem mais pontos no mês.',
+    title: 'Resumo do mês',
+    text: 'Dias de treino, cargas que subiram e medalhas em uma imagem para postar. Fica em Evolução.',
   },
   {
-    title: 'Edição pelo nome do grupo',
-    text: 'Administradores podem tocar no nome do grupo para editar as configurações.',
+    title: 'Saúde do iPhone',
+    text: 'No app do iPhone, quem treina pode ligar o app Saúde logo ao abrir, para o treino contar no rank.',
   },
 ] as const;
