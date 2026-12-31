@@ -167,9 +167,10 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
   useEffect(() => {
     let alive = true;
     let expiryTimer: ReturnType<typeof setTimeout> | undefined;
-    const pollTimer = setInterval(() => { void load(); }, 60_000);
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
     async function load() {
-      setLoading(true);
+      if (expiryTimer) clearTimeout(expiryTimer);
+      expiryTimer = undefined;
       const { data, error } = await supabase.rpc('rank_group_stories', { p_group: groupId });
       if (!alive) return;
       if (error) {
@@ -201,11 +202,12 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
         expiryTimer = setTimeout(() => { void load(); }, Math.max(1000, nextExpiry - Date.now() + 1000));
       }
     }
+    pollTimer = setInterval(() => { void load(); }, 60_000);
     void load();
     return () => {
       alive = false;
       if (expiryTimer) clearTimeout(expiryTimer);
-      clearInterval(pollTimer);
+      if (pollTimer) clearInterval(pollTimer);
     };
   }, [groupId, refreshKey, supabase]);
 
