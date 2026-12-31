@@ -4,7 +4,6 @@ import { CheersReceived, FriendWorkouts } from '@/components/rank/cheers';
 import { FriendSearch } from '@/components/rank/friend-search';
 import { ChallengeFriendsButton, FriendRequests, ManageFriendsDialog, NoFriendsYet } from '@/components/rank/friends';
 import { JoinDialog } from '@/components/rank/rank-dialogs';
-import { ReferralCard } from '@/components/rank/referral-card';
 import { RankList } from '@/components/rank/rank-list';
 import { MonthSwitch } from '@/components/rank/rank-tabs';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -40,14 +39,12 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
     );
   }
 
-  const [relations, board, { data: code }, { data: inDf }, { data: referrals }, { data: medalOfMonth }, { data: recent }, { data: cheers }] = await Promise.all([
+  const [relations, board, { data: code }, { data: inDf }, { data: recent }, { data: cheers }] = await Promise.all([
     supabase.rpc('rank_friends'),
     supabase.rpc('rank_friends_rows', { p_season: current }),
     supabase.rpc('rank_friend_code', {}),
     // O texto do desafio fala da posição no DF, não entre amigos.
     supabase.rpc('rank_board_rows', { p_season: current }).eq('is_me', true).maybeSingle(),
-    supabase.rpc('referral_mine').maybeSingle(),
-    supabase.from('rank_medals').select('id').eq('profile_id', user!.id).eq('kind', 'indicacao').eq('season', season()).maybeSingle(),
     supabase.rpc('rank_friends_recent'),
     supabase.rpc('rank_cheers_mine'),
   ]);
@@ -60,6 +57,9 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
   return (
     <div className="space-y-5">
       <AreaTabs />
+      <div className="rounded-3xl bg-card p-5">
+        <FriendSearch key={JSON.stringify(relations.data)} />
+      </div>
       <GroupInbox />
       <FriendRequests requests={requests} />
       <CheersReceived cheers={cheers ?? []} />
@@ -74,10 +74,6 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
         {code && <ChallengeFriendsButton code={code} mine={isPast ? undefined : inDf ?? undefined} />}
         <ManageFriendsDialog friends={managed} alertsOn={me.friend_alerts} cheersOn={me.cheer_alerts} />
       </section>
-      {code && referrals && <ReferralCard code={code} referrals={referrals} season={season()} hasMedal={!!medalOfMonth} />}
-      <div className="rounded-3xl bg-card p-5">
-        <FriendSearch key={JSON.stringify(relations.data)} />
-      </div>
     </div>
   );
 }
