@@ -16,6 +16,8 @@ export function ThemeToggle({ className, compact = false }: { className?: string
     const next = !light;
     setLight(next);
     document.documentElement.classList.toggle('light', next);
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = next ? '#ffffff' : '#1d1b22';
     try {
       localStorage.setItem('tp_theme', next ? 'light' : 'dark');
     } catch {
