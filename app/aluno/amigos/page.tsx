@@ -33,7 +33,7 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
           title="Dispute com seus amigos"
           description="Vejam quem treina mais no mês. Para começar, entre no rank e escolha seu apelido. É de graça."
         >
-          <JoinDialog regions={regions ?? []} suggestedName={profile?.full_name?.split(' ')[0] ?? ''} />
+          <JoinDialog accent regions={regions ?? []} suggestedName={profile?.full_name?.split(' ')[0] ?? ''} />
         </EmptyState>
       </div>
     );
@@ -67,7 +67,7 @@ export default async function AmigosPage(props: { searchParams: Promise<{ mes?: 
       <section className="space-y-4 rounded-3xl bg-card p-5">
         <div>
           <h2 className="font-display text-xl font-extrabold">Você e seus amigos</h2>
-          <p className="text-sm text-muted-foreground">Pontos de {seasonLabel(current)}. Só aparece quem aceitou o convite, e vocês veem o dia e os minutos do treino um do outro.</p>
+          <p className="text-sm text-muted-foreground">Pontos de {seasonLabel(current)}. Amigos veem o dia e os minutos do treino um do outro.</p>
         </div>
         {hasFriends && <MonthSwitch isPast={isPast} />}
         {hasFriends ? <RankList key={current} rows={board.data} emptyText="Ninguém pontuou neste mês." /> : <NoFriendsYet />}

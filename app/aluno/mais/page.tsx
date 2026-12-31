@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatPoints, season, seasonLabel } from '@/lib/rank';
-import { Bell, Crown, Medal, Repeat, Trophy, UserPlus } from 'lucide-react';
+import { Bell, Crown, Medal, Repeat, Trophy } from 'lucide-react';
 import { LinkList } from '@/components/link-list';
 import { AccountCard } from '@/components/nav/account-card';
 import { AppSettings } from '@/components/nav/app-settings';
@@ -17,7 +17,7 @@ export default async function AlunoMaisPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const current = season();
-  const [{ data: profile }, score, medals, friends, { data: participant }] = await Promise.all([
+  const [{ data: profile }, score, medals, friends, { data: participant, error: participantError }] = await Promise.all([
     supabase.from('profiles').select('full_name, avatar_url, personal_id').eq('id', user!.id).single(),
     supabase.rpc('rank_board_rows', { p_season: current }).eq('is_me', true).select('points').maybeSingle(),
     supabase.from('rank_medals').select('id', { count: 'exact', head: true }).eq('profile_id', user!.id),
@@ -25,7 +25,7 @@ export default async function AlunoMaisPage() {
     supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
   ]);
   const solo = !profile?.personal_id;
-  const friendsCount = friends.error ? undefined : (friends.data ?? []).filter(friend => friend.status === 'amigos').length;
+  const friendsCount = friends.error || !participant ? undefined : (friends.data ?? []).filter(friend => friend.status === 'amigos').length;
   let referralCode: string | null = null;
   let referrals: { waiting: number; trained: number } | null = null;
   let hasReferralMedal = false;
@@ -62,14 +62,14 @@ export default async function AlunoMaisPage() {
           ...(solo
             ? [{ href: '/aluno/rotina', icon: <Repeat />, title: 'Trocar de treino', text: 'Prontos, montados por você ou de outro app' }]
             : []),
-          ...(referralCode && referrals
-            ? [{ href: '/aluno/mais#indicar', icon: <UserPlus />, title: 'Indique amigos', text: 'Convide alguém para treinar com você e ganhe uma medalha' }]
-            : []),
           { href: '/aluno/conta#avisos', icon: <Bell />, title: 'Avisos e lembretes', text: 'Escolha o que chega no celular' },
           { href: '/aluno/planos', icon: <Crown />, title: 'Planos', text: 'Veja o que está incluído para treinar' },
         ]}
       />
-      {referralCode && referrals && <ReferralCard code={referralCode} referrals={referrals} season={current} hasMedal={hasReferralMedal} />}
+      {/* Quem está fora do rank ainda não tem link; se foi a leitura que falhou, o card não aparece. */}
+      {((!participant && !participantError) || (referralCode && referrals)) && (
+        <ReferralCard code={referralCode} referrals={referrals ?? { waiting: 0, trained: 0 }} season={current} hasMedal={hasReferralMedal} />
+      )}
       <AppSettings sound />
     </div>
   );

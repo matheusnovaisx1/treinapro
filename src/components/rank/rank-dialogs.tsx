@@ -12,11 +12,11 @@ import { PRIZE_ENABLED, RANK_RULES } from '@/lib/rank';
 
 type Region = { id: number; name: string };
 
-export function JoinDialog({ regions, suggestedName }: { regions: Region[]; suggestedName: string }) {
+export function JoinDialog({ regions, suggestedName, accent }: { regions: Region[]; suggestedName: string; accent?: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="lg" className="w-full sm:w-auto">
+        <Button size="lg" variant={accent ? 'accent' : 'default'} className="w-full sm:w-auto">
           Entrar no rank
         </Button>
       </DialogTrigger>

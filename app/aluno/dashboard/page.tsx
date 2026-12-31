@@ -279,7 +279,8 @@ export default async function AlunoDashboardPage() {
       title: g.name,
       text: `${g.team_days} de ${plural(g.team_goal, 'treino')} na semana`,
     })),
-    { href: '/aluno/amigos', icon: <Users />, title: 'Amigos', text: 'Busque pelo apelido e veja os pontos de cada um' },
+    // Fora do rank, o card do rank logo acima já traz o botão de entrar.
+    ...(rankMe ? [{ href: '/aluno/amigos', icon: <Users />, title: 'Amigos', text: 'Torça, desafie e veja os pontos de cada um' }] : []),
     ...(activeChallenge
       ? [
           {
