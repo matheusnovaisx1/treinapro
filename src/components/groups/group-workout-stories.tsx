@@ -126,7 +126,7 @@ export function WorkoutGroupStoryShare({ image, disabled = false }: { image: Blo
                     type="checkbox"
                     checked={selected.includes(group.id)}
                     onChange={() => toggleGroup(group.id)}
-                    className="h-4 w-4 accent-[var(--accent)]"
+                    className="h-4 w-4 accent-accent"
                   />
                   <span className="font-semibold">{group.name}</span>
                 </label>
@@ -167,6 +167,7 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
   useEffect(() => {
     let alive = true;
     let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+    const pollTimer = setInterval(() => { void load(); }, 60_000);
     async function load() {
       setLoading(true);
       const { data, error } = await supabase.rpc('rank_group_stories', { p_group: groupId });
@@ -204,6 +205,7 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
     return () => {
       alive = false;
       if (expiryTimer) clearTimeout(expiryTimer);
+      clearInterval(pollTimer);
     };
   }, [groupId, refreshKey, supabase]);
 
