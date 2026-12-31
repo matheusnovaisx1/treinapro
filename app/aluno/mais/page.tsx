@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatPoints, season, seasonLabel } from '@/lib/rank';
-import { Bell, Crown, Medal, Repeat, Trophy } from 'lucide-react';
+import { Bell, Crown, Medal, Repeat, Settings, Trophy } from 'lucide-react';
 import { LinkList } from '@/components/link-list';
 import { AccountCard } from '@/components/nav/account-card';
-import { AppSettings } from '@/components/nav/app-settings';
 import { PageHeader } from '@/components/nav/page-header';
 import { ReferralCard } from '@/components/rank/referral-card';
 import { createClient } from '@/lib/supabase/server';
@@ -42,8 +41,16 @@ export default async function AlunoMaisPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Perfil" />
-      <AccountCard href="/aluno/conta" name={profile?.full_name ?? 'Minha conta'} avatar={profile?.avatar_url ?? null} text="Foto, nome e sua conta" friendsCount={friendsCount} />
+      <PageHeader title="Perfil">
+        <Link
+          href="/aluno/configuracoes"
+          aria-label="Configurações"
+          className="tp-tap flex h-11 w-11 items-center justify-center rounded-full bg-card hover:bg-secondary"
+        >
+          <Settings className="h-5 w-5" />
+        </Link>
+      </PageHeader>
+      <AccountCard href="/aluno/conta" name={profile?.full_name ?? 'Minha conta'} avatar={profile?.avatar_url ?? null} text="Foto e nome do perfil" friendsCount={friendsCount} />
       <section aria-label="Resumo do rank" className="grid grid-cols-2 gap-3">
         <Link href="/aluno/rank" className="tp-tap rounded-3xl bg-card p-4 hover:bg-secondary">
           <span className="flex items-center gap-2 text-sm font-bold"><Trophy className="h-5 w-5 text-accent" /> Pontos</span>
@@ -62,7 +69,7 @@ export default async function AlunoMaisPage() {
           ...(solo
             ? [{ href: '/aluno/rotina', icon: <Repeat />, title: 'Trocar de treino', text: 'Prontos, montados por você ou de outro app' }]
             : []),
-          { href: '/aluno/conta#avisos', icon: <Bell />, title: 'Avisos e lembretes', text: 'Escolha o que chega no celular' },
+          { href: '/aluno/configuracoes#avisos', icon: <Bell />, title: 'Avisos e lembretes', text: 'Escolha o que chega no celular' },
           { href: '/aluno/planos', icon: <Crown />, title: 'Planos', text: 'Veja o que está incluído para treinar' },
         ]}
       />
@@ -70,7 +77,7 @@ export default async function AlunoMaisPage() {
       {((!participant && !participantError) || (referralCode && referrals)) && (
         <ReferralCard code={referralCode} referrals={referrals ?? { waiting: 0, trained: 0 }} season={current} hasMedal={hasReferralMedal} />
       )}
-      <AppSettings sound />
+
     </div>
   );
 }

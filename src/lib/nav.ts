@@ -59,7 +59,7 @@ const forStudent = (personal: NavArea, conta: NavArea[]) => ({
 
 const CONTA_ALUNO: NavArea[] = [
   { label: 'Planos', icon: Crown, paths: ['/aluno/planos'] },
-  { label: 'Minha conta', icon: UserRound, paths: ['/aluno/conta'] },
+  { label: 'Minha conta', icon: UserRound, paths: ['/aluno/conta', '/aluno/configuracoes'] },
 ];
 
 /**

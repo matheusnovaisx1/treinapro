@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 
 /** Nome e e-mail da conta, com o nome editável. */
-export function EditNameForm({ userId, name, email }: { userId: string; name: string; email: string }) {
+export function EditNameForm({ userId, name, email }: { userId: string; name: string; email?: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -40,7 +40,7 @@ export function EditNameForm({ userId, name, email }: { userId: string; name: st
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-medium">{name}</p>
-          <p className="truncate text-muted-foreground">{email}</p>
+          {email && <p className="truncate text-muted-foreground">{email}</p>}
         </div>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label="Mudar meu nome">
           <Pencil className="h-4 w-4" /> Editar
