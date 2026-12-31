@@ -58,7 +58,7 @@ export default async function PersonalMaisPage() {
           { href: '/personal/configuracoes#avisos', icon: <Bell />, title: 'Avisos', text: 'Escolha o que chega no celular' },
         ]}
       />
-      <AppSettings />
+      <AppSettings updatesHref="/personal/atualizacoes" />
     </div>
   );
 }
