@@ -6,7 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ChevronDown, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { collectActivities, MIN_CADENCE, MIN_WALK_MINUTES, type HealthSummary } from '@/lib/health';
+import {
+  collectActivities,
+  MIN_CADENCE,
+  MIN_WALK_MINUTES,
+  readCompletedWorkoutMetrics,
+  type CompletedWorkoutMetrics,
+  type HealthSummary,
+} from '@/lib/health';
 import { formatPoints, RANK_RULES } from '@/lib/rank';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -20,7 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 const storageKey = (userId: string) => `rank-health:${userId}`;
 
 const HEALTH_TEXT =
-  'O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o tipo, o início e o fim de cada treino são enviados. Passos e batimentos não saem do celular. Você pode desligar quando quiser.';
+  'O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o tipo, o início e o fim de cada treino são enviados. Passos, calorias e batimentos ficam no celular. Você pode desligar quando quiser.';
 
 async function loadHealth() {
   const { Capacitor } = await import('@capacitor/core');
@@ -43,6 +50,37 @@ async function syncNow(): Promise<SyncResult | null> {
   // Avisa os amigos que esta pessoa acabou de passar. Se falhar, o aviso ainda aparece no app deles.
   if (data) fetch('/api/rank/avisos', { method: 'POST', keepalive: true }).catch(() => {});
   return { added: data ?? 0, valid: items.length, summary };
+}
+
+export async function syncCompletedWorkout(
+  userId: string,
+  startedAt: number,
+  endedAt: number,
+  consented: boolean
+): Promise<{ metrics: CompletedWorkoutMetrics | null; added: number } | null> {
+  if (!consented || typeof window === 'undefined' || localStorage.getItem(storageKey(userId)) !== '1') return null;
+
+  const native = await loadHealth();
+  if (!native) return null;
+
+  let metrics: CompletedWorkoutMetrics | null = null;
+  try {
+    metrics = await readCompletedWorkoutMetrics(
+      native.Health,
+      new Date(startedAt).toISOString(),
+      new Date(endedAt).toISOString()
+    );
+  } catch (err) {
+    console.error('Falha ao ler as métricas do treino no app Saúde:', err);
+  }
+
+  let added = 0;
+  try {
+    added = (await syncNow())?.added ?? 0;
+  } catch (err) {
+    console.error('Falha ao atualizar o ranking com o app Saúde:', err);
+  }
+  return { metrics, added };
 }
 
 async function saveConsent(accept: boolean) {
