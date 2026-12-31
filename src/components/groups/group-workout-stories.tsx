@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Loader2, MessageCircle, Send, UsersRound } from 'lucide-react';
+import { Loader2, MessageCircle, Send, Trash2, UsersRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,9 +14,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
-import { groupError, type GroupSummary } from '@/lib/groups';
+import { groupError, STORY_BUCKET, type GroupSummary } from '@/lib/groups';
 
-const BUCKET = 'rank-group-stories';
 const EMOTIONS = ['🔥', '💪', '👏', '❤️', '😍', '🚀'] as const;
 
 type StorySummary = {
@@ -76,7 +75,7 @@ export function WorkoutGroupStoryShare({ image, disabled = false }: { image: Blo
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error('Entre na sua conta para compartilhar.');
       path = auth.user.id + '/' + crypto.randomUUID() + '.png';
-      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, image, {
+      const { error: uploadError } = await supabase.storage.from(STORY_BUCKET).upload(path, image, {
         contentType: 'image/png',
         cacheControl: '3600',
         upsert: false,
@@ -93,7 +92,7 @@ export function WorkoutGroupStoryShare({ image, disabled = false }: { image: Blo
       setOpen(false);
       setSelected([]);
     } catch (error) {
-      if (path) await supabase.storage.from(BUCKET).remove([path]).catch(() => {});
+      if (path) await supabase.storage.from(STORY_BUCKET).remove([path]).catch(() => {});
       toast.error('Não foi possível compartilhar nos grupos.', {
         description: error instanceof Error ? groupError(error.message) : undefined,
       });
@@ -163,6 +162,8 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
   const [commentText, setCommentText] = useState('');
   const [sending, setSending] = useState(false);
   const [reacting, setReacting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -184,7 +185,7 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
       const withUrls = await Promise.all(rows.map(async (story) => {
         const untilExpiry = Math.floor((Date.parse(story.expires_at) - Date.now()) / 1000);
         if (!story.storage_path || untilExpiry <= 0) return null;
-        const { data: signed, error: signedError } = await supabase.storage.from(BUCKET).createSignedUrl(
+        const { data: signed, error: signedError } = await supabase.storage.from(STORY_BUCKET).createSignedUrl(
           story.storage_path,
           Math.max(1, Math.min(300, untilExpiry))
         );
@@ -226,6 +227,7 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
 
   async function openStory(story: StoryWithUrl) {
     setActive(story);
+    setConfirming(false);
     setComments([]);
     setReactions([]);
     void supabase.rpc('rank_group_story_view', { p_story: story.id }).then(({ error }) => {
@@ -248,6 +250,22 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
     setActive((current) => current ? { ...current, my_reaction: next } : null);
     setRefreshKey((key) => key + 1);
     await loadDetails(active.id);
+  }
+
+  async function removeStory() {
+    if (!active || deleting) return;
+    setDeleting(true);
+    const { data: path, error } = await supabase.rpc('rank_group_story_delete', { p_story: active.id });
+    // Se o arquivo não sair agora, a limpeza diária apaga.
+    if (!error && path) await supabase.storage.from(STORY_BUCKET).remove([path]).catch(() => {});
+    setDeleting(false);
+    if (error) {
+      toast.error('Não foi possível apagar o story. Tente de novo.');
+      return;
+    }
+    toast.success('Story apagado.');
+    setStories((current) => current.filter((story) => story.id !== active.id));
+    setActive(null);
   }
 
   async function sendComment(event: FormEvent<HTMLFormElement>) {
@@ -324,6 +342,22 @@ export function RankGroupStories({ groupId }: { groupId: string }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={active.imageUrl} alt={'Story de treino publicado por ' + active.display_name} className="mx-auto max-h-[38dvh] w-auto max-w-full object-contain" />
               </div>
+
+              {active.is_mine && (
+                confirming ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-muted p-3">
+                    <p className="text-sm font-bold">Apagar de todos os grupos?</p>
+                    <div className="flex gap-2">
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={deleting}>Manter</Button>
+                      <Button type="button" size="sm" variant="destructive" onClick={removeStory} disabled={deleting}>Apagar</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+                    <Trash2 className="h-4 w-4" /> Apagar meu story
+                  </Button>
+                )
+              )}
 
               <div className="space-y-2">
                 <p className="text-sm font-bold">Reagir</p>

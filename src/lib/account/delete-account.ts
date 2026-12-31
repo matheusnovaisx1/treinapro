@@ -1,8 +1,9 @@
 import type Stripe from 'stripe';
+import { STORY_BUCKET } from '@/lib/groups';
 import { PHOTO_BUCKET } from '@/lib/photo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-const BUCKETS = ['assessment-photos', 'avatars', 'brand-logos'];
+const BUCKETS = ['assessment-photos', 'avatars', 'brand-logos', STORY_BUCKET];
 const PAGE = 100;
 
 export type DeleteStep = 'read' | 'list_files' | 'stripe' | 'remove_files' | 'release_students' | 'delete_user';

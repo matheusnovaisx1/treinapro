@@ -945,6 +945,9 @@ export type Database = {
         Returns: { emoji: string; amount: number; mine: boolean }[];
       };
       rank_group_story_react: { Args: { p_story: string; p_emoji: string | null }; Returns: undefined };
+      // Apagar o próprio story e limpeza diária (ver migration 051)
+      rank_group_story_delete: { Args: { p_story: string }; Returns: string };
+      rank_group_story_cleanup: { Args: Record<string, never>; Returns: string[] };
       rank_close_season: { Args: { p_season: string }; Returns: number };
       // Treino com IA (ver migration 043): só service_role
       ai_start: { Args: { p_profile: string; p_kind: string; p_input: unknown; p_workout: string | null; p_daily_cap: number }; Returns: string };

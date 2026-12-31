@@ -19,6 +19,10 @@
       "schedule": "0 13 * * *"
     },
     {
+      "path": "/api/cron/limpar-stories",
+      "schedule": "0 8 * * *"
+    },
+    {
       "path": "/api/cron/fechar-rank",
       "schedule": "0 7 3 * *"
     }

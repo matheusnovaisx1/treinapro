@@ -12,7 +12,7 @@ export function HealthConsentCard() {
         <p className="text-sm text-muted-foreground">
           Respostas da anamnese, medidas, fotos, lesões e medicamentos são dados sensíveis. Eles serão usados só para
           seu personal avaliar você e montar seus treinos, e ficam visíveis para você e para ele. Você pode retirar a
-          autorização quando quiser em <strong className="text-foreground">Minha conta</strong>.
+          autorização quando quiser em <strong className="text-foreground">Perfil → Configurações</strong>.
         </p>
         <ConsentForm
           kind="dados_saude"

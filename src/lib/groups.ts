@@ -8,6 +8,9 @@ export const GROUP_KINDS = {
   amigos: { emoji: '🤝', label: 'Amigos' },
 } as const;
 
+/** Arquivos dos stories de grupo, na pasta de cada pessoa (migration 047). */
+export const STORY_BUCKET = 'rank-group-stories';
+
 export type GroupKind = keyof typeof GROUP_KINDS;
 
 export const GROUP_RULES = { maxGroups: 10, maxMembers: 100, maxDaysPerPerson: 5, defaultGoal: 3 } as const;

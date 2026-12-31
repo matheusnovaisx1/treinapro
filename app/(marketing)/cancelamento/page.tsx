@@ -79,7 +79,7 @@ export default function CancelamentoPage() {
             apagados. Seus alunos continuam com os treinos, o histórico e as avaliações deles e recebem um aviso.
           </li>
           <li>
-            <strong>Quem treina:</strong> use <strong>Perfil → Minha conta → Excluir minha conta</strong>. Seus treinos,
+            <strong>Quem treina:</strong> use <strong>Perfil → Configurações → Excluir minha conta</strong>. Seus treinos,
             anamneses, avaliações, fotos, mensagens e sua participação no rank são apagados. Se você tem um personal,
             ele deixa de ver esses dados.
           </li>

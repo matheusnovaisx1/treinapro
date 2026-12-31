@@ -21,7 +21,7 @@ export default async function MedalhasPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Minhas medalhas" back={{ href: '/aluno/conta', label: 'Minha conta' }} />
+      <PageHeader title="Minhas medalhas" back={{ href: '/aluno/conta', label: 'Meu perfil' }} />
       {!me && (
         <LinkCard href="/aluno/rank" icon={<Trophy />} title="Entrar no rank"
           text="Participe do rank para conquistar medalhas todos os meses." />

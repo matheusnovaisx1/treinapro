@@ -128,7 +128,7 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico, pedido antes da primeira anamnese
-            ou avaliação. Você pode retirá-lo em <strong>Perfil → Minha conta</strong>. O que já foi enviado continua guardado até
+            ou avaliação. Você pode retirá-lo em <strong>Perfil → Configurações</strong>. O que já foi enviado continua guardado até
             você pedir a eliminação ou excluir a conta.
           </li>
           <li>
@@ -316,8 +316,8 @@ export default function PrivacidadePage() {
         </p>
         <ul>
           <li>
-            <strong>Quem treina</strong> corrige o nome, troca ou tira a foto, retira a autorização de dados de saúde e exclui a conta em{' '}
-            <strong>Perfil → Minha conta</strong>.
+            <strong>Quem treina</strong> corrige o nome e troca ou tira a foto em <strong>Perfil</strong>, e retira a
+            autorização de dados de saúde e exclui a conta em <strong>Perfil → Configurações</strong>.
           </li>
           <li>
             <strong>Personal trainer</strong> corrige o nome e exclui a conta em <strong>Perfil → Minha conta</strong>.
