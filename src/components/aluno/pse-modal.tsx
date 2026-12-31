@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Flame, Loader2, PartyPopper, Share2, Trophy } from 'lucide-react';
@@ -67,10 +67,12 @@ export function PseModal({
   const [saving, setSaving] = useState(false);
   // 'form' = escolher PSE; 'done' = concluído, mostra opção de compartilhar.
   const [step, setStep] = useState<'form' | 'done' | 'share'>('form');
+  const celebrated = useRef(false);
 
   // Celebra ao chegar na tela de conclusão (extra se bateu recorde).
   useEffect(() => {
-    if (step === 'done') {
+    if (step === 'done' && !celebrated.current) {
+      celebrated.current = true;
       fireConfetti();
       playSuccessChime();
       if (records.length > 0) setTimeout(fireConfetti, 500);
