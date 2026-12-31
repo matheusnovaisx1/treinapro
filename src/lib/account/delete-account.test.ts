@@ -81,6 +81,12 @@ describe('deleteAccount', () => {
     ]);
   });
 
+  it('apaga os stories de grupo', async () => {
+    const { admin, stripe, calls } = setup({ files: { 'rank-group-stories': ['u1/s.png', 'u2/s.png'] } });
+    await deleteAccount(admin, stripe, 'u1');
+    expect(calls).toEqual(['cancel sub_1', 'remove rank-group-stories/u1/s.png', 'delete u1']);
+  });
+
   it('remove mais de uma página de arquivos', async () => {
     const paths = Array.from({ length: 250 }, (_, i) => `u1/f${i}.png`);
     const { admin, stripe, calls } = setup({ files: { 'brand-logos': paths } });
