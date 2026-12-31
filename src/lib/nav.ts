@@ -59,7 +59,7 @@ const forStudent = (personal: NavArea, conta: NavArea[]) => ({
 
 const CONTA_ALUNO: NavArea[] = [
   { label: 'Planos', icon: Crown, paths: ['/aluno/planos'] },
-  { label: 'Minha conta', icon: UserRound, paths: ['/aluno/conta', '/aluno/atualizacoes'] },
+  { label: 'Minha conta', icon: UserRound, paths: ['/aluno/conta'] },
 ];
 
 /**
@@ -89,7 +89,7 @@ export const NAV: Record<Who, { main: NavArea[]; more: NavArea[] }> = {
       { label: 'Biblioteca', icon: BookOpen, paths: BIBLIOTECA.map((t) => t.href), tabs: BIBLIOTECA },
       { label: 'Desafios e rank', icon: Swords, paths: DISPUTA.map((t) => t.href), tabs: DISPUTA },
       { label: 'Planos', icon: Crown, paths: ['/personal/configuracoes/plano'] },
-      { label: 'Minha conta', icon: UserRound, paths: ['/personal/configuracoes', '/personal/atualizacoes'] },
+      { label: 'Minha conta', icon: UserRound, paths: ['/personal/configuracoes'] },
     ],
   },
 };
