@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '@/components/ui/label';
 import { WorkoutStoryEditor } from '@/components/aluno/workout-story-editor';
 import { MANUAL_RULES } from '@/lib/rank';
+import { syncCompletedWorkout } from '@/components/rank/health-sync';
+import type { CompletedWorkoutMetrics } from '@/lib/health';
 import { computeStreak } from '@/lib/streak';
 import { dayInBrasilia, plural } from '@/lib/utils';
 import { formatDurationLabel } from '@/lib/workout-format';
@@ -33,6 +35,7 @@ export function PseModal({
   onSaved,
   workoutId,
   studentId,
+  userId,
   dayKey,
   dayLabel,
   exerciseCount,
@@ -42,12 +45,16 @@ export function PseModal({
   records = [],
   activeDays = [],
   canLogInRank = false,
+  healthConsented = false,
+  sessionStartedAt,
+  sessionEndedAt,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onSaved?: () => void;
   workoutId: string;
   studentId: string;
+  userId: string;
   dayKey: string;
   dayLabel: string;
   exerciseCount: number;
@@ -59,12 +66,17 @@ export function PseModal({
   activeDays?: string[];
   /** Está no rank e o registro manual está aberto. */
   canLogInRank?: boolean;
+  healthConsented?: boolean;
+  sessionStartedAt?: number;
+  sessionEndedAt?: number;
 }) {
   const router = useRouter();
   const supabase = createClient();
   const [pse, setPse] = useState(5);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
+  const [healthMetrics, setHealthMetrics] = useState<CompletedWorkoutMetrics | null>(null);
+  const [healthSyncPending, setHealthSyncPending] = useState(false);
   // 'form' = escolher PSE; 'done' = concluído, mostra opção de compartilhar.
   const [step, setStep] = useState<'form' | 'done' | 'share'>('form');
   const celebrated = useRef(false);
@@ -112,6 +124,19 @@ export function PseModal({
     toast.success('Treino registrado! Bom trabalho 💪');
     onSaved?.();
     setStep('done');
+
+    if (healthConsented && sessionStartedAt && sessionEndedAt) {
+      setHealthSyncPending(true);
+      void syncCompletedWorkout(userId, sessionStartedAt, sessionEndedAt, healthConsented)
+        .then((result) => {
+          if (!result) return;
+          if (result.metrics) setHealthMetrics(result.metrics);
+          if (result.added > 0) toast.success('App Saúde sincronizado. O ranking foi atualizado.');
+          if (result.metrics || result.added > 0) router.refresh();
+        })
+        .catch((err) => console.error('Falha ao sincronizar o treino concluído:', err))
+        .finally(() => setHealthSyncPending(false));
+    }
   }
 
   function handleShare() {
@@ -201,6 +226,39 @@ export function PseModal({
                 </div>
               ))}
             </dl>
+
+            {healthSyncPending && (
+              <p className="text-center text-xs text-muted-foreground" role="status">
+                Buscando os dados do app Saúde e atualizando o ranking…
+              </p>
+            )}
+            {healthMetrics && (
+              <div className="space-y-2 rounded-2xl bg-accent/10 p-3">
+                <p className="text-center text-sm font-bold">Dados medidos no app Saúde</p>
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Exercício</dt>
+                    <dd className="font-display font-extrabold tabular-nums">
+                      {formatDurationLabel(healthMetrics.exerciseSeconds)}
+                    </dd>
+                  </div>
+                  {healthMetrics.calories !== null && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Calorias</dt>
+                      <dd className="font-display font-extrabold tabular-nums">{healthMetrics.calories} kcal</dd>
+                    </div>
+                  )}
+                  {healthMetrics.steps !== null && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Passos</dt>
+                      <dd className="font-display font-extrabold tabular-nums">
+                        {healthMetrics.steps.toLocaleString('pt-BR')}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
 
             <div className="flex items-center gap-3 rounded-2xl bg-accent/15 p-3">
               <Flame className="tp-flame h-9 w-9 shrink-0 fill-accent text-accent" aria-hidden />
