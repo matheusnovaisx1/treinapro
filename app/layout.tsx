@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   // que arrastar de lado). Dá o comportamento app-like.
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#0d0e12',
+  themeColor: '#1d1b22',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Aplica o tema salvo antes da pintura, evitando "flash" do tema errado. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('tp_theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light');}}catch(e){}})();`,
+            __html: `(function(){try{var d=document.documentElement,t=localStorage.getItem('tp_theme'),light=t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches);if(light)d.classList.add('light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#ffffff':'#1d1b22';}catch(e){}})();`,
           }}
         />
         {/* App instalado (ícone na tela do celular ou app nativo) não mostra a página de
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             contaria duas vezes. O navegador não muda. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var c=window.Capacitor,d=document.documentElement;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform()==='ios'){d.classList.add('tp-app');return;}if(navigator.standalone!==true)return;d.classList.add('tp-app');d.style.setProperty('--tp-screen',Math.max(screen.width,screen.height)+'px');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
+            __html: `(function(){var c=window.Capacitor,d=document.documentElement;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform()==='ios'){d.classList.add('tp-app');var v=document.querySelector('meta[name="viewport"]');if(v&&!v.content.includes('viewport-fit=cover'))v.content+=', viewport-fit=cover';return;}if(navigator.standalone!==true)return;d.classList.add('tp-app');d.style.setProperty('--tp-screen',Math.max(screen.width,screen.height)+'px');var m=document.createElement('meta');m.name='viewport';m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';document.head.appendChild(m);})();`,
           }}
         />
         <NavProgress />
