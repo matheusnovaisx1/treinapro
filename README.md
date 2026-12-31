@@ -237,7 +237,7 @@ para **TreinaPro**, com uma identidade visual própria:
 
 ### Três planos em vez de dois
 
-- **Grátis** — até 3 alunos
+- **Grátis** — 1 aluno
 - **Pro** — alunos ilimitados (R$ 39,90/mês)
 - **Premium** — alunos ilimitados, marca própria, página pública e relatório em PDF (R$ 59,90/mês)
 
