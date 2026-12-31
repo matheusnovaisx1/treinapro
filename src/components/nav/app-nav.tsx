@@ -161,9 +161,8 @@ function BarItem({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex h-14 flex-1 items-center justify-center active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
+      className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
-      <span className="sr-only">{label}</span>
       <span
         className={cn(
           'relative flex h-8 items-center justify-center rounded-full transition-colors',
@@ -172,10 +171,11 @@ function BarItem({
         )}
       >
         {icon}
-        <span aria-live="polite" aria-atomic="true" className={cn('pointer-events-none absolute -top-2', profile ? '-right-2' : 'right-0')}>
+        <span aria-live="polite" aria-atomic="true" className={cn('pointer-events-none absolute -top-1', profile ? '-right-2' : 'right-0')}>
           <Count n={count} />
         </span>
       </span>
+      <span className="text-[11px] font-bold leading-none">{label}</span>
     </Link>
   );
 }
