@@ -1,7 +1,7 @@
 -- 047 — Stories de treino nos grupos do ranking, com validade de 24 horas.
 begin;
 
-create table rank_group_stories (
+create table if not exists rank_group_stories (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references rank_participants(profile_id) on delete cascade,
   storage_path text not null unique,
@@ -10,20 +10,20 @@ create table rank_group_stories (
   check (expires_at > created_at and expires_at <= created_at + interval '24 hours')
 );
 
-create table rank_group_story_groups (
+create table if not exists rank_group_story_groups (
   story_id uuid not null references rank_group_stories(id) on delete cascade,
   group_id uuid not null references rank_groups(id) on delete cascade,
   primary key (story_id, group_id)
 );
 
-create table rank_group_story_views (
+create table if not exists rank_group_story_views (
   story_id uuid not null references rank_group_stories(id) on delete cascade,
   profile_id uuid not null references rank_participants(profile_id) on delete cascade,
   viewed_at timestamptz not null default now(),
   primary key (story_id, profile_id)
 );
 
-create table rank_group_story_comments (
+create table if not exists rank_group_story_comments (
   id uuid primary key default gen_random_uuid(),
   story_id uuid not null references rank_group_stories(id) on delete cascade,
   profile_id uuid not null references rank_participants(profile_id) on delete cascade,
@@ -31,7 +31,7 @@ create table rank_group_story_comments (
   created_at timestamptz not null default now()
 );
 
-create table rank_group_story_reactions (
+create table if not exists rank_group_story_reactions (
   story_id uuid not null references rank_group_stories(id) on delete cascade,
   profile_id uuid not null references rank_participants(profile_id) on delete cascade,
   emoji text not null check (emoji in ('🔥', '💪', '👏', '❤️', '😍', '🚀')),
@@ -39,9 +39,9 @@ create table rank_group_story_reactions (
   primary key (story_id, profile_id)
 );
 
-create index idx_rank_group_story_groups_group on rank_group_story_groups(group_id, story_id);
-create index idx_rank_group_story_comments_story on rank_group_story_comments(story_id, created_at);
-create index idx_rank_group_story_reactions_story on rank_group_story_reactions(story_id, created_at);
+create index if not exists idx_rank_group_story_groups_group on rank_group_story_groups(group_id, story_id);
+create index if not exists idx_rank_group_story_comments_story on rank_group_story_comments(story_id, created_at);
+create index if not exists idx_rank_group_story_reactions_story on rank_group_story_reactions(story_id, created_at);
 
 alter table rank_group_stories enable row level security;
 alter table rank_group_story_groups enable row level security;
