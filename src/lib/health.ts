@@ -7,7 +7,16 @@ export type HealthWorkout = {
   startDate: string;
   endDate: string;
   sourceId?: string;
+  duration?: number;
+  totalEnergyBurned?: number;
+  platformId?: string;
+  sourceName?: string;
   metadata?: Record<string, string>;
+};
+export type CompletedWorkoutMetrics = {
+  calories: number | null;
+  steps: number | null;
+  exerciseSeconds: number;
 };
 export type RankActivity = { kind: 'musculacao' | 'aerobico'; start: string; end: string };
 
@@ -147,6 +156,66 @@ async function hasHeartRate(health: HealthReader, w: HealthWorkout): Promise<boo
     if (!samples.some((s) => !isTyped(s.sourceId))) return false;
   }
   return true;
+}
+
+/**
+ * Lê as métricas do Apple Watch para a sessão que acabou de ser concluída.
+ * Só associa um treino HealthKit medido por sensor e com batimentos nas duas
+ * metades; passos duplicados entre iPhone e relógio são contados uma única vez.
+ */
+export async function readCompletedWorkoutMetrics(
+  health: HealthReader,
+  appStartDate: string,
+  appEndDate: string
+): Promise<CompletedWorkoutMetrics | null> {
+  const appStart = Date.parse(appStartDate);
+  const appEnd = Date.parse(appEndDate);
+  if (!Number.isFinite(appStart) || !Number.isFinite(appEnd) || appEnd <= appStart) return null;
+
+  const padding = 15 * 60_000;
+  const { workouts } = await health.queryWorkouts({
+    startDate: new Date(appStart - padding).toISOString(),
+    endDate: new Date(appEnd + padding).toISOString(),
+    limit: 100,
+  });
+
+  const matches = workouts
+    .filter(isCandidateWorkout)
+    .map((workout) => {
+      const start = Date.parse(workout.startDate);
+      const end = Date.parse(workout.endDate);
+      const overlap = Math.max(0, Math.min(appEnd, end) - Math.max(appStart, start));
+      const shorter = Math.min(appEnd - appStart, end - start);
+      return { workout, start, end, overlap, ratio: shorter > 0 ? overlap / shorter : 0 };
+    })
+    .filter((item) => item.ratio >= 0.6 && Math.abs(item.start - appStart) <= padding)
+    .sort((a, b) => b.ratio - a.ratio || b.overlap - a.overlap);
+
+  for (const match of matches) {
+    if (!(await hasHeartRate(health, match.workout))) continue;
+
+    const { samples } = await health.readSamples({
+      dataType: 'steps',
+      startDate: match.workout.startDate,
+      endDate: match.workout.endDate,
+      limit: 10_000,
+      ascending: true,
+    });
+    const stepsBySource = new Map<string, number>();
+    for (const sample of samples) {
+      if (!sample.sourceId || !isAppleSensor(sample.sourceId)) continue;
+      stepsBySource.set(sample.sourceId, (stepsBySource.get(sample.sourceId) ?? 0) + sample.value);
+    }
+    const measuredSteps = [...stepsBySource.values()];
+    const calories = match.workout.totalEnergyBurned;
+    return {
+      calories: Number.isFinite(calories) && (calories ?? 0) > 0 ? Math.round(calories!) : null,
+      steps: measuredSteps.length ? Math.round(Math.max(...measuredSteps)) : null,
+      exerciseSeconds: Math.max(0, Math.round((match.end - match.start) / 1000)),
+    };
+  }
+
+  return null;
 }
 
 /** Lê os últimos 7 dias e devolve o que vale para o rank, com um resumo do que foi lido. */
