@@ -913,6 +913,38 @@ export type Database = {
         Args: { p_group: string };
         Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
       };
+      // Stories efêmeros dos grupos do rank (ver migration 047)
+      rank_group_story_create: {
+        Args: { p_storage_path: string; p_group_ids: string[] };
+        Returns: string;
+      };
+      rank_group_stories: {
+        Args: { p_group: string };
+        Returns: {
+          id: string;
+          storage_path: string;
+          display_name: string;
+          created_at: string;
+          expires_at: string;
+          is_mine: boolean;
+          is_seen: boolean;
+          reaction_emojis: string[];
+          reaction_count: number;
+          my_reaction: string | null;
+          comment_count: number;
+        }[];
+      };
+      rank_group_story_view: { Args: { p_story: string }; Returns: undefined };
+      rank_group_story_comments: {
+        Args: { p_story: string };
+        Returns: { id: string; display_name: string; body: string; created_at: string; is_mine: boolean }[];
+      };
+      rank_group_story_comment: { Args: { p_story: string; p_body: string }; Returns: undefined };
+      rank_group_story_reactions: {
+        Args: { p_story: string };
+        Returns: { emoji: string; amount: number; mine: boolean }[];
+      };
+      rank_group_story_react: { Args: { p_story: string; p_emoji: string | null }; Returns: undefined };
       rank_close_season: { Args: { p_season: string }; Returns: number };
       // Treino com IA (ver migration 043): só service_role
       ai_start: { Args: { p_profile: string; p_kind: string; p_input: unknown; p_workout: string | null; p_daily_cap: number }; Returns: string };
