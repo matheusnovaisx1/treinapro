@@ -59,7 +59,7 @@ export function RegionPicker({ signupHref }: { signupHref: string }) {
         )}
       </svg>
 
-      <div className={cn('mt-4 rounded-3xl border bg-card p-4 sm:p-5', id && 'border-2 border-accent')}>
+      <div className={cn('mt-4 rounded-3xl bg-card p-4 sm:p-5', id && 'border-2 border-accent')}>
         <label htmlFor="regiao" className="font-display text-lg font-bold">
           {id ? 'Sua região conta com você' : 'De onde você é?'}
         </label>

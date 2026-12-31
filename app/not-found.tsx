@@ -17,14 +17,14 @@ export default function NotFound() {
         gap: '1rem',
         padding: '1rem',
         textAlign: 'center',
-        background: 'hsl(220 15% 7%)',
-        color: 'hsl(210 20% 96%)',
+        background: 'hsl(228 14% 6%)',
+        color: 'hsl(220 20% 97%)',
         fontFamily: 'ui-sans-serif, system-ui, sans-serif',
       }}
     >
       <DumbbellMascot size={88} />
       <h1 style={{ fontSize: '1.875rem', fontWeight: 700, margin: 0 }}>Página não encontrada</h1>
-      <p style={{ maxWidth: '24rem', color: 'hsl(215 15% 65%)' }}>
+      <p style={{ maxWidth: '24rem', color: 'hsl(225 9% 68%)' }}>
         O link que você acessou não existe ou foi movido. Volte para o início e tente novamente.
       </p>
       <Link

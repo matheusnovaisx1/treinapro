@@ -70,8 +70,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: studentError.message }, { status: 500 });
   }
 
-  await admin.from('invites').update({ status: 'accepted' }).eq('id', invite.id);
-  after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}`, newStudentNotice(fullName)));
+  if (!invite.reusable) await admin.from('invites').update({ status: 'accepted' }).eq('id', invite.id);
+  after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}:${userId}`, newStudentNotice(fullName)));
 
   return NextResponse.json({ student });
 }

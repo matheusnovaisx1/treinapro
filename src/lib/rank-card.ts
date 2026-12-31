@@ -1,11 +1,14 @@
-// Imagem do rank para os Stories (1080x1920), desenhada em canvas no aparelho da pessoa.
+// Imagem do rank e do resumo do mês para os Stories (1080x1920), desenhada em canvas no aparelho da pessoa.
 // Só leva dados de quem compartilha. O que importa fica entre y=250 e y=1640, porque o
 // Instagram cobre o topo e a base com os botões dele.
 import type { MascotPose } from '@/components/ui/sport-mascots';
+import { formatKg, monthName, type MonthRecap } from '@/lib/month-recap';
 import { formatPoints, MEDALS, seasonLabel, type RankRow } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 
 export type EarnedMedal = { season: string; kind: string; place: number };
+
+type Seal = { pose: MascotPose; label: string; season: string };
 
 export type RankCard = {
   tone: 'laranja' | 'dourado';
@@ -16,7 +19,8 @@ export type RankCard = {
   caption: string; // embaixo do destaque
   stats: { value: string; label: string }[];
   manual: boolean; // tem treino digitado contando nos pontos
-  seal: { pose: MascotPose; label: string; season: string } | null;
+  seals: Seal[]; // até 2, ao lado do boneco
+  loads?: { name: string; value: string }[]; // cargas que subiram no mês, até 3
   cta: string;
 };
 
@@ -27,6 +31,7 @@ export const MEDAL_POSE: Record<MedalKind, MascotPose> = {
   musculacao: 'peso',
   constancia: 'corda',
   regiao_campea: 'futebol',
+  indicacao: 'dupla',
 };
 
 const isMedalKind = (kind: string): kind is MedalKind => kind in MEDALS;
@@ -66,13 +71,15 @@ export function positionCard({
       { value: formatPoints(mine.minutes), label: plural(mine.minutes, 'minuto', 'minutos') },
     ],
     manual: mine.manual,
-    seal: latest
-      ? {
-          pose: MEDAL_POSE[latest.kind as MedalKind],
-          label: MEDALS[latest.kind as MedalKind].label,
-          season: seasonLabel(latest.season),
-        }
-      : null,
+    seals: latest
+      ? [
+          {
+            pose: MEDAL_POSE[latest.kind as MedalKind],
+            label: MEDALS[latest.kind as MedalKind].label,
+            season: seasonLabel(latest.season),
+          },
+        ]
+      : [],
     cta: place === 1 ? 'Quem me tira daqui?' : place <= 10 ? 'Duvido você me passar!' : 'Vem treinar comigo!',
   };
 }
@@ -86,11 +93,45 @@ export function medalCard(name: string, medal: EarnedMedal & { kind: MedalKind }
     detail: `ganhou medalha em ${seasonLabel(medal.season)}`,
     pose: MEDAL_POSE[medal.kind],
     hero: info.label,
-    caption: info.podium ? `${medal.place}º lugar` : 'medalha do mês no rank do DF',
+    caption: info.podium ? `${medal.place}º lugar` : medal.kind === 'indicacao' ? 'e ganhou companhia no treino' : 'medalha do mês no rank do DF',
     stats: [],
     manual: false,
-    seal: null,
+    seals: [],
     cta: 'Bora buscar a sua?',
+  };
+}
+
+/** Boneco de cada conquista do app, pelo começo do id. */
+export const ACHIEVEMENT_POSE: Record<string, MascotPose> = { streak: 'corda', total: 'peso', record: 'campeao' };
+
+export const recapPose = (kind: string): MascotPose =>
+  isMedalKind(kind) ? MEDAL_POSE[kind] : (ACHIEVEMENT_POSE[kind] ?? 'campeao');
+
+/** Card do resumo do mês. */
+export function recapCard(name: string, recap: MonthRecap): RankCard {
+  const month = monthName(recap.season);
+  const n = recap.medals.length;
+  const stats = [
+    { count: recap.workouts, label: plural(recap.workouts, 'treino no app', 'treinos no app') },
+    { count: n, label: plural(n, 'medalha', 'medalhas') },
+    { count: recap.gains.length, label: plural(recap.gains.length, 'carga maior', 'cargas maiores') },
+    { count: recap.bestRun > 1 ? recap.bestRun : 0, label: 'dias em sequência' },
+  ];
+  // Um selo por tipo: 3 e 7 dias de sequência no mesmo mês contam a mesma história.
+  const seals = recap.medals.filter((m, i, all) => all.findIndex((o) => o.kind === m.kind) === i).slice(0, 2);
+
+  return {
+    tone: 'laranja',
+    name: name.trim().split(/\s+/)[0] || 'Eu',
+    detail: `resumo de ${seasonLabel(recap.season)}`,
+    pose: recap.gains.length ? 'peso' : 'corrida',
+    hero: String(recap.days),
+    caption: `${plural(recap.days, 'dia', 'dias')} de treino em ${month}`,
+    stats: stats.filter((s) => s.count > 0).slice(0, 3).map((s) => ({ value: formatPoints(s.count), label: s.label })),
+    manual: recap.manual,
+    seals: seals.map((m) => ({ pose: recapPose(m.kind), label: m.label, season: m.place ? `${m.place}º lugar` : month })),
+    loads: recap.gains.slice(0, 3).map((g) => ({ name: g.name, value: `${formatKg(g.from)} → ${formatKg(g.to)} kg` })),
+    cta: 'E o seu mês, como foi?',
   };
 }
 
@@ -103,7 +144,7 @@ const PODIUM_W = W - PODIUM_X * 2;
 
 // Cores da marca no tema escuro (globals.css). Fixas: o card sai igual em qualquer tema.
 const INK = '#1f0c05';
-const BG = '#110f0e';
+const BG = '#0d0e12';
 const CREAM = '#f7f5f2';
 const MUTED = '#b8aba0';
 const GOLD = '#ffc800';
@@ -117,12 +158,12 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
   const display = root.getPropertyValue('--font-rubik').trim() || 'system-ui';
   const font = (weight: number, size: number) => `${weight} ${size}px ${display}, system-ui, sans-serif`;
 
-  const [mascot, sealMascot] = await Promise.all([
+  const [mascot, sealMascots] = await Promise.all([
     loadImage(card.pose),
-    card.seal ? loadImage(card.seal.pose) : null,
+    Promise.all(card.seals.map((s) => loadImage(s.pose))),
     // Sem a fonte, o card ainda sai com a do sistema.
     ...[700, 900].map((w) => document.fonts.load(font(w, 40), 'Aº').catch(() => null)),
-  ]) as [HTMLImageElement, HTMLImageElement | null];
+  ]);
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -130,6 +171,9 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas indisponível');
   const tone = TONES[card.tone];
+  // Com a lista de cargas o pódio sobe e o boneco encolhe, para caber tudo.
+  const loads = card.loads ?? [];
+  const top = loads.length ? 800 : PODIUM_TOP;
 
   /** Texto centralizado que diminui até caber na largura. */
   const text = (value: string, y: number, weight: number, size: number, color: string, maxWidth = PODIUM_W - 80, x = MID) => {
@@ -169,14 +213,14 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
   text(card.detail, 448, 700, 38, MUTED);
 
   // Pódio, com o boneco em cima
-  const size = 480;
-  ctx.drawImage(mascot, MID - size / 2, PODIUM_TOP + 8 - size * (112 / 120), size, size);
+  const size = loads.length ? 360 : 480;
+  ctx.drawImage(mascot, MID - size / 2, top + 8 - size * (112 / 120), size, size);
   ctx.fillStyle = tone.front;
-  box(ctx, PODIUM_X, PODIUM_TOP, PODIUM_W, H, 44);
+  box(ctx, PODIUM_X, top, PODIUM_W, H, 44);
   ctx.save();
   ctx.clip();
   ctx.fillStyle = tone.top;
-  ctx.fillRect(PODIUM_X, PODIUM_TOP, PODIUM_W, 20);
+  ctx.fillRect(PODIUM_X, top, PODIUM_W, 20);
   ctx.restore();
   // Degrau de baixo: sobra livre para a figurinha de link
   ctx.fillStyle = tone.base;
@@ -188,23 +232,26 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(812, 962, 160, 52, 26);
+    ctx.roundRect(812, top + 42, 160, 52, 26);
     ctx.stroke();
-    text('manual', 998, 700, 32, INK, 130, 892);
+    text('manual', top + 78, 700, 32, INK, 130, 892);
   }
 
-  if (card.stats.length) {
-    text(card.hero, 1230, 900, 330, INK, card.manual ? 720 : PODIUM_W - 80);
-    text(card.caption, 1295, 700, 50, INK);
+  if (card.loads || card.stats.length) {
+    const small = loads.length > 0;
+    text(card.hero, small ? 990 : 1230, 900, small ? 220 : 330, INK, card.manual ? 720 : PODIUM_W - 80);
+    text(card.caption, small ? 1045 : 1295, 700, small ? 44 : 50, INK);
+    const y = small ? 1080 : 1335;
     const gap = 20;
     const w = (PODIUM_W - 80 - gap * (card.stats.length - 1)) / card.stats.length;
     card.stats.forEach((s, i) => {
       const x = PODIUM_X + 40 + i * (w + gap);
       ctx.fillStyle = 'rgba(31,12,5,0.12)';
-      box(ctx, x, 1335, w, 140, 28);
-      text(s.value, 1410, 900, 64, INK, w - 24, x + w / 2);
-      text(s.label, 1452, 700, 32, INK, w - 24, x + w / 2);
+      box(ctx, x, y, w, 140, 28);
+      text(s.value, y + 75, 900, 64, INK, w - 24, x + w / 2);
+      text(s.label, y + 117, 700, 32, INK, w - 24, x + w / 2);
     });
+    if (small) drawLoads(ctx, loads, font);
   } else {
     const lines = twoLines(card.hero);
     lines.forEach((line, i) => text(line, 1130 + i * 125 + (lines.length === 1 ? 60 : 0), 900, 124, INK));
@@ -214,26 +261,68 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
   text(card.cta, 1562, 900, 60, INK);
   text(host, 1618, 700, 36, INK);
 
-  // A última medalha, como um selo ao lado do boneco
-  if (card.seal && sealMascot) {
-    const x = 890;
-    const y = 640;
-    const r = 104;
+  // Medalhas, como selos dos dois lados do boneco
+  card.seals.forEach((seal, n) => {
+    const x = n === 0 ? 890 : 190;
+    const y = top - (loads.length ? 245 : 280);
+    const r = loads.length ? 88 : 104;
     for (const [radius, color] of [[r, GOLD], [r - 14, '#33290c']] as const) {
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
     }
-    ctx.drawImage(sealMascot, x - 70, y - 72, 140, 140);
-    const lines = twoLines(card.seal.label);
+    const m = r * 1.35;
+    ctx.drawImage(sealMascots[n], x - m / 2, y - m / 2 - 2, m, m);
+    const lines = twoLines(seal.label);
     lines.forEach((line, i) => text(line, y + r + 42 + i * 34, 900, 30, GOLD, 290, x));
-    text(card.seal.season, y + r + 42 + lines.length * 34, 700, 26, MUTED, 290, x);
-  }
+    text(seal.season, y + r + 42 + lines.length * 34, 700, 26, MUTED, 290, x);
+  });
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob falhou'))), 'image/png')
   );
+}
+
+/** Quadro escuro com as cargas que subiram: nome à esquerda, antes e depois à direita. */
+function drawLoads(
+  ctx: CanvasRenderingContext2D,
+  loads: { name: string; value: string }[],
+  font: (weight: number, size: number) => string
+) {
+  const left = PODIUM_X + 76;
+  const right = W - PODIUM_X - 76;
+  const height = 74 + loads.length * 58;
+  const y = 1240 + (248 - height) / 2;
+  ctx.fillStyle = INK;
+  box(ctx, PODIUM_X + 40, y, PODIUM_W - 80, height, 28);
+  ctx.font = font(700, 30);
+  ctx.fillStyle = MUTED;
+  ctx.textAlign = 'left';
+  ctx.fillText('Cargas que subiram', left, y + 46);
+  loads.forEach((l, i) => {
+    const line = y + 102 + i * 58;
+    ctx.font = font(900, 42);
+    ctx.fillStyle = GOLD;
+    ctx.textAlign = 'right';
+    ctx.fillText(l.value, right, line);
+    const room = right - left - ctx.measureText(l.value).width - 30;
+    ctx.font = font(700, 40);
+    ctx.fillStyle = CREAM;
+    ctx.textAlign = 'left';
+    ctx.fillText(shortName(l.name, (name) => ctx.measureText(name).width <= room), left, line);
+  });
+  ctx.textAlign = 'center';
+}
+
+/** Nome que não cabe perde as últimas palavras: "Supino reto com barra" vira "Supino reto". */
+export function shortName(name: string, fits: (name: string) => boolean): string {
+  let short = name;
+  while (!fits(short) && short.includes(' ')) {
+    short = short.slice(0, short.lastIndexOf(' ')).replace(/( (com|de|do|da|dos|das|no|na|em|e|a|ao|à|para|-))+$/i, '');
+  }
+  while (!fits(short) && short.length > 2) short = `${short.replace(/…$/, '').slice(0, -1)}…`;
+  return short;
 }
 
 /** Quebra no espaço que deixa as duas linhas mais parecidas; texto curto fica em uma. */

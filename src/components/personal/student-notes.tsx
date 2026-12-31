@@ -35,7 +35,7 @@ export function StudentNotes({ studentId, initialNotes }: { studentId: string; i
           onChange={(e) => setNotes(e.target.value)}
           rows={5}
           placeholder="Ex: hérnia de disco L4-L5, evitar agachamento livre. Usa Losartana."
-          className="w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
         <Button size="sm" variant="accent" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

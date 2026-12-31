@@ -1,6 +1,8 @@
+import { RankAvatar } from '@/components/rank/rank-avatar';
 import { ManualTag } from '@/components/rank/manual-tag';
+import { ProfileButton } from '@/components/rank/profile-dialog';
 import { cn } from '@/lib/utils';
-import { formatPoints, type RankRow } from '@/lib/rank';
+import { formatPoints, PRIZE_ENABLED, type RankRow } from '@/lib/rank';
 
 // Ouro usa a cor do tema; prata e bronze não existem nele.
 const STEP = [
@@ -17,39 +19,33 @@ export function Podium({ rows }: { rows: RankRow[] }) {
         const step = STEP[i];
         const metal = STEP[Math.min(r.place, 3) - 1].metal;
         return (
-          <li key={i} className={cn('flex min-w-0 flex-col items-center text-center', step.order)}>
-            <span className="h-7 text-xl" aria-hidden>
-              {r.place === 1 && <span className="tp-pop inline-block">👑</span>}
-            </span>
-            <span
-              className={cn(
-                'relative flex items-center justify-center rounded-full font-display font-extrabold ring-4 ring-card',
-                step.avatar,
-                metal,
-                r.is_me && 'ring-accent'
-              )}
-              aria-hidden
-            >
-              {r.display_name.charAt(0).toUpperCase()}
-              {r.in_prize && <span className="absolute -bottom-1 -right-1 text-base">🎁</span>}
-            </span>
-            <span className="mt-2 w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
-            {r.in_prize && <span className="sr-only">Concorre ao prêmio</span>}
-            <span className="mb-2 text-xs tabular-nums text-muted-foreground">{formatPoints(r.points)} pts</span>
-            {r.manual && (
-              <span className="mb-2 flex">
-                <ManualTag />
+          <li key={i} className={cn('min-w-0', step.order)}>
+            <ProfileButton code={r.profile_code} name={r.display_name} className="flex w-full flex-col items-center text-center">
+              <span className="h-7 text-xl" aria-hidden>
+                {r.place === 1 && <span className="tp-pop inline-block">👑</span>}
               </span>
-            )}
-            <span
-              className={cn(
-                'flex w-full items-start justify-center rounded-t-xl pt-2 font-display text-xl font-extrabold',
-                step.height,
-                metal
+              <span className={cn('relative rounded-full ring-4 ring-card', r.is_me && 'ring-accent')} aria-hidden>
+                <RankAvatar name={r.display_name} photo={r.photo} className={cn(step.avatar, metal)} />
+                {PRIZE_ENABLED && r.in_prize && <span className="absolute -bottom-1 -right-1 text-base">🎁</span>}
+              </span>
+              <span className="mt-2 w-full truncate text-sm font-bold">{r.is_me ? 'Você' : r.display_name}</span>
+              {PRIZE_ENABLED && r.in_prize && <span className="sr-only">Concorre ao prêmio</span>}
+              <span className="mb-2 text-xs tabular-nums text-muted-foreground">{formatPoints(r.points)} pts</span>
+              {r.manual && (
+                <span className="mb-2 flex">
+                  <ManualTag />
+                </span>
               )}
-            >
-              {r.place}º
-            </span>
+              <span
+                className={cn(
+                  'flex w-full items-start justify-center rounded-t-xl pt-2 font-display text-xl font-extrabold',
+                  step.height,
+                  metal
+                )}
+              >
+                {r.place}º
+              </span>
+            </ProfileButton>
           </li>
         );
       })}

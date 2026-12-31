@@ -1,8 +1,7 @@
-import { StillMascot, type MascotPose } from '@/components/ui/sport-mascots';
+import { StillMascot } from '@/components/ui/sport-mascots';
 import type { Achievement } from '@/lib/achievements';
+import { ACHIEVEMENT_POSE } from '@/lib/rank-card';
 import { cn } from '@/lib/utils';
-
-const POSE: Record<string, MascotPose> = { streak: 'corda', total: 'peso', record: 'campeao' };
 
 function Medal({ id, label, locked = false }: { id: string; label: string; locked?: boolean }) {
   const [kind, value] = id.split('-');
@@ -13,10 +12,10 @@ function Medal({ id, label, locked = false }: { id: string; label: string; locke
           'relative flex h-20 w-20 items-center justify-center rounded-full border-4',
           locked
             ? 'border-dashed border-border text-muted-foreground'
-            : 'border-gold bg-gold/20 shadow-[0_4px_0_0_hsl(var(--gold-shadow))]'
+            : 'border-gold bg-gold/20 '
         )}
       >
-        <StillMascot pose={POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
+        <StillMascot pose={ACHIEVEMENT_POSE[kind] ?? 'campeao'} className={cn('mb-1.5 h-14 w-14', locked && 'opacity-50 grayscale')} />
         <span
           className={cn(
             'absolute -bottom-2 rounded-full px-2 font-display text-xs font-extrabold leading-5',
@@ -40,7 +39,7 @@ export function AchievementShelf({
   next: { id: string; label: string; remaining: number } | null;
 }) {
   return (
-    <section aria-label="Conquistas" className="rounded-3xl border bg-card p-5">
+    <section aria-label="Conquistas" className="rounded-3xl bg-card p-5">
       <h2 className="font-display text-lg font-bold">Conquistas</h2>
       <div className="-mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[...achievements].reverse().map((a) => (

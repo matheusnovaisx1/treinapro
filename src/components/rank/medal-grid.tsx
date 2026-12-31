@@ -1,8 +1,9 @@
-import { Share2 } from 'lucide-react';
+import Link from 'next/link';
+import { Share2, UserPlus } from 'lucide-react';
+import { MedalBadge } from '@/components/rank/medal-badge';
 import { ShareCardDialog } from '@/components/rank/share-card';
-import { StillMascot } from '@/components/ui/sport-mascots';
 import { medal } from '@/lib/challenges';
-import { MEDAL_POSE, medalCard } from '@/lib/rank-card';
+import { medalCard } from '@/lib/rank-card';
 import { MEDALS, RANK_RULES, seasonLabel } from '@/lib/rank';
 import type { MedalKind } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
@@ -28,7 +29,7 @@ export function MedalGrid({
           {earned.length ? `Você tem ${earned.length} medalha${earned.length === 1 ? '' : 's'}` : 'Suas medalhas'}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {earned.length ? 'Tem mais em disputa todo mês.' : 'Conquiste a primeira.'} A entrega é no dia 3 do mês seguinte.
+          {earned.length ? 'Tem mais em disputa todo mês.' : 'Conquiste a primeira.'} As do rank saem no dia 3 do mês seguinte.
         </p>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -39,22 +40,9 @@ export function MedalGrid({
           return (
             <li
               key={kind}
-              className={cn('flex flex-col items-center rounded-lg border bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
+              className={cn('flex flex-col items-center rounded-3xl bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
             >
-              <span
-                className={cn(
-                  'relative flex h-28 w-28 items-center justify-center rounded-full border-4',
-                  mine.length ? 'border-gold bg-gold/20' : 'border-dashed border-border bg-muted'
-                )}
-                aria-hidden
-              >
-                <StillMascot pose={MEDAL_POSE[kind]} className={cn('h-20 w-20', !mine.length && 'opacity-50 grayscale')} />
-                {mine.length > 1 && (
-                  <span className="absolute -right-2 -top-1 rounded-full bg-gold px-2 py-0.5 font-display text-xs font-extrabold text-gold-foreground">
-                    ×{mine.length}
-                  </span>
-                )}
-              </span>
+              <MedalBadge kind={kind} count={mine.length} />
               <p className="mt-3 text-sm font-bold leading-tight">{info.label}</p>
               <p className="mt-1 text-xs text-muted-foreground">{info.how}</p>
               {showProgress && (
@@ -72,12 +60,17 @@ export function MedalGrid({
               )}
               {!!mine.length && (
                 <ul className="mt-3 space-y-0.5 text-xs font-semibold">
-                  {mine.slice(0, 3).map((m) => (
+                  {mine.map((m) => (
                     <li key={m.id}>
                       {info.podium && medal(m.place)} {seasonLabel(m.season)}
                     </li>
                   ))}
                 </ul>
+              )}
+              {kind === 'indicacao' && !mine.length && (
+                <Link href="/aluno/amigos#indicar" className="mt-auto flex h-11 items-center gap-1.5 px-3 text-sm font-bold">
+                  <UserPlus className="h-4 w-4" aria-hidden /> Convidar
+                </Link>
               )}
               {!!mine.length && (
                 <ShareCardDialog card={medalCard(name, { ...mine[0], kind })} code={friendCode}>

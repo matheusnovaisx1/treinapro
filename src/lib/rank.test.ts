@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DF_MAP } from './df-map';
-import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, season, seasonLabel, type RankRow } from './rank';
+import { dayPoints, daysLeftInSeason, daysLeftInWeek, duelSide, formatPoints, groupMedals, heatLevel, isFriendCode, lastDays, nextRival, personalNextStep, rankMessage, referralStatus, season, seasonLabel, timeInApp, type RankRow } from './rank';
 
 describe('dayPoints', () => {
   it('exige 20 minutos e trava em 100 pontos', () => {
@@ -124,4 +124,29 @@ describe('personalNextStep', () => {
     expect(personalNextStep({ students: 5, joined: 4, counting: 2 })).toMatch('Falta 1 aluno completar 3 dias');
     expect(personalNextStep({ students: 3, joined: 3, counting: 3 })).toBeNull();
   });
+});
+
+describe('perfil do rank', () => {
+  const now = new Date('2026-12-30T12:00:00Z');
+  it('diz há quanto tempo a pessoa usa o app', () => {
+    expect(timeInApp('2026-12-01', now)).toEqual({ value: 'Novo', unit: 'neste mês' });
+    expect(timeInApp('2026-11-01', now)).toEqual({ value: '1', unit: 'mês' });
+    expect(timeInApp('2026-01-01', now)).toEqual({ value: '11', unit: 'meses' });
+    expect(timeInApp('2025-12-01', now)).toEqual({ value: '1', unit: 'ano' });
+    expect(timeInApp('2024-06-01', now)).toEqual({ value: '2', unit: 'anos' });
+  });
+  it('junta as medalhas do mesmo tipo e esconde os tipos sem medalha', () => {
+    const groups = groupMedals([
+      { season: '2026-12-01', kind: 'constancia', place: 1 },
+      { season: '2026-11-01', kind: 'constancia', place: 1 },
+      { season: '2026-11-01', kind: 'geral', place: 2 },
+    ]);
+    expect(groups.map((g) => [g.kind, g.items.length])).toEqual([['geral', 1], ['constancia', 2]]);
+  });
+});
+
+it('referralStatus conta quem treinou e quem está começando', () => {
+  expect(referralStatus({ waiting: 0, trained: 0 })).toBeNull();
+  expect(referralStatus({ waiting: 1, trained: 0 })).toBe('1 criou a conta e está começando.');
+  expect(referralStatus({ waiting: 2, trained: 1 })).toBe('1 amigo já treina com você no app e 2 criaram a conta e estão começando.');
 });

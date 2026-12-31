@@ -131,8 +131,8 @@ export function AssignTemplateDialog({
                 key={s.id}
                 onClick={() => toggle(s.id)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors',
-                  isSel ? 'border-accent bg-accent/5' : 'border-border hover:bg-muted'
+                  'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors',
+                  isSel ? 'bg-accent/15' : 'bg-foreground/[0.05] hover:bg-foreground/10'
                 )}
               >
                 <Avatar className="h-8 w-8">

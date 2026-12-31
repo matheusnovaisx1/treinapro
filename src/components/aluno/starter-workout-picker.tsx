@@ -4,13 +4,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ChevronDown, Dumbbell, Home, Loader2, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, Dumbbell, FileUp, Home, Loader2, Pencil, Plus, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { activateSoloWorkout } from '@/lib/solo-workout';
 import { buildStarterDays, STARTER_PLANS, type StarterPlan } from '@/lib/starter-workouts';
 import { formatScheme } from '@/lib/workout-format';
 import { cn, plural } from '@/lib/utils';
 import { ExerciseHowTo } from '@/components/exercise-how-to';
+import { LinkCard } from '@/components/link-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -18,10 +19,13 @@ export function StarterWorkoutPicker({
   userId,
   exerciseIdByName,
   currentWorkout,
+  ai = false,
 }: {
   userId: string;
   exerciseIdByName: Record<string, string>;
   currentWorkout: { id: string; name: string } | null;
+  /** Mostra o treino com IA. */
+  ai?: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -55,6 +59,14 @@ export function StarterWorkoutPicker({
 
   return (
     <div className="space-y-4">
+      {ai && (
+        <LinkCard
+          href="/aluno/rotina/ia"
+          icon={<Sparkles className="h-5 w-5" />}
+          title="Criar com IA"
+          text="Um treino para o seu objetivo, seu tempo e o que você tem."
+        />
+      )}
       <p className="rounded-2xl bg-muted p-4 text-sm">
         Estes treinos são sugestões gerais e ainda não foram revisados por um profissional de educação física. Se você
         sente dor, tem alguma lesão ou problema de saúde, fale com um médico ou profissional antes de começar.
@@ -75,6 +87,21 @@ export function StarterWorkoutPicker({
         </Card>
       )}
 
+      <Card>
+        <CardContent className="flex items-center gap-3 p-5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <FileUp className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-bold leading-tight">Já tenho um treino</h2>
+            <p className="text-sm text-muted-foreground">Traga o PDF do MFit ou de outro app.</p>
+          </div>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/aluno/rotina/importar">Importar</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       {STARTER_PLANS.map((plan) => {
         const open = openId === plan.id;
         const Icon = plan.place === 'casa' ? Home : Dumbbell;
@@ -82,7 +109,7 @@ export function StarterWorkoutPicker({
           <Card key={plan.id}>
             <CardContent className="space-y-4 p-5">
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 space-y-1">

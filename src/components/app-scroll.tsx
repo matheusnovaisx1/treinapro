@@ -10,7 +10,7 @@ const historyKey = () =>
   (window as { navigation?: { currentEntry?: { key: string } | null } }).navigation?.currentEntry?.key ?? '';
 
 /**
- * Área que rola. No app da Tela de Início do iPhone (`html.tp-app`, em globals.css)
+ * Área que rola. No app do iPhone, da Tela de Início ou nativo (`html.tp-app`, em globals.css),
  * a página fica parada e só esta área rola; nos outros casos é uma div comum.
  */
 export function AppScroll({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -39,6 +39,21 @@ export function AppScroll({ className, children }: { className?: string; childre
       document.removeEventListener('focusout', settle);
       window.visualViewport?.removeEventListener('resize', settle);
     };
+  }, []);
+
+  // No app nativo, garante que a tela não passe da parte visível, seja qual for a conta que o
+  // iOS faz para 100dvh. Com o teclado aberto a medida não vale.
+  useEffect(() => {
+    const native = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+    const root = document.documentElement;
+    if (!native || !root.classList.contains('tp-app')) return;
+    const fit = () => {
+      if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
+      if (window.innerHeight > 0) root.style.setProperty('--tp-screen', `${window.innerHeight}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, []);
 
   // O navegador só guarda a rolagem da janela; ao voltar, devolvemos a desta área.

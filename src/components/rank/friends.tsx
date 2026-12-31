@@ -50,7 +50,7 @@ export function FriendRequests({ requests }: { requests: Friend[] }) {
       <h3 className="text-sm font-bold">Querem competir com você</h3>
       <ul className="space-y-1.5">
         {requests.map((f) => (
-          <li key={f.id} className="flex items-center gap-2 rounded-md bg-muted py-2 pl-4 pr-2">
+          <li key={f.id} className="flex items-center gap-2 rounded-2xl bg-muted py-2 pl-4 pr-2">
             <span className="min-w-0 flex-1 truncate font-bold">{f.display_name}</span>
             <Button
               size="sm"
@@ -83,28 +83,53 @@ export function NoFriendsYet() {
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <DumbbellMascot size={84} />
       <p className="max-w-xs text-sm text-muted-foreground">
-        Mande o link para quem treina com você. Quando a pessoa pedir para entrar, você aceita aqui.
+        Mande o desafio pelo link ou busque pelo apelido. Quando o pedido for aceito, vocês aparecem aqui.
       </p>
     </div>
   );
 }
 
-export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; alertsOn: boolean }) {
+/** Liga e desliga um aviso do rank no celular. */
+function AlertSwitch({
+  action,
+  initial,
+  title,
+  text,
+}: {
+  action: 'rank_set_friend_alerts' | 'rank_set_cheer_alerts';
+  initial: boolean;
+  title: string;
+  text: string;
+}) {
   const router = useRouter();
-  const { busy, run } = useFriendAction();
-  const [renewing, setRenewing] = useState(false);
-  const [alerts, setAlerts] = useState(alertsOn);
+  const [on, setOn] = useState(initial);
 
-  async function toggleAlerts(on: boolean) {
-    setAlerts(on);
-    const { error } = await createClient().rpc('rank_set_friend_alerts', { p_on: on });
+  async function toggle(next: boolean) {
+    setOn(next);
+    const { error } = await createClient().rpc(action, { p_on: next });
     if (error) {
-      setAlerts(!on);
+      setOn(!next);
       toast.error('Não foi possível mudar os avisos. Tente de novo.');
       return;
     }
     router.refresh();
   }
+
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
+      <span>
+        <span className="block font-bold">{title}</span>
+        <span className="block text-sm text-muted-foreground">{text}</span>
+      </span>
+      <Switch checked={on} onCheckedChange={toggle} />
+    </label>
+  );
+}
+
+export function ManageFriendsDialog({ friends, alertsOn, cheersOn }: { friends: Friend[]; alertsOn: boolean; cheersOn: boolean }) {
+  const router = useRouter();
+  const { busy, run } = useFriendAction();
+  const [renewing, setRenewing] = useState(false);
 
   async function renew() {
     setRenewing(true);
@@ -151,14 +176,19 @@ export function ManageFriendsDialog({ friends, alertsOn }: { friends: Friend[]; 
             ))}
           </ul>
         )}
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border p-4">
-          <span>
-            <span className="block font-bold">Avisar quando um amigo me passar</span>
-            <span className="block text-sm text-muted-foreground">No máximo um aviso por dia no celular, nunca à noite.</span>
-          </span>
-          <Switch checked={alerts} onCheckedChange={toggleAlerts} />
-        </label>
-        <div className="space-y-2 rounded-md bg-muted p-4">
+        <AlertSwitch
+          action="rank_set_friend_alerts"
+          initial={alertsOn}
+          title="Avisar quando um amigo me passar"
+          text="No máximo um aviso por dia no celular, nunca à noite."
+        />
+        <AlertSwitch
+          action="rank_set_cheer_alerts"
+          initial={cheersOn}
+          title="Avisar quando torcerem por mim"
+          text="No máximo um aviso por hora no celular, nunca à noite."
+        />
+        <div className="space-y-2 rounded-2xl bg-muted p-4">
           <p className="text-sm text-muted-foreground">
             Seu link caiu em mãos erradas? Troque por um novo. Seus amigos atuais continuam.
           </p>
@@ -178,7 +208,7 @@ export function FriendInviteCard({ code, name, received }: { code: string; name:
 
   function close() {
     document.cookie = `${FRIEND_COOKIE}=; path=/; max-age=0`;
-    router.replace('/aluno/rank?aba=amigos', { scroll: false });
+    router.replace('/aluno/amigos', { scroll: false });
     router.refresh();
   }
 
@@ -199,7 +229,7 @@ export function FriendInviteCard({ code, name, received }: { code: string; name:
   }
 
   return (
-    <section className="rounded-lg bg-gold p-5 text-gold-foreground" aria-label="Convite de amigo">
+    <section className="rounded-3xl bg-gold p-5 text-gold-foreground" aria-label="Convite de amigo">
       <h2 className="font-display text-2xl font-extrabold leading-tight">⚔️ {name} desafiou você</h2>
       <p className="mt-1 font-semibold">Entrem no rank um do outro e vejam quem treina mais.</p>
       <div className="mt-4 flex flex-wrap gap-2">

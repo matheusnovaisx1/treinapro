@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ChevronDown, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -10,9 +11,16 @@ import { formatPoints, RANK_RULES } from '@/lib/rank';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-// Lembra, neste aparelho, que esta conta ligou o app Saúde. É por conta para que
-// outra pessoa que entre no mesmo celular não envie os treinos do dono.
+// Lembra, neste aparelho, o que esta conta respondeu sobre o app Saúde. É por conta
+// para que outra pessoa que entre no mesmo celular não envie os treinos do dono.
+//   vazio   = ainda não perguntamos
+//   'off'   = não quis agora, ou desligou: não perguntar de novo ao abrir
+//   'aceito' = aceitou antes de entrar no rank; o aceite é gravado quando entrar
+//   '1'     = ligado
 const storageKey = (userId: string) => `rank-health:${userId}`;
+
+const HEALTH_TEXT =
+  'O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o tipo, o início e o fim de cada treino são enviados. Passos e batimentos não saem do celular. Você pode desligar quando quiser.';
 
 async function loadHealth() {
   const { Capacitor } = await import('@capacitor/core');
@@ -37,17 +45,41 @@ async function syncNow(): Promise<SyncResult | null> {
   return { added: data ?? 0, valid: items.length, summary };
 }
 
+async function saveConsent(accept: boolean) {
+  const { error } = await createClient().rpc('rank_health_consent', { p_accept: accept });
+  if (error) throw error;
+}
+
+/** Grava o aceite e abre o pedido do iPhone. Só chamar depois que a pessoa concordou. */
+async function turnOn(userId: string, joined: boolean) {
+  const native = await loadHealth();
+  if (!native) return false;
+  if (joined) await saveConsent(true);
+  await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts'] });
+  localStorage.setItem(storageKey(userId), joined ? '1' : 'aceito');
+  return true;
+}
+
+type HealthProps = { userId: string; joined: boolean; consented: boolean };
+
 /** Envia os treinos novos sempre que o app é aberto ou volta para a frente. */
-export function HealthAutoSync({ userId }: { userId: string }) {
+export function HealthAutoSync({ userId, joined, consented }: HealthProps) {
   const router = useRouter();
 
   useEffect(() => {
     let running = false;
     async function run() {
-      if (running || document.visibilityState !== 'visible' || !localStorage.getItem(storageKey(userId))) return;
+      const answer = localStorage.getItem(storageKey(userId));
+      // Fora do rank nada é lido. Sem o aceite gravado (desligou em outro aparelho), também não.
+      const firstTime = answer === 'aceito';
+      if (running || document.visibilityState !== 'visible' || !joined || !(firstTime || (answer === '1' && consented))) return;
       running = true;
       try {
-        if ((await syncNow())?.added) router.refresh();
+        if (firstTime) {
+          await saveConsent(true);
+          localStorage.setItem(storageKey(userId), '1');
+        }
+        if ((await syncNow())?.added || firstTime) router.refresh();
       } catch (err) {
         console.error('Falha ao enviar treinos para o rank:', err);
       } finally {
@@ -57,9 +89,98 @@ export function HealthAutoSync({ userId }: { userId: string }) {
     run();
     document.addEventListener('visibilitychange', run);
     return () => document.removeEventListener('visibilitychange', run);
-  }, [userId, router]);
+  }, [userId, joined, consented, router]);
 
   return null;
+}
+
+/**
+ * Pergunta uma vez, no Início do app do iPhone, se a pessoa quer ligar o Saúde.
+ * A explicação vem antes porque o iPhone só mostra o pedido dele uma vez.
+ */
+export function HealthWelcome({ userId, joined, consented }: HealthProps) {
+  const router = useRouter();
+  const onHome = usePathname() === '/aluno/dashboard';
+  const [step, setStep] = useState<'hidden' | 'ask' | 'join'>('hidden');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!onHome || localStorage.getItem(storageKey(userId))) return;
+    let left = false;
+    loadHealth()
+      .then((native) => native && !left && setStep('ask'))
+      .catch(() => {});
+    return () => {
+      left = true;
+    };
+  }, [userId, onHome]);
+
+  async function accept() {
+    setBusy(true);
+    try {
+      await turnOn(userId, joined);
+    } catch {
+      toast.error('Não foi possível ligar o app Saúde. Tente de novo.');
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    if (!joined) return setStep('join');
+    setStep('hidden');
+    toast.success('App Saúde ligado. Seus treinos entram no rank quando você abrir o app.');
+    // O refresh traz o aceite, e o HealthAutoSync faz a primeira leitura. Se o aceite
+    // já existia (app reinstalado), nada muda para ele e a leitura sai daqui.
+    if (consented) await syncNow().catch((err) => console.error('Falha ao enviar treinos para o rank:', err));
+    router.refresh();
+  }
+
+  function close() {
+    if (busy) return;
+    if (step === 'ask') localStorage.setItem(storageKey(userId), 'off');
+    setStep('hidden');
+  }
+
+  return (
+    <Dialog open={onHome && step !== 'hidden'} onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        onInteractOutside={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+        className="focus:outline-none"
+      >
+        <DialogHeader>
+          <HeartPulse className="mb-1 h-10 w-10 text-accent" aria-hidden />
+          <DialogTitle>{step === 'join' ? 'Falta só escolher sua região' : 'Contar seus treinos automaticamente?'}</DialogTitle>
+          <DialogDescription>
+            {step === 'join' ? 'Entre no rank para os próximos treinos começarem a somar pontos.' : HEALTH_TEXT}
+          </DialogDescription>
+        </DialogHeader>
+        {step === 'ask' && (
+          <p className="text-sm text-muted-foreground">
+            Na próxima tela, ative todos os itens e toque em Permitir. Se preferir deixar para depois, é só ligar na tela Rank.
+          </p>
+        )}
+        <DialogFooter className="gap-2 sm:space-x-0">
+          <Button variant="ghost" onClick={close} disabled={busy}>
+            Agora não
+          </Button>
+          {step === 'join' ? (
+            <Button variant="accent" asChild>
+              <Link href="/aluno/rank" onClick={() => setStep('hidden')}>
+                Entrar no rank
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="accent" onClick={accept} disabled={busy}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Concordo e quero ligar
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 /** Botão para ligar o app Saúde e mandar os treinos na hora. */
@@ -72,21 +193,16 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
 
   useEffect(() => {
     loadHealth()
-      .then((native) => setState(!native ? 'unsupported' : consented && localStorage.getItem(storageKey(userId)) ? 'on' : 'off'))
+      .then((native) => setState(!native ? 'unsupported' : consented && localStorage.getItem(storageKey(userId)) === '1' ? 'on' : 'off'))
       .catch(() => setState('unsupported'));
   }, [userId, consented]);
 
   const connect = useCallback(async () => {
     setBusy(true);
     try {
-      const native = await loadHealth();
-      if (!native) return;
       if (state === 'off') {
-        const { error } = await createClient().rpc('rank_health_consent', { p_accept: true });
-        if (error) throw error;
+        if (!(await turnOn(userId, true))) return;
         setAskOpen(false);
-        await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts'] });
-        localStorage.setItem(storageKey(userId), '1');
         setState('on');
       }
       const synced = await syncNow();
@@ -108,7 +224,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
       toast.error('Não foi possível desligar. Tente de novo.');
       return;
     }
-    localStorage.removeItem(storageKey(userId));
+    localStorage.setItem(storageKey(userId), 'off');
     setState('off');
     setResult(null);
     toast.success('App Saúde desligado. Nenhum treino novo será enviado.');
@@ -118,13 +234,13 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   if (state === 'loading') return null;
   if (state === 'unsupported') {
     return (
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+      <details className="group rounded-3xl bg-card px-4">
+        <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
           <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
           <span className="min-w-0 flex-1">{consented ? 'App Saúde ligado no seu iPhone' : 'Como contar sem digitar'}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
-        <p className="pt-2 text-sm text-muted-foreground">
+        <p className="pb-4 text-sm text-muted-foreground">
           {consented
             ? 'Abra o app no iPhone para enviar os treinos novos. Os pontos aparecem aqui também.'
             : 'O navegador não consegue ler o app Saúde. No app do iPhone, que ainda está em teste, entre com esta mesma conta e ligue o Saúde. Os pontos aparecem aqui também.'}
@@ -133,7 +249,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
     );
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-4">
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-bold">
           <HeartPulse className="h-4 w-4 text-accent" /> App Saúde {state === 'on' && 'ligado'}
@@ -156,9 +272,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
           <DialogHeader>
             <DialogTitle>Usar seus dados de saúde?</DialogTitle>
             <DialogDescription>
-              O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o
-              tipo, o início e o fim de cada treino são enviados. Passos e batimentos não saem do celular. Você pode
-              desligar quando quiser.
+              {HEALTH_TEXT}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -179,7 +293,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
 function ReadingResult({ added, valid, summary }: SyncResult) {
   const { steps, longestWalk: walk, workouts, workoutsWithHeartRate } = summary;
   return (
-    <div className="w-full space-y-1 rounded-md bg-muted px-4 py-3 text-sm" role="status">
+    <div className="w-full space-y-1 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
       <p className="font-bold">
         {added
           ? `${added === 1 ? 'Entrou 1 atividade nova' : `Entraram ${added} atividades novas`} no rank`

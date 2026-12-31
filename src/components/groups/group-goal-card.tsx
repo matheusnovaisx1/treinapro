@@ -12,7 +12,7 @@ export function GroupGoalCard({ group, members, week }: { group: GroupSummary; m
   const byProgress = [...members].sort((a, b) => b.days - a.days);
 
   return (
-    <section className="rounded-lg bg-accent p-5 text-accent-foreground" aria-label="Meta da semana">
+    <section className="rounded-3xl bg-accent p-5 text-accent-foreground" aria-label="Meta da semana">
       {met && <CelebrateOnce id={`group-${group.id}-${week}`} />}
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-bold">Meta da semana</h2>
@@ -53,7 +53,7 @@ export function GroupGoalCard({ group, members, week }: { group: GroupSummary; m
 
 function Member({ member: m }: { member: GroupMember }) {
   return (
-    <li className="flex items-center gap-3 rounded-md bg-black/10 px-3 py-2 text-sm font-bold">
+    <li className="flex items-center gap-3 rounded-2xl bg-black/10 px-3 py-2 text-sm font-bold">
       <span className="min-w-0 flex-1 truncate">{m.is_me ? 'Você' : m.display_name}</span>
       <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
         {m.days >= m.goal && <Check className="h-4 w-4" aria-label="Fez a parte dela" />}

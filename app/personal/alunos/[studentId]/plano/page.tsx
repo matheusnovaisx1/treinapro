@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
@@ -45,22 +46,12 @@ export default async function StudentPlanPage(props: {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href={`/personal/alunos/${student.id}`} aria-label="Voltar">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="font-display text-2xl font-bold">Periodização</h1>
-          <p className="text-sm text-muted-foreground">{studentName}</p>
-        </div>
-      </div>
+      <PageHeader title="Periodização" text={studentName} back={{ href: `/personal/alunos/${student.id}`, label: 'o aluno' }} />
 
       {showBuilder ? (
         <>
           {activePlan && (
-            <div className="rounded-md border border-accent/40 bg-accent/5 px-4 py-3 text-sm">
+            <div className="rounded-2xl bg-accent/10 px-4 py-3 text-sm">
               Criar um novo plano vai <strong>concluir</strong> o plano ativo atual. As fichas de treino já
               montadas não são apagadas.
             </div>

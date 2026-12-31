@@ -66,7 +66,7 @@ export function AnamneseForm({ anamneseId, questions }: { anamneseId: string; qu
             </div>
             <textarea
               id={`q-${q.id}`}
-              className="min-h-[70px] w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="min-h-[70px] w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={answers[q.id] ?? ''}
               onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
               placeholder="Toque em Não ou Sim, ou escreva"

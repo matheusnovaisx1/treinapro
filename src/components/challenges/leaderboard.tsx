@@ -38,7 +38,7 @@ export function Leaderboard({
   }
 
   return (
-    <ol className="space-y-1.5">
+    <ol className="-mx-2">
       {rows.map((r) => {
         const isMe = r.student_id === highlightStudentId;
         const m = medal(r.place);
@@ -46,8 +46,8 @@ export function Leaderboard({
           <li
             key={r.student_id}
             className={cn(
-              'flex items-center gap-3 rounded-lg border px-3 py-2',
-              isMe ? 'border-accent bg-accent/5' : 'border-border'
+              'flex items-center gap-3 rounded-2xl px-3 py-2.5',
+              isMe && 'bg-accent/15'
             )}
           >
             <div className="flex w-7 shrink-0 items-center justify-center text-sm font-bold">

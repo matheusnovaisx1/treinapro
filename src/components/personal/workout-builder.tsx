@@ -8,12 +8,15 @@ import { nanoid } from 'nanoid';
 import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { endOtherRoutines, nextDayKey } from '@/lib/workouts';
+import { createMissingExercises } from '@/lib/imported-days';
 import { activateSoloWorkout } from '@/lib/solo-workout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ReadyMadePicker } from '@/components/personal/ready-made-picker';
+import type { ReadyMade } from '@/lib/ready-made';
 import { WorkoutDayEditor, type WorkoutDay } from '@/components/personal/workout-day-editor';
 import type { ExerciseRow } from '@/components/personal/exercise-grid';
 
@@ -24,6 +27,7 @@ export function WorkoutBuilder({
   initialWorkout,
   workoutId,
   solo = false,
+  readyMade = [],
 }: {
   studentId: string;
   personalId: string;
@@ -39,6 +43,8 @@ export function WorkoutBuilder({
   workoutId?: string;
   // Aluno sem personal montando o próprio treino.
   solo?: boolean;
+  // Treinos para começar sem montar do zero.
+  readyMade?: ReadyMade[];
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -49,6 +55,7 @@ export function WorkoutBuilder({
   const [days, setDays] = useState<WorkoutDay[]>(
     initialWorkout?.days ?? [{ key: 'A', label: 'Treino A', exercises: [] }],
   );
+  const [alsoTemplate, setAlsoTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
 
   function addDay() {
@@ -80,16 +87,30 @@ export function WorkoutBuilder({
       return;
     }
 
+    if (days.some((d) => d.exercises.some((e) => !e.name.trim()))) {
+      toast.error('Há um exercício novo sem nome');
+      return;
+    }
+
     setSaving(true);
+    const linked = await createMissingExercises(supabase, personalId, days);
+    if (linked.error) {
+      setSaving(false);
+      toast.error('Não foi possível salvar os exercícios novos', { description: linked.error.message });
+      return;
+    }
+    // Se o treino falhar adiante, tentar de novo não cria os exercícios outra vez.
+    if (linked.days !== days) setDays(linked.days);
+
     const payload = {
       name,
       start_date: startDate || null,
       end_date: endDate || null,
       is_extra: isExtra,
-      days: days.map((d) => ({
+      days: linked.days.map((d) => ({
         key: d.key,
         label: d.label,
-        exercises: d.exercises.map((e, i) => ({ ...e, order: i })),
+        exercises: d.exercises.map(({ file_name: _, ...e }, i) => ({ ...e, order: i })),
       })),
     };
 
@@ -107,11 +128,18 @@ export function WorkoutBuilder({
       return endOtherRoutines(supabase, [studentId], [created.data.id]);
     }
     const { error } = await save();
-    setSaving(false);
 
     if (error) {
+      setSaving(false);
       toast.error('Não foi possível salvar o treino', { description: error.message });
       return;
+    }
+
+    if (alsoTemplate) {
+      const { error: templateError } = await supabase
+        .from('workout_templates')
+        .insert({ personal_id: personalId, name: payload.name.trim(), days: payload.days });
+      if (templateError) toast.error('O treino foi salvo, mas o modelo não', { description: templateError.message });
     }
 
     toast.success(workoutId ? 'Treino atualizado com sucesso' : 'Treino criado com sucesso');
@@ -119,8 +147,19 @@ export function WorkoutBuilder({
     router.refresh();
   }
 
+  const empty = days.every((d) => !d.exercises.length);
+
   return (
     <div className="space-y-6">
+      {empty && (
+        <ReadyMadePicker
+          options={readyMade}
+          onPick={(option, chosenDays) => {
+            setDays(chosenDays);
+            setName((n) => n.trim() || option.name);
+          }}
+        />
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Detalhes da rotina</CardTitle>
@@ -167,6 +206,13 @@ export function WorkoutBuilder({
           <Plus className="h-4 w-4" /> Adicionar dia de treino
         </Button>
       </div>
+
+      {!solo && !workoutId && (
+        <div className="flex items-center gap-3">
+          <Switch checked={alsoTemplate} onCheckedChange={setAlsoTemplate} id="also-template" />
+          <Label htmlFor="also-template">Guardar também como modelo, para usar com outros alunos</Label>
+        </div>
+      )}
 
       <div className="flex justify-end">
         <Button variant="accent" size="lg" onClick={handleSave} disabled={saving}>

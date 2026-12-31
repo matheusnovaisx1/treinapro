@@ -43,7 +43,7 @@ export function DeleteAccountCard({ email, role = 'personal' }: { email: string;
         <p className="text-sm text-muted-foreground">
           {role === 'aluno'
             ? 'Isso apaga permanentemente sua conta, seus treinos, avaliações, fotos, mensagens e sua participação no rank, com pontos, medalhas e amigos. Se você tem um personal, ele deixa de ver esses dados. '
-            : 'Isso apaga permanentemente sua conta e todos os dados vinculados (vínculos com alunos, treinos, avaliações, fotos e mensagens). A assinatura ativa é cancelada na hora. '}
+            : 'Isso apaga permanentemente sua conta e suas anotações, modelos, desafios e mensagens. Seus alunos continuam com os treinos e o histórico deles e recebem um aviso. A assinatura ativa é cancelada na hora. '}
           <strong>Não dá para desfazer.</strong>
         </p>
 
@@ -52,7 +52,7 @@ export function DeleteAccountCard({ email, role = 'personal' }: { email: string;
             Excluir minha conta
           </Button>
         ) : (
-          <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+          <div className="space-y-3 rounded-2xl bg-destructive/10 p-4">
             <div className="space-y-1.5">
               <Label>
                 Digite <span className="font-mono">{email}</span> para confirmar

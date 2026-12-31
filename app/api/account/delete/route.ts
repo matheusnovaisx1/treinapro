@@ -7,7 +7,7 @@ import { isCrossOrigin } from '@/lib/same-origin';
 // POST /api/account/delete
 // Exclui a conta do usuário autenticado, personal ou aluno (LGPD): cancela a
 // assinatura (se houver), remove os arquivos enviados e apaga o usuário do Auth,
-// o que cascateia os demais dados. Ação irreversível.
+// o que cascateia os demais dados. Alunos de um personal ficam com os dados deles. Ação irreversível.
 export async function POST(request: Request) {
   if (isCrossOrigin(request)) {
     return NextResponse.json({ error: 'CROSS_ORIGIN' }, { status: 403 });

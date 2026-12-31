@@ -26,7 +26,7 @@ export function WorkoutHero({
         {dayKey.slice(0, 2)}
       </span>
       <p className="text-sm font-bold">{eyebrow}</p>
-      <Heading className="mt-10 max-w-[16ch] font-display text-[2rem] font-extrabold leading-[1.05] tracking-tight">{title}</Heading>
+      <Heading className="mt-8 max-w-[16ch] font-display text-[2rem] font-extrabold leading-[1.05] tracking-tight">{title}</Heading>
       <p className="mt-2 text-sm font-semibold opacity-80">{detail}</p>
       {children && <div className="mt-5">{children}</div>}
     </section>
@@ -35,4 +35,4 @@ export function WorkoutHero({
 
 /** Botão escuro para usar sobre o bloco laranja. */
 export const heroButton =
-  'h-14 w-full rounded-2xl bg-accent-foreground text-base font-extrabold text-accent shadow-none hover:bg-accent-foreground/90 sm:w-auto sm:px-8';
+  'h-14 w-full rounded-2xl bg-accent-foreground text-base font-extrabold text-accent hover:bg-accent-foreground/90 sm:w-auto sm:px-8';

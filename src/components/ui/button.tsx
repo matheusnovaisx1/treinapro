@@ -6,30 +6,26 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[transform,box-shadow,background-color,border-color,color] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[0.875rem] text-sm font-medium transition-[transform,background-color,filter,color] duration-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        // Variantes "gordinhas": sombra sólida embaixo que encolhe ao clicar,
-        // como se o botão afundasse — dá aquele feedback tátil de jogo.
-        default:
-          'bg-primary text-primary-foreground font-bold shadow-[0_4px_0_0_hsl(220_13%_2%)] hover:brightness-110 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(220_13%_2%)]',
-        accent:
-          'bg-accent text-accent-foreground font-bold shadow-[0_4px_0_0_hsl(var(--accent-shadow))] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(var(--accent-shadow))]',
-        gold: 'bg-gold text-gold-foreground font-bold shadow-[0_4px_0_0_hsl(var(--gold-shadow))] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(var(--gold-shadow))]',
-        success:
-          'bg-success text-success-foreground font-bold shadow-[0_4px_0_0_hsl(var(--success-shadow))] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(var(--success-shadow))]',
-        destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
-        outline: 'font-bold border-2 border-input bg-background hover:bg-muted hover:border-border-strong',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-muted hover:text-foreground',
+        default: 'bg-primary text-primary-foreground font-bold hover:brightness-125',
+        accent: 'bg-accent text-accent-foreground font-bold hover:brightness-110',
+        gold: 'bg-gold text-gold-foreground font-bold hover:brightness-105',
+        success: 'bg-success text-success-foreground font-bold hover:brightness-105',
+        destructive: 'bg-destructive text-destructive-foreground font-bold hover:bg-destructive/90',
+        // Ação secundária: uma superfície mais clara, que funciona sobre o fundo e sobre um card.
+        outline: 'bg-foreground/10 font-bold hover:bg-foreground/15',
+        secondary: 'bg-foreground/10 font-bold hover:bg-foreground/15',
+        ghost: 'font-bold hover:bg-foreground/10',
         link: 'text-accent underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-11 px-5 py-2',
-        sm: 'h-9 rounded-md px-3.5 text-xs',
-        lg: 'h-12 rounded-xl px-8 text-base',
-        icon: 'h-10 w-10',
+        sm: 'h-10 rounded-xl px-3.5 text-[0.8125rem]',
+        lg: 'h-14 rounded-2xl px-8 text-base font-extrabold',
+        icon: 'h-11 w-11',
       },
     },
     defaultVariants: {

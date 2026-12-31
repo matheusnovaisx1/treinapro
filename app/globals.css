@@ -4,23 +4,23 @@
 
 @layer base {
   :root {
-    /* Fundo da página: grafite quente, da mesma família do laranja */
-    --background: 24 10% 6%;
-    --foreground: 40 20% 96%;
+    /* Fundo da página: grafite frio. Contra ele, o laranja e o dourado acendem. */
+    --background: 228 14% 6%;
+    --foreground: 220 20% 97%;
 
-    /* Cards flutuam um degrau acima do fundo, criando profundidade */
-    --card: 24 9% 11%;
-    --card-foreground: 40 20% 96%;
+    /* Cards: um degrau claro acima do fundo, sem contorno */
+    --card: 228 11% 12%;
+    --card-foreground: 220 20% 97%;
 
-    --popover: 24 9% 13%;
-    --popover-foreground: 40 20% 96%;
+    --popover: 228 11% 15%;
+    --popover-foreground: 220 20% 97%;
 
-    /* Ainda mais escuro que o fundo — usado no sidebar e no hero da landing */
-    --primary: 24 14% 4%;
+    /* Mais escuro que o fundo: topo da página do site e botões sobre o laranja */
+    --primary: 228 18% 4%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 24 8% 17%;
-    --secondary-foreground: 40 20% 96%;
+    --secondary: 228 9% 20%;
+    --secondary-foreground: 220 20% 97%;
 
     /* Laranja "fogo" — CTAs e streak (urgência, energia) */
     --accent: 24 95% 53%;
@@ -31,8 +31,8 @@
     --fire-end: 350 89% 55%;
     --fire-end-shadow: 350 75% 32%;
 
-    --muted: 24 8% 17%;
-    --muted-foreground: 30 9% 67%;
+    --muted: 228 9% 18%;
+    --muted-foreground: 225 9% 68%;
 
     /* Vermelho "Cardinal" (Duolingo) */
     --destructive: 0 100% 65%;
@@ -48,8 +48,8 @@
     --gold-foreground: 30 40% 12%;
     --gold-shadow: 42 92% 34%;
 
-    --border: 24 7% 20%;
-    --input: 24 7% 26%;
+    --border: 228 8% 20%;
+    --input: 228 8% 27%;
     --ring: 24 95% 53%;
 
     --radius: 1.25rem;
@@ -68,24 +68,24 @@
   /* Tema claro — aplicado quando <html class="light">. A sidebar/hero (primary)
      seguem escuros de propósito, para contraste com o conteúdo claro. */
   html.light {
-    /* Off-white levemente quente — brilhante e acolhedor */
-    --background: 40 33% 97%;
-    --foreground: 25 18% 18%;
+    /* Cinza-claro, para os cards brancos aparecerem sem contorno */
+    --background: 225 20% 95%;
+    --foreground: 228 18% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 25 18% 18%;
+    --card-foreground: 228 18% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 25 18% 18%;
+    --popover-foreground: 228 18% 14%;
 
     --primary: 224 22% 12%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 40 26% 93%;
-    --secondary-foreground: 25 18% 20%;
+    --secondary: 225 16% 91%;
+    --secondary-foreground: 228 18% 14%;
 
-    --muted: 40 26% 94%;
-    --muted-foreground: 28 10% 38%;
+    --muted: 225 18% 93%;
+    --muted-foreground: 226 9% 40%;
 
     /* Mais escuros que no tema escuro, para dar leitura sobre branco */
     --accent: 21 92% 45%;
@@ -95,8 +95,8 @@
     --gold: 40 95% 42%;
     --gold-foreground: 30 45% 15%;
 
-    --border: 38 24% 88%;
-    --input: 38 24% 88%;
+    --border: 225 14% 87%;
+    --input: 225 14% 82%;
 
     --heat-cold: #9dbfe3; --heat-warm: #3dbdad;
     --heat-1: #f7d154; --heat-2: #f9a93b; --heat-3: #f57c2a; --heat-4: #e8452f; --heat-5: #c4122f;
@@ -127,27 +127,37 @@
   }
 }
 
-/* App da Tela de Início do iPhone (classe posta em app/layout.tsx). No iOS 26 e 27, o que
+/* App no iPhone, da Tela de Início ou nativo (classe posta em app/layout.tsx). No iOS 26 e 27, o que
    é position: fixed pode parar no meio da tela depois que o teclado fecha. Por isso a
    página fica do tamanho da tela, só .tp-scroll rola e as barras são absolute. */
+/* Sem isto, puxar além do fim estica a página inteira e a barra de baixo sobe junto.
+   O efeito elástico continua dentro de .tp-scroll. */
+html.tp-app,
+html.tp-app body {
+  overscroll-behavior: none;
+}
 html.tp-app body::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   z-index: 45;
   height: env(safe-area-inset-top, 0px);
-  background: hsl(var(--primary));
+  background: hsl(var(--background));
 }
 html.tp-app body:not(:has(.tp-shell)) {
   padding-top: env(safe-area-inset-top, 0px);
 }
 html.tp-app body:not(:has(.tp-shell)) .min-h-screen {
-  min-height: calc(100vh - env(safe-area-inset-top, 0px));
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px));
 }
 html.tp-app:has(.tp-shell),
 html.tp-app:has(.tp-shell) body {
-  height: 100vh;
-  height: 100lvh;
+  height: 100dvh;
+  /* 100lvh conta também a faixa do relógio, mesmo quando a página começa abaixo dela
+     (statusBarStyle 'black'): usado sozinho, corta a barra de baixo. Ali o inset do topo
+     é 0 e vale 100dvh. Em instalação antiga, com a página atrás do relógio, 100dvh pode
+     abrir curto, e o inset completa. --tp-screen é a altura do aparelho (app/layout.tsx). */
+  height: min(100lvh, calc(100dvh + env(safe-area-inset-top, 0px)), var(--tp-screen, 100lvh));
   overflow: hidden;
 }
 html.tp-app .tp-shell {
@@ -179,6 +189,19 @@ main h1.font-display.text-2xl {
 }
 main h1.font-display.text-2xl + p {
   margin-top: 0.25rem;
+}
+
+/* Títulos vizinhos no topo de uma área (AreaTabs). */
+.tp-area-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 389px) {
+  .tp-area-title { font-size: 1.3rem; }
 }
 
 /* Microdetalhe cozy: "pop" de celebração (ex.: emoji ao concluir treino) */

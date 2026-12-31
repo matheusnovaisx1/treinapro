@@ -84,7 +84,7 @@ export function ParticipationForm({
           required
           value={regionId}
           onChange={(e) => setRegionId(e.target.value)}
-          className="h-11 w-full rounded-md border border-input bg-card px-3 text-base sm:text-sm"
+          className="h-11 w-full rounded-[0.875rem] border border-input bg-background px-3 text-base sm:text-sm"
         >
           <option value="" disabled>
             Escolha onde você mora
@@ -121,8 +121,9 @@ export function ParticipationForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
           />
           <span>
-            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino para outros usuários. O app não usa
-            GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
+            Concordo em mostrar meu apelido, região, pontos, dias e minutos de treino, medalhas e o mês em que entrei no app
+            para outros usuários. Minha foto só
+            aparece se eu ligar. O app não usa GPS, e posso sair quando quiser. Se eu tiver um personal, meus pontos entram na média da turma dele, sem mostrar
             quem eu sou, e posso desligar isso.
           </span>
         </label>

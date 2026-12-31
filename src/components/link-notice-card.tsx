@@ -18,7 +18,7 @@ export function LinkNoticeCard({ notices, to }: { notices: { other_name: string 
   }
 
   return (
-    <section aria-label="Acompanhamento encerrado" className="flex items-start gap-3 rounded-3xl border bg-card p-4">
+    <section aria-label="Acompanhamento encerrado" className="flex items-start gap-3 rounded-3xl bg-card p-4">
       <div className="min-w-0 flex-1">
         <h2 className="font-display font-bold">
           {to === 'aluno'

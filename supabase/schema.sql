@@ -28,6 +28,7 @@ create table profiles (
   full_name text,
   email text not null,
   avatar_url text,
+  photo_name text, -- arquivo em profile-photos; só o servidor grava (ver migration 031)
   -- Preenchido apenas quando role = 'aluno': personal responsável
   personal_id uuid references profiles(id) on delete set null,
   stripe_customer_id text,
@@ -846,7 +847,9 @@ create table rank_participants (
   region_id smallint not null references rank_regions(id),
   display_name text not null check (char_length(display_name) between 2 and 24),
   consent_at timestamptz not null default now(),
-  health_consent_at timestamptz -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
+  health_consent_at timestamptz, -- aceite próprio para dados do app de saúde (dado sensível, LGPD)
+  show_photo boolean not null default false, -- a pessoa quis mostrar a foto no rank (ver migration 031)
+  profile_code uuid not null default gen_random_uuid() -- abre o perfil do rank; não é o id da conta
 );
 
 create table rank_activities (
@@ -1213,7 +1216,7 @@ returns table (region_id smallint) as $$
 $$ language sql security definer stable set search_path = public;
 
 -- ---------- AMIGOS ----------
--- Convite por link e aceite dos dois lados. Não há busca por nome nem e-mail.
+-- Convite por link ou busca pelo apelido do rank, com aceite dos dois lados.
 create table rank_friend_codes (
   profile_id uuid primary key references rank_participants(profile_id) on delete cascade,
   code text not null unique
@@ -1893,6 +1896,40 @@ returns table (profile_id uuid, region_id smallint, points integer) as $$
   group by s.profile_id, s.region_id;
 $$ language sql security definer stable set search_path = public;
 
+-- ---------- DENÚNCIA DE FOTO (ver migration 036) ----------
+-- Uma denúncia por pessoa e por foto. Foto nova começa sem denúncias.
+create table photo_reports (
+  photo_name text not null,
+  reporter_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (photo_name, reporter_id)
+);
+create index idx_photo_reports_reporter on photo_reports(reporter_id, created_at);
+
+-- Fotos que a dona do app olhou e manteve: não voltam a ser denunciadas.
+create table photo_reviews (
+  photo_name text primary key,
+  kept_at timestamptz not null default now()
+);
+
+-- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
+alter table photo_reports enable row level security;
+alter table photo_reviews enable row level security;
+revoke all on photo_reports, photo_reviews from anon, authenticated;
+
+-- Com 3 denúncias a foto some do rank até a dona do app olhar.
+create or replace function photo_hidden(p_photo text)
+returns boolean as $$
+  select (select count(*) from photo_reports where photo_name = p_photo) >= 3
+    and not exists (select 1 from photo_reviews where photo_name = p_photo);
+$$ language sql security definer stable set search_path = public;
+
+-- O nome do arquivo só sai daqui se a pessoa quis mostrar e a foto não está escondida.
+create or replace function rank_photo(p_show boolean, p_photo text)
+returns text as $$
+  select case when p_show and p_photo is not null and not photo_hidden(p_photo) then p_photo end;
+$$ language sql security definer stable set search_path = public;
+
 -- Listas com a coluna "manual". As funções antigas viram atalhos para elas,
 -- para a versão anterior do site continuar funcionando.
 create or replace function rank_board_rows(
@@ -1901,7 +1938,7 @@ create or replace function rank_board_rows(
 )
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with entries as (
     select s.*, e.profile_id is not null as in_prize
@@ -1910,7 +1947,7 @@ returns table (
       on e.profile_id = s.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
     where p_region_id is null or s.region_id = p_region_id
   ), board as (
-    select x.*, p.display_name,
+    select x.*, p.display_name, p.profile_code, rank_photo(p.show_photo, a.photo_name) as photo,
       (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer as pos,
       (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer as line,
       (count(*) over ())::integer as lines,
@@ -1918,13 +1955,14 @@ returns table (
       p_region_id is null or (select count(*) from entries) >= 5 as open
     from entries x
     join rank_participants p on p.profile_id = x.profile_id
+    join profiles a on a.id = x.profile_id
     where not p_prize_only or x.in_prize
   ), me as (
     select b.line, (select max(a.line) from board a where a.points > b.points) as rival
     from board b where b.profile_id = auth.uid()
   )
   select case when b.open then b.line else 1 end, case when b.open then b.lines else 1 end,
-    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual
+    b.display_name, b.points, b.active_days, b.minutes, b.pos, b.profile_id = auth.uid(), b.in_prize, b.manual, b.profile_code, b.photo
   from board b
   left join me on true
   where auth.uid() is not null
@@ -1951,7 +1989,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_friends_rows(p_season date)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with people as (
     select auth.uid() as id
@@ -1960,11 +1998,12 @@ returns table (
     from rank_friendships f
     where auth.uid() in (f.requester_id, f.addressee_id) and f.accepted_at is not null
   ), entries as (
-    select p.profile_id, p.display_name, coalesce(s.points, 0) as points,
+    select p.profile_id, p.profile_code, p.display_name, coalesce(s.points, 0) as points,
       coalesce(s.active_days, 0) as active_days, coalesce(s.minutes, 0) as minutes, e.profile_id is not null as in_prize,
-      coalesce(s.manual, false) as manual
+      coalesce(s.manual, false) as manual, rank_photo(p.show_photo, a.photo_name) as photo
     from people
     join rank_participants p on p.profile_id = people.id
+    join profiles a on a.id = p.profile_id
     left join rank_scores_of(p_season, true) s on s.profile_id = p.profile_id
     left join rank_prize_entries e
       on e.profile_id = p.profile_id and e.season = date_trunc('month', p_season::timestamp)::date
@@ -1973,7 +2012,7 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, x.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, x.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), x.in_prize, x.manual
+    x.profile_id = auth.uid(), x.in_prize, x.manual, x.profile_code, x.photo
   from entries x
   order by 1;
 $$ language sql security definer stable set search_path = public;
@@ -2255,7 +2294,7 @@ insert into anamnese_templates (personal_id, name, questions, is_default) values
 
 -- ---------- GRUPOS COM META DA SEMANA (ver migration 023) ----------
 -- Como funciona:
---   * só entra quem recebe o link do grupo e aceita; não há busca de grupos;
+--   * a entrada exige aceitar um convite interno ou por link. Não há busca de grupos.
 --   * só quem está no grupo vê a lista de pessoas, os pontos e a meta;
 --   * a meta é "cada um treina N dias na semana" (seg-dom, Brasília). O grupo soma
 --     os dias de todos, até 5 por pessoa: quem treina a mais cobre quem faltou.
@@ -2283,15 +2322,15 @@ create table rank_group_members (
 );
 
 create index idx_rank_group_members_profile on rank_group_members(profile_id);
-create unique index idx_rank_group_members_owner on rank_group_members(group_id) where is_owner;
+create index idx_rank_group_members_owner on rank_group_members(group_id) where is_owner;
 
 -- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
 alter table rank_groups enable row level security;
 alter table rank_group_members enable row level security;
 revoke all on rank_groups, rank_group_members from anon, authenticated;
 
--- Quando alguém sai, é removido, deixa o rank ou exclui a conta: se era quem
--- cuidava do grupo, passa para quem está há mais tempo; grupo vazio é apagado.
+-- Quando alguém sai, é removido, deixa o rank ou exclui a conta: se era o último
+-- admin, assume quem está há mais tempo; grupo vazio é apagado.
 create or replace function rank_group_member_gone()
 returns trigger as $$
 begin
@@ -2441,8 +2480,24 @@ returns table (id uuid, name text, kind text, goal_days smallint, owner_name tex
   from rank_groups g
   join rank_group_members m on m.group_id = g.id and m.is_owner
   join rank_participants p on p.profile_id = m.profile_id
-  where g.code = p_code and auth.uid() is not null;
+  where g.code = p_code and auth.uid() is not null
+  order by m.joined_at, m.id limit 1;
 $$ language sql security definer stable set search_path = public;
+
+create or replace function public.rank_group_promote(p_group uuid, p_member uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform 1 from rank_group_members
+    where group_id = p_group and profile_id = auth.uid() and is_owner for share;
+  if not found then raise exception 'NOT_OWNER'; end if;
+
+  update rank_group_members set is_owner = true
+    where group_id = p_group and id = p_member and profile_id <> auth.uid() and not is_owner;
+  if not found then raise exception 'INVALID_MEMBER'; end if;
+end;
+$$;
+revoke all on function public.rank_group_promote(uuid,uuid) from public, anon;
+grant execute on function public.rank_group_promote(uuid,uuid) to authenticated;
 
 create or replace function rank_group_join(p_code text)
 returns uuid as $$
@@ -2499,7 +2554,7 @@ $$ language sql security definer stable set search_path = public;
 create or replace function rank_group_rows(p_group uuid, p_month boolean default false)
 returns table (
   n integer, total integer, display_name text, points integer, active_days integer,
-  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean
+  minutes integer, place integer, is_me boolean, in_prize boolean, manual boolean, profile_code uuid, photo text
 ) as $$
   with entries as (
     select w.profile_id, w.points, w.days as active_days, w.minutes, w.manual
@@ -2515,9 +2570,10 @@ returns table (
     (row_number() over (order by x.points desc, x.active_days desc, x.minutes desc, p.display_name, x.profile_id))::integer,
     (count(*) over ())::integer, p.display_name, x.points, x.active_days, x.minutes,
     (rank() over (order by x.points desc, x.active_days desc, x.minutes desc))::integer,
-    x.profile_id = auth.uid(), false, x.manual
+    x.profile_id = auth.uid(), false, x.manual, p.profile_code, rank_photo(p.show_photo, a.photo_name)
   from entries x
   join rank_participants p on p.profile_id = x.profile_id
+  join profiles a on a.id = p.profile_id
   where rank_in_group(p_group)
   order by 1;
 $$ language sql security definer stable set search_path = public;
@@ -2583,6 +2639,12 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('brand-logos', 'brand-logos', true, 2097152, array['image/png', 'image/jpeg', 'image/webp', 'image/x-icon'])
 on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+-- Sem policy: só o servidor grava, e ninguém lista. O nome do arquivo é sorteado e
+-- não leva o id da conta; quem recebe o nome consegue abrir a foto.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('profile-photos', 'profile-photos', true, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
 -- Políticas de storage: aluno só sobe/lê fotos vinculadas a si mesmo;
 -- personal lê fotos dos seus alunos.
 create policy "assessment_photos_insert_own"
@@ -2625,6 +2687,51 @@ create policy "brand_logos_insert_own"
 create policy "brand_logos_update_own"
   on storage.objects for update
   using (bucket_id = 'brand-logos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- =========================================================
+-- PERFIL DO RANK (ver migration 030)
+-- =========================================================
+create unique index idx_rank_participants_profile_code on rank_participants(profile_code);
+
+-- O que qualquer pessoa logada vê ao tocar em alguém no rank: apelido, região,
+-- mês em que criou a conta, dias que valeram ponto e medalhas. Nunca devolve id
+-- da conta, nome real, e-mail, data exata, treino ou medida.
+create or replace function rank_profile(p_code uuid)
+returns table (display_name text, region text, member_since date, active_days integer, is_me boolean, medals jsonb, photo text) as $$
+  select p.display_name, r.name,
+    date_trunc('month', a.created_at at time zone 'America/Sao_Paulo')::date,
+    -- Mesma conta da rank_daily, só para esta pessoa: horário sobreposto conta uma
+    -- vez, e o dia vale a partir de 20 minutos.
+    (select count(*) from (
+      select d.day from (
+        select (x.started_at at time zone 'America/Sao_Paulo')::date as day,
+          rank_minutes(range_agg(tstzrange(x.started_at, x.ended_at))) as minutes
+        from rank_activities x where x.profile_id = p.profile_id group by 1
+        union all
+        select m.day, m.minutes from rank_manual_activities m
+        where m.profile_id = p.profile_id and rank_manual_open()
+      ) d group by d.day having sum(d.minutes) >= 20
+    ) days)::integer,
+    p.profile_id = auth.uid(),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('season', m.season, 'kind', m.kind, 'place', m.place) order by m.season desc, m.place, m.kind)
+      from rank_medals m where m.profile_id = p.profile_id
+    ), '[]'::jsonb),
+    rank_photo(p.show_photo, a.photo_name)
+  from rank_participants p
+  join rank_regions r on r.id = p.region_id
+  join profiles a on a.id = p.profile_id
+  where p.profile_code = p_code and auth.uid() is not null;
+$$ language sql security definer stable set search_path = public;
+
+-- Mostrar ou esconder a própria foto no rank.
+create or replace function rank_set_photo(p_on boolean)
+returns void as $$
+  update rank_participants set show_photo = coalesce(p_on, false) where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+revoke all on function rank_profile(uuid), rank_set_photo(boolean) from public, anon, authenticated;
+grant execute on function rank_profile(uuid), rank_set_photo(boolean) to authenticated;
 
 -- =========================================================
 -- REALTIME (ver migration 011)
@@ -2768,6 +2875,51 @@ $$ language plpgsql security definer stable set search_path = public;
 revoke all on function is_app_owner(), usage_track(uuid, text), usage_report(integer) from public, anon, authenticated;
 grant execute on function is_app_owner(), usage_report(integer) to authenticated;
 grant execute on function usage_track(uuid, text) to service_role;
+
+-- ---------- DENÚNCIA DE FOTO: ENVIO E REVISÃO (ver migration 036) ----------
+create or replace function rank_report_photo(p_code uuid)
+returns void as $$
+declare
+  v_photo text;
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_AUTHORIZED: entre na sua conta';
+  end if;
+  select rank_photo(p.show_photo, a.photo_name) into v_photo
+  from rank_participants p join profiles a on a.id = p.profile_id
+  where p.profile_code = p_code and p.profile_id <> auth.uid();
+  -- Foto que já saiu ou que já foi conferida: nada a fazer.
+  if v_photo is null or exists (select 1 from photo_reviews where photo_name = v_photo) then return; end if;
+
+  if (select count(*) from photo_reports where reporter_id = auth.uid() and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'TOO_MANY_REPORTS: até 20 denúncias por dia';
+  end if;
+  insert into photo_reports (photo_name, reporter_id) values (v_photo, auth.uid()) on conflict do nothing;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Para a pessoa saber por que a foto dela sumiu do rank.
+create or replace function photo_hidden_mine()
+returns boolean as $$
+  select coalesce((select photo_hidden(photo_name) from profiles where id = auth.uid() and photo_name is not null), false);
+$$ language sql security definer stable set search_path = public;
+
+-- O que falta olhar. Vazio para quem não é dona do app; nunca diz quem denunciou.
+create or replace function photo_reports_pending()
+returns table (photo text, display_name text, reports integer, hidden boolean) as $$
+  select a.photo_name, coalesce(p.display_name, 'Saiu do rank'), count(*)::integer, photo_hidden(a.photo_name)
+  from photo_reports r
+  join profiles a on a.photo_name = r.photo_name
+  left join rank_participants p on p.profile_id = a.id
+  where is_app_owner() and not exists (select 1 from photo_reviews v where v.photo_name = r.photo_name)
+  group by a.photo_name, p.display_name
+  order by 3 desc, min(r.created_at);
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function
+  photo_hidden(text), rank_photo(boolean, text), rank_report_photo(uuid), photo_hidden_mine(), photo_reports_pending()
+from public, anon, authenticated;
+grant execute on function rank_report_photo(uuid), photo_hidden_mine(), photo_reports_pending() to authenticated;
 
 -- ---------- AVISOS NO CELULAR ----------
 -- No máximo um aviso por dia por pessoa, somando lembretes e avisos de amigo.
@@ -3034,3 +3186,1661 @@ revoke all on function
 from public, anon, authenticated;
 grant execute on function link_notices_mine(), link_notices_seen(), end_personal_link(uuid), switch_personal(text) to authenticated;
 grant execute on function push_claim_once(text) to service_role;
+
+-- =========================================================
+-- LINK DA TURMA E EXCLUSÃO DA CONTA DO PERSONAL (ver migration 029)
+-- =========================================================
+
+-- ---------- LINK DA TURMA ----------
+-- Convite comum vale para uma pessoa; o da turma continua aberto até o personal trocar.
+alter table invites add column if not exists reusable boolean not null default false;
+create unique index if not exists uniq_invites_reusable on invites(personal_id) where reusable and status = 'pending';
+
+-- ---------- ENCERRAR O VÍNCULO ----------
+-- Interna: devolve a linha de students à própria pessoa. p_actor é quem pediu; o outro
+-- lado recebe o aviso.
+create or replace function detach_student(p_student_id uuid, p_actor uuid)
+returns void as $$
+declare
+  v_student uuid;
+  v_personal uuid;
+begin
+  select s.profile_id, s.personal_id into v_student, v_personal
+  from students s where s.id = p_student_id for update;
+
+  if p_actor is null or v_student is null or p_actor not in (v_student, v_personal) then
+    raise exception 'NOT_AUTHORIZED: este vínculo não é seu';
+  end if;
+  if v_student = v_personal then
+    raise exception 'NOT_LINKED: este aluno já treina sem personal';
+  end if;
+
+  -- As anotações eram do personal; o próximo não deve recebê-las.
+  update students set personal_id = v_student, notes = null where id = p_student_id;
+  update profiles set personal_id = null where id = v_student and personal_id = v_personal;
+  update workouts set personal_id = v_student where student_id = p_student_id;
+  update training_plans
+    set personal_id = v_student, status = case when status = 'active' then 'completed'::cycle_status else status end
+    where student_id = p_student_id;
+
+  -- Pedidos sem resposta perdem o sentido.
+  delete from anamneses where student_id = p_student_id and status = 'pending';
+  delete from assessments
+    where student_id = p_student_id and requested and data = '{}'::jsonb and cardinality(images) = 0;
+
+  -- Sai dos desafios em andamento; os encerrados guardam o resultado.
+  delete from challenge_participants cp using challenges c
+    where c.id = cp.challenge_id and cp.student_id = p_student_id and c.personal_id = v_personal
+      and c.end_date >= (now() at time zone 'America/Sao_Paulo')::date;
+
+  -- Senão o contador de não lidas ficaria preso numa conversa que não abre mais.
+  update messages set read_at = now()
+    where read_at is null
+      and ((sender_id = v_student and receiver_id = v_personal) or (sender_id = v_personal and receiver_id = v_student));
+
+  -- O próximo personal pede a própria autorização para dados de saúde.
+  update user_consents set revoked_at = now()
+    where user_id = v_student and kind = 'dados_saude' and revoked_at is null;
+
+  insert into link_notices (recipient_id, other_name)
+  select case when p_actor = v_student then v_personal else v_student end, p.full_name
+  from profiles p where p.id = p_actor;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function end_personal_link(p_student_id uuid)
+returns void as $$
+  select detach_student(p_student_id, auth.uid());
+$$ language sql security definer set search_path = public;
+
+-- Antes de excluir a conta de um personal: sem isto, treinos e histórico de cada aluno
+-- seriam apagados junto. Sem efeito para quem não tem alunos.
+create or replace function release_students(p_personal uuid)
+returns integer as $$
+declare
+  v_id uuid;
+  v_count integer := 0;
+begin
+  for v_id in select id from students where personal_id = p_personal and profile_id <> p_personal order by id loop
+    perform detach_student(v_id, p_personal);
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Igual à da 028, mas o link da turma continua aberto.
+create or replace function switch_personal(p_token text)
+returns void as $$
+declare
+  v_me uuid := auth.uid();
+  v_invite invites%rowtype;
+  v_student uuid;
+begin
+  select * into v_invite from invites where token = p_token for update;
+  if v_invite.id is null or v_invite.status <> 'pending' or v_invite.expires_at < now() then
+    raise exception 'INVITE_INVALID';
+  end if;
+
+  select s.id into v_student
+  from students s join profiles p on p.id = s.profile_id and p.personal_id = s.personal_id
+  where p.id = v_me and p.role = 'aluno' and s.personal_id <> v_invite.personal_id;
+  if v_student is null then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  perform end_personal_link(v_student);
+  update students set personal_id = v_invite.personal_id where id = v_student; -- confere a vaga (trigger abaixo)
+  update workouts set personal_id = v_invite.personal_id where student_id = v_student;
+  update training_plans set personal_id = v_invite.personal_id where student_id = v_student;
+  update profiles set personal_id = v_invite.personal_id where id = v_me;
+  update invites set status = 'accepted' where id = v_invite.id and not v_invite.reusable;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function detach_student(uuid, uuid), release_students(uuid) from public, anon, authenticated;
+grant execute on function release_students(uuid) to service_role;
+
+-- 034 — Alunos novos pelo app: personais por região e pedido de contato
+-- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 030. A versão
+-- anterior do site continua funcionando. Pode ser aplicada mais de uma vez.
+--
+-- * o personal só aparece na busca se preencher o anúncio, e sai quando quiser;
+-- * só quem treina sem personal vê a busca e pede contato;
+-- * nome e mensagem do aluno chegam apenas ao personal escolhido;
+-- * ao recusar, cancelar, fechar com um personal ou passar 60 dias, o contato some.
+-- =========================================================
+
+create table if not exists personal_listings (
+  profile_id uuid primary key references profiles(id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 2 and 40),
+  -- Declarado pelo personal; o app não confere no conselho, e a tela diz isso.
+  cref text not null check (cref ~ '^[0-9]{6}-[GP]/[A-Z]{2}$'),
+  about text check (char_length(about) <= 300),
+  region_ids smallint[] not null default '{}',
+  online boolean not null default false,
+  consent_at timestamptz not null default now(),
+  check (online or cardinality(region_ids) > 0)
+);
+
+create table if not exists contact_requests (
+  id uuid primary key default uuid_generate_v4(),
+  student_id uuid not null references profiles(id) on delete cascade,
+  personal_id uuid not null references profiles(id) on delete cascade,
+  personal_name text not null, -- continua legível se o personal sair da busca
+  student_name text,
+  phone text,
+  region_id smallint references rank_regions(id),
+  goal text check (goal in ('emagrecer', 'massa', 'saude', 'desempenho', 'comecar')),
+  message text check (char_length(message) <= 300),
+  status text not null default 'novo' check (status in ('novo', 'chamado', 'aceito', 'recusado')),
+  created_at timestamptz not null default now(),
+  unique (student_id, personal_id)
+);
+create index if not exists idx_contact_requests_personal on contact_requests(personal_id, created_at desc);
+
+-- Sem policy de escrita: tudo passa pelas funções abaixo.
+alter table personal_listings enable row level security;
+alter table contact_requests enable row level security;
+revoke all on personal_listings, contact_requests from anon, authenticated;
+drop policy if exists "personal_listings_select_own" on personal_listings;
+create policy "personal_listings_select_own" on personal_listings for select using (profile_id = auth.uid());
+grant select on personal_listings to authenticated;
+
+-- ---------- ANÚNCIO DO PERSONAL ----------
+create or replace function personal_listing_save(
+  p_display_name text, p_cref text, p_about text, p_region_ids smallint[], p_online boolean
+)
+returns void as $$
+declare
+  v_regions smallint[];
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'personal') then
+    raise exception 'NOT_AUTHORIZED: só personais aparecem na busca';
+  end if;
+  select coalesce(array_agg(r.id order by r.id), '{}') into v_regions from rank_regions r where r.id = any (p_region_ids);
+
+  insert into personal_listings (profile_id, display_name, cref, about, region_ids, online)
+  values (
+    auth.uid(), regexp_replace(btrim(p_display_name), '\s+', ' ', 'g'), upper(btrim(p_cref)),
+    nullif(btrim(p_about), ''), v_regions, coalesce(p_online, false)
+  )
+  on conflict (profile_id) do update set
+    display_name = excluded.display_name, cref = excluded.cref, about = excluded.about,
+    region_ids = excluded.region_ids, online = excluded.online;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function personal_listing_leave()
+returns void as $$
+  delete from personal_listings where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- ---------- BUSCA ----------
+-- Quem treina sem personal. Fica de fora quem já tem, para a busca não tirar aluno
+-- de ninguém.
+create or replace function is_solo_student()
+returns boolean as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'aluno' and personal_id is null);
+$$ language sql security definer stable set search_path = public;
+
+-- Primeiro quem atende na região, depois só online. A ordem muda a cada dia, para
+-- ninguém ficar sempre no topo.
+create or replace function personal_directory(p_region_id integer default null)
+returns table (
+  id uuid, display_name text, cref text, about text, region_ids smallint[], online boolean, avatar_url text
+) as $$
+  select l.profile_id, l.display_name, l.cref, l.about, l.region_ids, l.online, coalesce(p.avatar_url, p.brand_logo_url)
+  from personal_listings l join profiles p on p.id = l.profile_id
+  where is_solo_student()
+    and (p_region_id is null or p_region_id = any (l.region_ids) or l.online)
+  order by coalesce(p_region_id = any (l.region_ids), false) desc,
+    md5(l.profile_id::text || (now() at time zone 'America/Sao_Paulo')::date::text)
+  limit 60;
+$$ language sql security definer stable set search_path = public;
+
+-- ---------- PEDIDO DE CONTATO ----------
+create or replace function personal_search(p_query text, p_region_id integer default null)
+returns table (
+  id uuid, display_name text, cref text, about text, region_ids smallint[], online boolean, avatar_url text
+) as $$
+  select l.profile_id, l.display_name, l.cref, l.about, l.region_ids, l.online, coalesce(p.avatar_url, p.brand_logo_url)
+  from personal_listings l join profiles p on p.id = l.profile_id
+  where is_solo_student()
+    and (p_region_id is null or p_region_id = any (l.region_ids) or l.online)
+    and (strpos(lower(l.display_name), lower(btrim(p_query))) > 0
+      or strpos(lower(l.cref), lower(btrim(p_query))) > 0)
+  order by coalesce(p_region_id = any (l.region_ids), false) desc,
+    md5(l.profile_id::text || (now() at time zone 'America/Sao_Paulo')::date::text)
+  limit 60;
+$$ language sql security definer stable set search_path = public;
+
+create or replace function contact_request_send(
+  p_personal_id uuid, p_name text, p_phone text, p_region_id integer, p_goal text, p_message text
+)
+returns uuid as $$
+declare
+  v_id uuid;
+  v_personal_name text;
+  v_name text := regexp_replace(btrim(p_name), '\s+', ' ', 'g');
+begin
+  -- Trava a própria linha: dois envios ao mesmo tempo não passam do limite.
+  perform 1 from profiles where id = auth.uid() for update;
+  if not is_solo_student() then
+    raise exception 'NOT_AUTHORIZED: só quem treina sem personal pede contato';
+  end if;
+  select l.display_name into v_personal_name from personal_listings l where l.profile_id = p_personal_id;
+  if v_personal_name is null then
+    raise exception 'NOT_LISTED';
+  end if;
+  if coalesce(char_length(v_name), 0) not between 2 and 60 then
+    raise exception 'INVALID_CONTACT';
+  end if;
+
+  delete from contact_requests where created_at < now() - interval '60 days';
+  if exists (select 1 from contact_requests where student_id = auth.uid() and personal_id = p_personal_id) then
+    raise exception 'ALREADY_SENT';
+  end if;
+  if (select count(*) from contact_requests where student_id = auth.uid() and status <> 'recusado') >= 3 then
+    raise exception 'TOO_MANY';
+  end if;
+
+  insert into contact_requests (student_id, personal_id, personal_name, student_name, phone, region_id, goal, message)
+  values (auth.uid(), p_personal_id, v_personal_name, v_name, null, p_region_id, p_goal, nullif(btrim(p_message), ''))
+  returning id into v_id;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Recusado não pode ser apagado pelo aluno: senão ele pediria de novo na mesma hora.
+create or replace function contact_request_cancel(p_id uuid)
+returns void as $$
+  delete from contact_requests where id = p_id and student_id = auth.uid() and status <> 'recusado';
+$$ language sql security definer set search_path = public;
+
+-- Do lado do aluno. O convite só aparece depois que o personal aceita.
+create or replace function contact_requests_mine()
+returns table (id uuid, personal_id uuid, personal_name text, status text, created_at timestamptz, invite_token text) as $$
+  select c.id, c.personal_id, c.personal_name, c.status, c.created_at,
+    case when c.status = 'aceito' then
+      (select i.token from invites i where i.personal_id = c.personal_id and i.reusable and i.status = 'pending' limit 1)
+    end
+  from contact_requests c
+  where c.student_id = auth.uid() and c.created_at >= now() - interval '60 days'
+  order by c.created_at desc;
+$$ language sql security definer stable set search_path = public;
+
+-- Do lado do personal.
+create or replace function contact_requests_inbox()
+returns table (
+  id uuid, student_name text, phone text, region_id smallint, goal text, message text, status text, created_at timestamptz
+) as $$
+  select c.id, c.student_name, c.phone, c.region_id, c.goal, c.message, c.status, c.created_at
+  from contact_requests c
+  where c.personal_id = auth.uid() and c.status <> 'recusado' and c.created_at >= now() - interval '60 days'
+  order by c.created_at desc;
+$$ language sql security definer stable set search_path = public;
+
+-- Devolve o aluno, para o servidor avisar no celular. Recusar apaga o contato.
+create or replace function contact_request_answer(p_id uuid, p_status text)
+returns uuid as $$
+declare
+  v_student uuid;
+begin
+  if p_status is null or p_status not in ('chamado', 'aceito', 'recusado') then
+    raise exception 'INVALID_STATUS';
+  end if;
+  update contact_requests set
+    status = case when status = 'aceito' and p_status = 'chamado' then status else p_status end,
+    student_name = case when p_status = 'recusado' then null else student_name end,
+    phone = case when p_status = 'recusado' then null else phone end,
+    region_id = case when p_status = 'recusado' then null else region_id end,
+    goal = case when p_status = 'recusado' then null else goal end,
+    message = case when p_status = 'recusado' then null else message end
+  where id = p_id and personal_id = auth.uid() and status <> 'recusado'
+    and created_at >= now() - interval '60 days'
+  returning student_id into v_student;
+  if v_student is null then
+    raise exception 'NOT_FOUND';
+  end if;
+  return v_student;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Quem passou a ter personal não procura mais: os pedidos e o telefone somem.
+create or replace function contact_requests_close()
+returns trigger as $$
+begin
+  delete from contact_requests where student_id = new.id;
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace trigger trg_contact_requests_close
+  after update of personal_id on profiles
+  for each row when (new.personal_id is not null and old.personal_id is distinct from new.personal_id)
+  execute function contact_requests_close();
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  personal_listing_save(text, text, text, smallint[], boolean), personal_listing_leave(), is_solo_student(),
+  personal_directory(integer), contact_request_send(uuid, text, text, integer, text, text), contact_request_cancel(uuid),
+  contact_requests_mine(), contact_requests_inbox(), contact_request_answer(uuid, text), contact_requests_close()
+from public, anon, authenticated;
+grant execute on function
+  personal_listing_save(text, text, text, smallint[], boolean), personal_listing_leave(),
+  personal_directory(integer), contact_request_send(uuid, text, text, integer, text, text), contact_request_cancel(uuid),
+  contact_requests_mine(), contact_requests_inbox(), contact_request_answer(uuid, text)
+to authenticated;
+-- Aplicar após a 031, antes de publicar a busca por apelido.
+create or replace function public.rank_friend_search(p_query text)
+returns table (profile_code uuid, display_name text, photo text, status text)
+language sql stable security definer set search_path = public as $$
+  select p.profile_code, p.display_name, public.rank_photo(p.show_photo, a.photo_name),
+    case when f.id is null then 'nenhum'
+         when f.accepted_at is not null then 'amigos'
+         when f.requester_id = auth.uid() then 'enviado'
+         else 'recebido' end
+  from rank_participants p
+  join profiles a on a.id = p.profile_id
+  left join rank_friendships f
+    on (f.requester_id = auth.uid() and f.addressee_id = p.profile_id)
+    or (f.requester_id = p.profile_id and f.addressee_id = auth.uid())
+  where exists (select 1 from rank_participants where profile_id = auth.uid())
+    and p.profile_id <> auth.uid()
+    and char_length(btrim(p_query)) between 2 and 24
+    and strpos(lower(p.display_name), lower(btrim(p_query))) > 0
+  order by lower(p.display_name) = lower(btrim(p_query)) desc,
+           lower(p.display_name), p.profile_code
+  limit 20;
+$$;
+
+-- Reutiliza o fluxo de convite (limite, pedido recíproco e aceite).
+-- O código do link nunca sai do banco nesta operação.
+create or replace function public.rank_friend_add(p_profile_code uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_other uuid;
+  v_code text;
+begin
+  if not exists (select 1 from rank_participants where profile_id = auth.uid()) then
+    raise exception 'NOT_PARTICIPANT';
+  end if;
+  select profile_id into v_other from rank_participants
+    where profile_code = p_profile_code and profile_id <> auth.uid();
+  if v_other is null then raise exception 'INVALID_PROFILE'; end if;
+
+  insert into rank_friend_codes (profile_id, code)
+    values (v_other, left(replace(gen_random_uuid()::text, '-', ''), 12))
+    on conflict (profile_id) do nothing;
+  select code into v_code from rank_friend_codes where profile_id = v_other for share;
+  return rank_friend_request(v_code);
+end;
+$$;
+
+revoke all on function public.rank_friend_search(text), public.rank_friend_add(uuid) from public, anon;
+grant execute on function public.rank_friend_search(text), public.rank_friend_add(uuid) to authenticated;
+
+-- ==================================================
+
+-- ---------------------------------------------------------
+-- AGENDA DE AULAS (ver migration 035)
+-- ---------------------------------------------------------
+create table if not exists lessons (
+  id uuid primary key default gen_random_uuid(),
+  personal_id uuid not null references profiles(id) on delete cascade,
+  student_id uuid not null references students(id) on delete cascade,
+  -- Aulas marcadas juntas ("toda segunda e quarta") têm o mesmo series_id.
+  series_id uuid,
+  starts_at timestamptz not null,
+  minutes integer not null check (minutes between 15 and 240),
+  place text check (char_length(place) <= 80),
+  -- marcada: espera o aluno; remarcar: espera o personal.
+  status text not null default 'marcada' check (status in ('marcada', 'confirmada', 'remarcar', 'cancelada')),
+  proposed_at timestamptz,
+  note text check (char_length(note) <= 200),
+  -- Quem mexeu por último. Tudo que muda na mesma ação tem o mesmo updated_at.
+  updated_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_lessons_personal on lessons(personal_id, starts_at);
+create index if not exists idx_lessons_student on lessons(student_id, starts_at);
+create index if not exists idx_lessons_starts on lessons(starts_at);
+
+alter table lessons enable row level security;
+revoke all on lessons from anon, authenticated;
+grant select on lessons to authenticated;
+grant all on lessons to service_role;
+
+drop policy if exists "lessons_personal_select" on lessons;
+create policy "lessons_personal_select" on lessons for select to authenticated
+  using (personal_id = (select auth.uid()) and is_personal_of_student(student_id));
+
+drop policy if exists "lessons_student_select" on lessons;
+create policy "lessons_student_select" on lessons for select to authenticated
+  using (is_owner_of_student(student_id));
+
+-- ---------- PERSONAL ----------
+-- Dias e hora são os de Brasília. Devolve uma das aulas criadas.
+create or replace function lesson_create(p_student_id uuid, p_days date[], p_time time, p_minutes integer, p_place text default null)
+returns uuid as $$
+declare
+  v_series uuid := case when cardinality(p_days) > 1 then gen_random_uuid() end;
+  v_id uuid;
+begin
+  if not exists (
+    select 1 from students s where s.id = p_student_id and s.personal_id = auth.uid() and s.profile_id <> s.personal_id
+  ) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  if p_time is null or coalesce(cardinality(p_days), 0) not between 1 and 200 then
+    raise exception 'INVALID';
+  end if;
+  if exists (
+    select 1 from unnest(p_days) d
+    where d is null or (d + p_time) at time zone 'America/Sao_Paulo' <= now() or d > current_date + 400
+  ) then
+    raise exception 'PAST';
+  end if;
+
+  with created as (
+    insert into lessons (personal_id, student_id, series_id, starts_at, minutes, place, updated_by)
+    select auth.uid(), p_student_id, v_series, (d + p_time) at time zone 'America/Sao_Paulo', p_minutes,
+      nullif(trim(p_place), ''), auth.uid()
+    from (select distinct unnest(p_days) as d) x
+    returning id, starts_at
+  )
+  select id into v_id from created order by starts_at limit 1;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Muda dia, hora, duração ou local. Com p_following, as próximas da mesma repetição que
+-- caem no mesmo dia da semana e hora mudam junto. Mudou o horário, o aluno confirma de novo.
+create or replace function lesson_move(
+  p_id uuid, p_day date, p_time time, p_minutes integer, p_place text default null, p_following boolean default false
+)
+returns void as $$
+declare
+  v lessons%rowtype;
+  v_new timestamptz := (p_day + p_time) at time zone 'America/Sao_Paulo';
+begin
+  select * into v from lessons where id = p_id for update;
+  if v.id is null or v.personal_id <> auth.uid() or not is_personal_of_student(v.student_id) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  if v.status = 'cancelada' then raise exception 'CHANGED'; end if;
+  if v_new is null then raise exception 'INVALID'; end if;
+  if v_new <= now() or p_day > current_date + 400 then raise exception 'PAST'; end if;
+
+  update lessons l set
+    starts_at = l.starts_at + (v_new - v.starts_at),
+    minutes = p_minutes,
+    place = nullif(trim(p_place), ''),
+    status = case when v_new <> v.starts_at or l.status = 'remarcar' then 'marcada' else l.status end,
+    proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where l.id = v.id or (
+    p_following and l.series_id = v.series_id and l.status <> 'cancelada' and l.starts_at > v.starts_at
+    and to_char(l.starts_at at time zone 'America/Sao_Paulo', 'ID HH24:MI') = to_char(v.starts_at at time zone 'America/Sao_Paulo', 'ID HH24:MI')
+  );
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Aceita o horário que o aluno sugeriu. p_proposed é o que estava na tela: se o aluno
+-- mudou a sugestão no meio tempo, nada acontece.
+create or replace function lesson_accept(p_id uuid, p_proposed timestamptz)
+returns void as $$
+begin
+  if p_proposed <= now() then raise exception 'PAST'; end if;
+  update lessons set starts_at = proposed_at, status = 'confirmada', proposed_at = null, note = null,
+    updated_by = auth.uid(), updated_at = now()
+  where id = p_id and personal_id = auth.uid() and is_personal_of_student(student_id)
+    and status = 'remarcar' and proposed_at = p_proposed;
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Com p_following, cancela esta e todas as próximas marcadas junto com ela.
+create or replace function lesson_cancel(p_id uuid, p_following boolean default false)
+returns void as $$
+declare
+  v lessons%rowtype;
+begin
+  select * into v from lessons where id = p_id for update;
+  if v.id is null or v.personal_id <> auth.uid() or not is_personal_of_student(v.student_id) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  update lessons set status = 'cancelada', proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where status <> 'cancelada' and starts_at > now()
+    and (id = v.id or (p_following and series_id = v.series_id and starts_at > v.starts_at));
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- ALUNO ----------
+-- Confirma o que estava na tela: p_seen é o updated_at mais novo que ele viu. Aula que
+-- mudou depois disso fica de fora, para ninguém confirmar um horário que não leu.
+create or replace function lesson_confirm(p_ids uuid[], p_seen timestamptz)
+returns integer as $$
+declare
+  v_count integer;
+begin
+  update lessons set status = 'confirmada', proposed_at = null, note = null, updated_by = auth.uid(), updated_at = now()
+  where id = any(p_ids) and is_owner_of_student(student_id) and personal_id = my_personal_id()
+    and status in ('marcada', 'remarcar') and starts_at > now() and updated_at <= p_seen;
+  get diagnostics v_count = row_count;
+  if v_count = 0 then raise exception 'CHANGED'; end if;
+  return v_count;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Pede para remarcar. Dia e hora são uma sugestão e podem faltar.
+create or replace function lesson_ask_change(p_id uuid, p_seen timestamptz, p_day date default null, p_time time default null, p_note text default null)
+returns void as $$
+declare
+  v_new timestamptz := (p_day + p_time) at time zone 'America/Sao_Paulo';
+begin
+  if v_new <= now() or p_day > current_date + 400 then raise exception 'PAST'; end if;
+  update lessons set status = 'remarcar', proposed_at = v_new, note = nullif(trim(p_note), ''),
+    updated_by = auth.uid(), updated_at = now()
+  where id = p_id and is_owner_of_student(student_id) and personal_id = my_personal_id()
+    and status <> 'cancelada' and starts_at > now() and updated_at <= p_seen;
+  if not found then raise exception 'CHANGED'; end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- FIM DO ACOMPANHAMENTO ----------
+-- Quem troca ou encerra não fica com aula marcada com o personal antigo.
+create or replace function lessons_drop_upcoming()
+returns trigger as $$
+begin
+  delete from lessons where student_id = new.id and personal_id = old.personal_id and starts_at > now();
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace trigger trg_lessons_drop_upcoming
+  after update of personal_id on students
+  for each row when (old.personal_id is distinct from new.personal_id)
+  execute function lessons_drop_upcoming();
+
+-- ---------- PERMISSÕES ----------
+revoke all on function
+  lesson_create(uuid, date[], time, integer, text), lesson_move(uuid, date, time, integer, text, boolean),
+  lesson_accept(uuid, timestamptz), lesson_cancel(uuid, boolean), lesson_confirm(uuid[], timestamptz),
+  lesson_ask_change(uuid, timestamptz, date, time, text), lessons_drop_upcoming()
+from public, anon, authenticated;
+grant execute on function
+  lesson_create(uuid, date[], time, integer, text), lesson_move(uuid, date, time, integer, text, boolean),
+  lesson_accept(uuid, timestamptz), lesson_cancel(uuid, boolean), lesson_confirm(uuid[], timestamptz),
+  lesson_ask_change(uuid, timestamptz, date, time, text)
+to authenticated;
+
+
+-- =========================================================
+-- 038 — Mensalidades com Pix
+-- Rode no SQL Editor do Supabase ANTES de publicar o site, depois da 037. Só cria
+-- coisas novas: a versão anterior do site continua funcionando. Pode ser aplicada mais
+-- de uma vez.
+--
+-- O dinheiro vai direto do aluno para a chave Pix do personal. O app só guarda valor,
+-- vencimento e quem já pagou, sempre pela palavra do personal.
+-- Ninguém lê estas tabelas direto: tudo passa pelas funções fee_*.
+-- =========================================================
+
+create table if not exists fee_settings (
+  personal_id uuid primary key references profiles(id) on delete cascade,
+  pix_type text check (pix_type in ('cpf', 'cnpj', 'telefone', 'email', 'aleatoria')),
+  pix_key text check (char_length(pix_key) between 5 and 77),
+  pix_name text check (char_length(pix_name) between 1 and 25),
+  pix_city text check (char_length(pix_city) between 1 and 15),
+  auto_remind boolean not null default true,
+  check (num_nonnulls(pix_type, pix_key, pix_name, pix_city) in (0, 4))
+);
+
+create table if not exists student_fees (
+  student_id uuid primary key references students(id) on delete cascade,
+  personal_id uuid not null references profiles(id) on delete cascade,
+  amount_cents integer not null check (amount_cents between 100 and 1000000),
+  due_day smallint not null check (due_day between 1 and 31),
+  start_month date not null
+);
+create index if not exists idx_student_fees_personal on student_fees(personal_id);
+
+create table if not exists fee_charges (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid references students(id) on delete set null, -- o histórico do personal continua
+  personal_id uuid not null references profiles(id) on delete cascade,
+  month date not null,
+  due_on date not null,
+  amount_cents integer not null,
+  informed_at timestamptz, -- o aluno disse que pagou
+  paid_at timestamptz,     -- o personal confirmou
+  waived_at timestamptz,   -- o personal não vai cobrar
+  unique (student_id, personal_id, month)
+);
+create index if not exists idx_fee_charges_personal on fee_charges(personal_id, month);
+create index if not exists idx_fee_charges_open on fee_charges(due_on) where paid_at is null and waived_at is null;
+
+alter table fee_settings enable row level security;
+alter table student_fees enable row level security;
+alter table fee_charges enable row level security;
+revoke all on fee_settings, student_fees, fee_charges from anon, authenticated;
+grant all on fee_settings, student_fees, fee_charges to service_role;
+
+-- ---------- INTERNAS ----------
+create or replace function fee_today()
+returns date as $$ select (now() at time zone 'America/Sao_Paulo')::date $$ language sql stable set search_path = public;
+
+-- Vencimento no mês: dia 31 vira o último dia nos meses mais curtos.
+create or replace function fee_due(p_month date, p_day integer)
+returns date as $$
+  select least(p_month + p_day - 1, (p_month + interval '1 month')::date - 1)
+$$ language sql immutable set search_path = public;
+
+-- Cria as cobranças que já deviam existir: as do mês e as que vencem em até 5 dias.
+-- Sem parâmetro, para todos os personais.
+create or replace function fee_prepare(p_personal uuid default null)
+returns void as $$
+  insert into fee_charges (student_id, personal_id, month, due_on, amount_cents)
+  select f.student_id, f.personal_id, m.month, fee_due(m.month, f.due_day), f.amount_cents
+  from student_fees f
+  join students s on s.id = f.student_id and s.personal_id = f.personal_id
+  cross join lateral (
+    select g::date as month
+    from generate_series(f.start_month::timestamp, date_trunc('month', fee_today()::timestamp) + interval '1 month', interval '1 month') g
+  ) m
+  where (p_personal is null or f.personal_id = p_personal)
+    and (m.month <= fee_today() or fee_due(m.month, f.due_day) <= fee_today() + 5)
+  on conflict (student_id, personal_id, month) do nothing;
+$$ language sql security definer set search_path = public;
+
+-- Fim do acompanhamento: para de cobrar. O que já venceu, foi pago ou avisado continua
+-- na lista do personal anterior.
+create or replace function fee_on_unlink()
+returns trigger as $$
+begin
+  if new.personal_id is distinct from old.personal_id then
+    delete from student_fees where student_id = new.id and personal_id = old.personal_id;
+    delete from fee_charges
+      where student_id = new.id and personal_id = old.personal_id
+        and paid_at is null and waived_at is null and informed_at is null and due_on >= fee_today();
+  end if;
+  return null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace trigger trg_fee_on_unlink
+  after update of personal_id on students
+  for each row execute function fee_on_unlink();
+
+-- ---------- PERSONAL ----------
+create or replace function fee_settings_mine()
+returns table (pix_type text, pix_key text, pix_name text, pix_city text, auto_remind boolean) as $$
+  select f.pix_type, f.pix_key, f.pix_name, f.pix_city, f.auto_remind from fee_settings f where f.personal_id = auth.uid();
+$$ language sql security definer stable set search_path = public;
+
+create or replace function fee_save_pix(p_type text, p_key text, p_name text, p_city text)
+returns void as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'personal') then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  insert into fee_settings (personal_id, pix_type, pix_key, pix_name, pix_city)
+  values (auth.uid(), p_type, p_key, p_name, p_city)
+  on conflict (personal_id) do update
+    set pix_type = excluded.pix_type, pix_key = excluded.pix_key, pix_name = excluded.pix_name, pix_city = excluded.pix_city;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function fee_set_reminders(p_on boolean)
+returns void as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'personal') then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+  insert into fee_settings (personal_id, auto_remind) values (auth.uid(), p_on)
+  on conflict (personal_id) do update set auto_remind = excluded.auto_remind;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Começa a cobrar ou muda valor e dia. O que já venceu, foi pago ou avisado não muda.
+create or replace function fee_set(p_student uuid, p_amount_cents integer, p_due_day integer)
+returns void as $$
+declare
+  v_month date := date_trunc('month', fee_today()::timestamp)::date;
+begin
+  if not exists (
+    select 1 from students where id = p_student and personal_id = auth.uid() and profile_id <> auth.uid()
+  ) then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+
+  insert into student_fees (student_id, personal_id, amount_cents, due_day, start_month)
+  values (
+    p_student, auth.uid(), p_amount_cents, p_due_day,
+    -- Dia que já passou neste mês: a primeira cobrança é a do mês que vem.
+    case when fee_due(v_month, p_due_day) >= fee_today() then v_month else (v_month + interval '1 month')::date end
+  )
+  on conflict (student_id) do update
+    set amount_cents = excluded.amount_cents, due_day = excluded.due_day;
+
+  update fee_charges
+    set amount_cents = p_amount_cents, due_on = greatest(fee_due(month, p_due_day), fee_today())
+    where student_id = p_student and personal_id = auth.uid() and due_on >= fee_today()
+      and paid_at is null and waived_at is null and informed_at is null;
+  perform fee_prepare(auth.uid());
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function fee_stop(p_student uuid)
+returns void as $$
+begin
+  delete from student_fees where student_id = p_student and personal_id = auth.uid();
+  delete from fee_charges
+    where student_id = p_student and personal_id = auth.uid()
+      and paid_at is null and waived_at is null and informed_at is null and due_on >= fee_today();
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function fee_students()
+returns table (student_id uuid, name text, amount_cents integer, due_day smallint) as $$
+  select s.id, p.full_name, f.amount_cents, f.due_day
+  from students s
+  join profiles p on p.id = s.profile_id
+  left join student_fees f on f.student_id = s.id and f.personal_id = s.personal_id
+  where s.personal_id = auth.uid() and s.profile_id <> auth.uid()
+  order by p.full_name, s.id;
+$$ language sql security definer stable set search_path = public;
+
+-- Cobranças de um mês. No mês atual entram também as anteriores ainda em aberto e as
+-- do mês que vem que estão perto de vencer.
+create or replace function fee_list(p_month date)
+returns table (
+  id uuid, student_id uuid, name text, phone text, month date, due_on date, amount_cents integer,
+  informed_at timestamptz, paid_at timestamptz, waived_at timestamptz
+) as $$
+begin
+  perform fee_prepare(auth.uid());
+  return query
+    select c.id, c.student_id, p.full_name, case when s.personal_id = c.personal_id then p.phone end,
+      c.month, c.due_on, c.amount_cents, c.informed_at, c.paid_at, c.waived_at
+    from fee_charges c
+    left join students s on s.id = c.student_id
+    left join profiles p on p.id = s.profile_id
+    where c.personal_id = auth.uid()
+      and (
+        c.month = p_month
+        or (p_month = date_trunc('month', fee_today()::timestamp)::date
+            and (c.month > p_month or (c.paid_at is null and c.waived_at is null)))
+      )
+    order by c.due_on, p.full_name, c.id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function fee_mark(p_charge uuid, p_action text)
+returns void as $$
+begin
+  if p_action not in ('pago', 'dispensar', 'desfazer') then
+    raise exception 'INVALID_ACTION';
+  end if;
+  update fee_charges set
+    paid_at = case when p_action = 'pago' then coalesce(paid_at, now()) end,
+    waived_at = case when p_action = 'dispensar' then now() end,
+    informed_at = case when p_action = 'desfazer' and paid_at is null and waived_at is null then null else informed_at end
+  where id = p_charge and personal_id = auth.uid();
+  if not found then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Para o início do personal.
+create or replace function fee_overview()
+returns table (late integer, informed integer) as $$
+begin
+  perform fee_prepare(auth.uid());
+  return query
+    select (count(*) filter (where c.informed_at is null and c.due_on < fee_today()))::integer,
+      (count(*) filter (where c.informed_at is not null))::integer
+    from fee_charges c
+    where c.personal_id = auth.uid() and c.paid_at is null and c.waived_at is null;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- ALUNO ----------
+-- Só as cobranças do personal atual. null = este aluno não tem mensalidade no app.
+create or replace function fee_mine()
+returns jsonb as $$
+declare
+  v_student uuid;
+  v_personal uuid;
+begin
+  select s.id, s.personal_id into v_student, v_personal
+  from students s join profiles p on p.id = s.profile_id and p.personal_id = s.personal_id
+  where s.profile_id = auth.uid() and s.personal_id <> s.profile_id;
+  if v_student is null
+    or not exists (select 1 from student_fees where student_id = v_student and personal_id = v_personal
+      union all select 1 from fee_charges where student_id = v_student and personal_id = v_personal) then
+    return null;
+  end if;
+
+  perform fee_prepare(v_personal);
+  return jsonb_build_object(
+    'personal_name', (select full_name from profiles where id = v_personal),
+    'amount_cents', (select amount_cents from student_fees where student_id = v_student and personal_id = v_personal),
+    'due_day', (select due_day from student_fees where student_id = v_student and personal_id = v_personal),
+    'pix', (
+      select jsonb_build_object('type', pix_type, 'key', pix_key, 'name', pix_name, 'city', pix_city)
+      from fee_settings where personal_id = v_personal and pix_key is not null
+    ),
+    'charges', (
+      select coalesce(jsonb_agg(to_jsonb(x) order by x.due_on desc), '[]'::jsonb)
+      from (
+        select id, month, due_on, amount_cents, informed_at, paid_at, waived_at
+        from fee_charges where student_id = v_student and personal_id = v_personal
+        order by due_on desc limit 24
+      ) x
+    )
+  );
+end;
+$$ language plpgsql security definer set search_path = public;
+
+create or replace function fee_inform(p_charge uuid)
+returns void as $$
+begin
+  update fee_charges c set informed_at = now()
+  from students s
+  where c.id = p_charge and s.id = c.student_id and s.profile_id = auth.uid() and s.personal_id = c.personal_id
+    and c.paid_at is null and c.waived_at is null and c.informed_at is null;
+  if not found then
+    raise exception 'NOT_AUTHORIZED';
+  end if;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- ---------- LEMBRETE NO CELULAR ----------
+-- Quem lembrar hoje: 2 dias antes, no dia e 3 dias depois. Fica de fora quem já pagou
+-- ou avisou, quem desligou os lembretes e aluno de personal que desligou os dele.
+create or replace function fee_reminders()
+returns table (charge_id uuid, profile_id uuid, personal_name text, days integer) as $$
+begin
+  perform fee_prepare();
+  return query
+    select c.id, s.profile_id, p.full_name, c.due_on - fee_today()
+    from fee_charges c
+    join students s on s.id = c.student_id and s.personal_id = c.personal_id
+    join profiles p on p.id = c.personal_id
+    left join fee_settings f on f.personal_id = c.personal_id
+    left join push_prefs pp on pp.profile_id = s.profile_id
+    where c.paid_at is null and c.waived_at is null and c.informed_at is null
+      and c.due_on - fee_today() in (2, 0, -3)
+      and coalesce(f.auto_remind, true) and coalesce(pp.reminders, true)
+    order by c.id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function
+  fee_today(), fee_due(date, integer), fee_prepare(uuid), fee_on_unlink(), fee_settings_mine(),
+  fee_save_pix(text, text, text, text), fee_set_reminders(boolean), fee_set(uuid, integer, integer), fee_stop(uuid),
+  fee_students(), fee_list(date), fee_mark(uuid, text), fee_overview(), fee_mine(), fee_inform(uuid), fee_reminders()
+from public, anon, authenticated;
+grant execute on function
+  fee_settings_mine(), fee_save_pix(text, text, text, text), fee_set_reminders(boolean), fee_set(uuid, integer, integer),
+  fee_stop(uuid), fee_students(), fee_list(date), fee_mark(uuid, text), fee_overview(), fee_mine(), fee_inform(uuid)
+to authenticated;
+grant execute on function fee_reminders() to service_role;
+
+-- Convites internos. Aplicar depois das migrações de grupos e fotos (023 e 036).
+create table if not exists public.rank_group_invites (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references rank_groups(id) on delete cascade,
+  sender_member uuid not null references rank_group_members(id) on delete cascade,
+  friendship uuid not null references rank_friendships(id) on delete cascade,
+  recipient uuid not null references rank_participants(profile_id) on delete cascade,
+  unique (group_id, recipient)
+);
+create index if not exists rank_group_invites_recipient on rank_group_invites(recipient);
+alter table rank_group_invites enable row level security;
+revoke all on rank_group_invites from public, anon, authenticated;
+
+-- Entrar pelo link também consome o convite. Sair depois não o reativa.
+create or replace function rank_group_clear_invite() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from rank_group_invites where group_id = new.group_id and recipient = new.profile_id;
+  return new;
+end;
+$$;
+drop trigger if exists clear_group_invite on rank_group_members;
+create trigger clear_group_invite after insert on rank_group_members
+  for each row execute function rank_group_clear_invite();
+
+create or replace function rank_group_candidates(p_group uuid)
+returns table(friendship uuid, display_name text, photo text, pending boolean)
+language sql stable security definer set search_path = public as $$
+  select f.id, p.display_name, rank_photo(p.show_photo, a.photo_name), i.id is not null
+  from rank_friendships f
+  join rank_participants p on p.profile_id =
+    case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end
+  join profiles a on a.id = p.profile_id
+  left join rank_group_invites i on i.group_id = p_group and i.recipient = p.profile_id
+  where rank_in_group(p_group) and f.accepted_at is not null
+    and auth.uid() in (f.requester_id, f.addressee_id)
+    and not exists (select 1 from rank_group_members m where m.group_id = p_group and m.profile_id = p.profile_id)
+  order by p.display_name, f.id;
+$$;
+
+create or replace function rank_group_invite_friend(p_group uuid, p_friendship uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not rank_in_group(p_group) then raise exception 'NOT_MEMBER'; end if;
+  perform 1 from rank_groups where id = p_group for update;
+  if (select count(*) from rank_group_members where group_id = p_group) >= 100 then
+    raise exception 'GROUP_FULL';
+  end if;
+  insert into rank_group_invites(group_id, sender_member, friendship, recipient)
+  select p_group, m.id, f.id, other.id
+  from rank_group_members m
+  join rank_friendships f on m.profile_id in (f.requester_id, f.addressee_id)
+  cross join lateral (select case when f.requester_id = m.profile_id then f.addressee_id else f.requester_id end as id) other
+  where m.group_id = p_group and m.profile_id = auth.uid()
+    and f.id = p_friendship and f.accepted_at is not null
+    and not exists (select 1 from rank_group_members x where x.group_id = p_group and x.profile_id = other.id)
+  on conflict (group_id, recipient) do nothing;
+  if not found then raise exception 'INVITE_UNAVAILABLE'; end if;
+end;
+$$;
+
+create or replace function rank_group_inbox()
+returns table(id uuid, name text, sender text, goal_days smallint)
+language sql stable security definer set search_path = public as $$
+  select i.id, g.name, p.display_name, g.goal_days
+  from rank_group_invites i join rank_groups g on g.id = i.group_id
+  join rank_group_members m on m.id = i.sender_member
+  join rank_participants p on p.profile_id = m.profile_id
+  where i.recipient = auth.uid() order by g.name;
+$$;
+
+create or replace function rank_group_respond(p_invite uuid, p_accept boolean)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_code text;
+begin
+  -- Bloquear na mesma ordem que rank_group_join. A entrada consome o convite pelo trigger.
+  if p_accept then
+    perform 1 from rank_participants where profile_id = auth.uid() for update;
+    select g.code into v_code from rank_groups g join rank_group_invites i on i.group_id = g.id
+      where i.id = p_invite and i.recipient = auth.uid() for update of g, i;
+    if not found then raise exception 'INVITE_UNAVAILABLE'; end if;
+    return rank_group_join(v_code);
+  end if;
+  delete from rank_group_invites where id = p_invite and recipient = auth.uid();
+  if not found then raise exception 'INVITE_UNAVAILABLE'; end if;
+  return null;
+end;
+$$;
+
+revoke all on function rank_group_clear_invite(), rank_group_candidates(uuid), rank_group_invite_friend(uuid,uuid),
+  rank_group_inbox(), rank_group_respond(uuid,boolean) from public, anon, authenticated;
+grant execute on function rank_group_candidates(uuid), rank_group_invite_friend(uuid,uuid),
+  rank_group_inbox(), rank_group_respond(uuid,boolean) to authenticated;
+
+-- Mensagens da consulta, antes do vínculo. Cancelar ou iniciar o acompanhamento
+-- remove o pedido e suas mensagens. Ao recusar, o pedido fica sem dados pessoais.
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.contact_requests(id) on delete cascade,
+  from_student boolean not null,
+  body text not null check (char_length(btrim(body)) between 1 and 1000),
+  created_at timestamptz not null default clock_timestamp()
+);
+create index if not exists contact_messages_thread on public.contact_messages(request_id, created_at);
+alter table public.contact_messages enable row level security;
+revoke all on public.contact_messages from public, anon, authenticated;
+
+create or replace function public.contact_clear_messages()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from contact_messages where request_id = new.id;
+  return new;
+end;
+$$;
+create or replace trigger contact_clear_refused after update of status on public.contact_requests
+  for each row when (new.status = 'recusado') execute function public.contact_clear_messages();
+
+create or replace function public.contact_thread(p_id uuid)
+returns table(id uuid, body text, mine boolean, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  r contact_requests%rowtype;
+begin
+  select * into r from contact_requests c where c.id = p_id
+    and auth.uid() in (c.student_id, c.personal_id)
+    and c.status <> 'recusado' and c.created_at >= now() - interval '60 days';
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return query
+    select r.id, r.message, r.student_id = auth.uid(), r.created_at where r.message is not null
+    union all
+    select m.id, m.body, m.from_student = (r.student_id = auth.uid()), m.created_at
+      from contact_messages m where m.request_id = p_id
+    order by 4, 1;
+end;
+$$;
+
+create or replace function public.contact_message_send(p_id uuid, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  r contact_requests%rowtype;
+begin
+  select * into r from contact_requests c where c.id = p_id
+    and auth.uid() in (c.student_id, c.personal_id)
+    and c.status <> 'recusado' and c.created_at >= now() - interval '60 days' for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if p_body is null or p_body !~ '[^[:space:]]' or char_length(p_body) > 1000 then
+    raise exception 'INVALID_MESSAGE';
+  end if;
+  insert into contact_messages(request_id, from_student, body)
+    values (p_id, r.student_id = auth.uid(), btrim(p_body));
+  if r.personal_id = auth.uid() and r.status = 'novo' then
+    update contact_requests set status = 'chamado' where id = p_id;
+  end if;
+end;
+$$;
+revoke all on function public.contact_clear_messages(), public.contact_thread(uuid),
+  public.contact_message_send(uuid,text), public.personal_search(text,integer) from public, anon, authenticated;
+grant execute on function public.contact_thread(uuid), public.contact_message_send(uuid,text),
+  public.personal_search(text,integer) to authenticated;
+
+-- Aplicar após 041. A avaliação individual só é visível ao autor.
+create table if not exists public.personal_ratings (
+  personal_id uuid not null references profiles(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  stars smallint not null check (stars between 1 and 5),
+  primary key(personal_id, student_id),
+  check (personal_id <> student_id)
+);
+alter table public.personal_ratings enable row level security;
+revoke all on public.personal_ratings from public, anon, authenticated;
+
+create or replace function public.personal_rate(p_personal uuid, p_stars integer)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_stars is null or p_stars not between 1 and 5 then raise exception 'INVALID_RATING'; end if;
+  perform 1 from profiles p join students s on s.profile_id = p.id and s.personal_id = p.personal_id
+    where p.id = auth.uid() and p.role = 'aluno' and p.personal_id = p_personal and s.status = 'active'
+    for share of p, s;
+  if not found then raise exception 'NOT_LINKED'; end if;
+  insert into personal_ratings(personal_id, student_id, stars) values(p_personal, auth.uid(), p_stars)
+    on conflict(personal_id,student_id) do update set stars = excluded.stars;
+end;
+$$;
+
+alter table public.personal_listings add column if not exists main_region smallint references rank_regions(id);
+create or replace function public.personal_listing_regions(
+  p_display_name text, p_cref text, p_about text, p_region_ids smallint[], p_online boolean, p_main integer
+) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform personal_listing_save(p_display_name,p_cref,p_about,p_region_ids,p_online);
+  update personal_listings set main_region = p_main
+    where profile_id = auth.uid() and (p_main is null or p_main = any(region_ids));
+  if not found then raise exception 'INVALID_REGION'; end if;
+end;
+$$;
+create or replace function rank_personal_profiles(p_season date)
+returns table (
+  place integer, total integer, display_name text, slug text, score numeric, students integer, is_mine boolean, manual boolean,
+  rating numeric, reviews integer, student_total integer, main_region smallint, regions smallint[], online boolean,
+  linked boolean, can_rate boolean, my_stars smallint, contact_id uuid, request_id uuid, declined boolean
+) as $$
+  with classes as (
+    select r.profile_id, r.display_name, count(*)::integer as n, sum(s.points)::numeric as pts, bool_or(s.manual) as manual
+    from rank_personal_students(p_season) s
+    join rank_personals r on r.profile_id = s.personal_id
+    where s.active_days >= 3
+      -- quem entrou depois não aparece em mês que já acabou
+      and r.consent_at < (date_trunc('month', p_season::timestamp) + interval '1 month') at time zone 'America/Sao_Paulo'
+    group by r.profile_id, r.display_name
+    having count(*) >= 3
+  ), overall as (
+    select sum(pts) / sum(n) as mean from classes
+  ), scored as (
+    select c.*, round((c.pts + 3 * o.mean) / (c.n + 3), 1) as score from classes c cross join overall o
+  ), board as (
+    select x.*, (rank() over (order by x.score desc, x.n desc))::integer as pos, (count(*) over ())::integer as lines,
+      x.profile_id = auth.uid()
+        or x.profile_id = (select a.personal_id from profiles a where a.id = auth.uid()) as mine
+    from scored x
+  )
+  select b.pos, b.lines, b.display_name, v.public_slug, b.score, b.n, coalesce(b.mine, false), b.manual,
+    stars.mean, stars.n,
+    (select count(*)::integer from students st where st.personal_id = b.profile_id and st.status = 'active'),
+    case when l.main_region = any(l.region_ids) then l.main_region
+         when cardinality(l.region_ids) = 1 then l.region_ids[1] end,
+    coalesce(l.region_ids, '{}'::smallint[]), coalesce(l.online, false),
+    coalesce(u.personal_id = b.profile_id, false),
+    exists(select 1 from students st where st.profile_id = u.id and st.personal_id = b.profile_id
+      and st.personal_id = u.personal_id and st.status = 'active' and u.role = 'aluno'),
+    stars.mine,
+    case when u.personal_id = b.profile_id then b.profile_id when u.role = 'aluno' and u.personal_id is null then l.profile_id end,
+    case when c.status <> 'recusado' then c.id end, coalesce(c.status = 'recusado', false)
+  from board b
+  join profiles u on u.id = auth.uid()
+  left join personal_listings l on l.profile_id = b.profile_id
+  left join contact_requests c on c.personal_id = b.profile_id and c.student_id = u.id
+    and c.created_at >= now() - interval '60 days'
+  cross join lateral (
+    select case when count(*) >= 3 then round(avg(t.stars),1) end as mean, count(*)::integer as n,
+      max(t.stars) filter (where t.student_id = u.id) as mine
+    from personal_ratings t where t.personal_id = b.profile_id
+  ) stars
+  left join public_personal_profiles v on v.id = b.profile_id
+  where auth.uid() is not null and (b.pos <= 100 or b.mine)
+  order by b.pos, b.display_name;
+$$ language sql security definer stable set search_path = public;
+
+revoke all on function personal_rate(uuid,integer), personal_listing_regions(text,text,text,smallint[],boolean,integer),
+  rank_personal_profiles(date) from public, anon, authenticated;
+grant execute on function personal_rate(uuid,integer), personal_listing_regions(text,text,text,smallint[],boolean,integer),
+  rank_personal_profiles(date) to authenticated;
+
+-- =========================================================
+-- 043 — TREINO COM IA
+-- Para quem treina sem personal: a IA monta o treino e revisa a semana.
+-- ai_access diz até quando a pessoa tem o plano pago; ai_requests guarda cada pedido,
+-- com o resultado e o consumo. Quem grava nas duas é só o servidor.
+-- Igual à migration 043.
+-- =========================================================
+
+
+create table if not exists ai_access (
+  profile_id uuid primary key references profiles(id) on delete cascade,
+  until timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists ai_requests (
+  id uuid primary key default uuid_generate_v4(),
+  profile_id uuid not null references profiles(id) on delete cascade,
+  kind text not null check (kind in ('criar', 'revisar')),
+  status text not null default 'pendente' check (status in ('pendente', 'pronto', 'usado', 'falhou')),
+  -- Só na revisão: o treino revisado.
+  workout_id uuid references workouts(id) on delete cascade,
+  input jsonb not null default '{}',
+  result jsonb,
+  model text,
+  input_tokens integer,
+  output_tokens integer,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_ai_requests_profile on ai_requests(profile_id, created_at desc);
+create index if not exists idx_ai_requests_created on ai_requests(created_at);
+
+alter table ai_access enable row level security;
+alter table ai_requests enable row level security;
+
+drop policy if exists "ai_access_select_own" on ai_access;
+create policy "ai_access_select_own" on ai_access for select using (profile_id = auth.uid());
+drop policy if exists "ai_requests_select_own" on ai_requests;
+create policy "ai_requests_select_own" on ai_requests for select using (profile_id = auth.uid());
+
+revoke all on ai_access, ai_requests from anon, authenticated;
+grant select on ai_access, ai_requests to authenticated;
+
+-- Abre um pedido, se a pessoa ainda tem direito. Tudo em uma transação com trava, para
+-- dois toques seguidos não gastarem duas vezes. Os limites ficam aqui, e só aqui:
+--   sem plano: 1 treino criado, uma vez só; revisão não
+--   com plano: 4 treinos a cada 30 dias e 1 revisão a cada 7 dias
+--   todos: 5 tentativas por dia, contando as que falharam, e p_daily_cap no app inteiro
+-- Pedido que falhou não gasta o direito. Pendente há mais de 10 minutos conta como falha.
+create or replace function ai_start(p_profile uuid, p_kind text, p_input jsonb, p_workout uuid, p_daily_cap integer)
+returns uuid as $$
+declare
+  v_id uuid;
+  v_paid boolean;
+  v_used integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('ai_start'));
+
+  if not exists (select 1 from profiles where id = p_profile and role = 'aluno' and personal_id is null) then
+    raise exception 'FORBIDDEN';
+  end if;
+  if exists (
+    select 1 from ai_requests
+    where profile_id = p_profile and status = 'pendente' and created_at > now() - interval '10 minutes'
+  ) then
+    raise exception 'IN_PROGRESS';
+  end if;
+  if (select count(*) from ai_requests where created_at > now() - interval '1 day') >= p_daily_cap then
+    raise exception 'APP_BUSY';
+  end if;
+  if (select count(*) from ai_requests where profile_id = p_profile and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'TOO_MANY';
+  end if;
+
+  v_paid := exists (select 1 from ai_access where profile_id = p_profile and until > now());
+  if p_kind = 'revisar' and not v_paid then
+    raise exception 'PAID_ONLY';
+  end if;
+
+  select count(*) into v_used from ai_requests
+  where profile_id = p_profile and kind = p_kind and status in ('pronto', 'usado')
+    and (not v_paid or created_at > now() - case p_kind when 'criar' then interval '30 days' else interval '7 days' end);
+  if not v_paid and v_used >= 1 then
+    raise exception 'PAID_ONLY';
+  end if;
+  if v_paid and v_used >= (case p_kind when 'criar' then 4 else 1 end) then
+    raise exception 'LIMIT_REACHED';
+  end if;
+
+  insert into ai_requests (profile_id, kind, input, workout_id)
+  values (p_profile, p_kind, coalesce(p_input, '{}'), p_workout)
+  returning id into v_id;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function ai_start(uuid, text, jsonb, uuid, integer) from public, anon, authenticated;
+grant execute on function ai_start(uuid, text, jsonb, uuid, integer) to service_role;
+
+
+-- Aplicar após 044. Ordenar antes do limite para incluir os melhores de toda a busca.
+create or replace function public.personal_search_rated(p_query text default '', p_region_id integer default null)
+returns table (
+  id uuid, display_name text, cref text, about text, region_ids smallint[], online boolean,
+  avatar_url text, rating numeric, reviews integer
+) language sql stable security definer set search_path = public as $$
+  with search as (select lower(btrim(coalesce(p_query, ''))) as term)
+  select l.profile_id, l.display_name, l.cref, l.about, l.region_ids, l.online,
+    coalesce(p.avatar_url, p.brand_logo_url), stars.mean, stars.n
+  from personal_listings l
+  join profiles p on p.id = l.profile_id
+  cross join search
+  cross join lateral (
+    select case when count(*) >= 3 then round(avg(t.stars), 1) end as mean, count(*)::integer as n
+    from personal_ratings t where t.personal_id = l.profile_id
+  ) stars
+  where is_solo_student()
+    and (p_region_id is null or p_region_id = any(l.region_ids) or l.online)
+    and (term = '' or strpos(lower(l.display_name), term) > 0 or strpos(lower(l.cref), term) > 0)
+  order by
+    case when term = '' then stars.mean end desc nulls last,
+    case when term = '' then stars.n end desc,
+    coalesce(p_region_id = any(l.region_ids), false) desc,
+    md5(l.profile_id::text || (now() at time zone 'America/Sao_Paulo')::date::text)
+  limit 60;
+$$;
+revoke all on function public.personal_search_rated(text,integer) from public, anon, authenticated;
+grant execute on function public.personal_search_rated(text,integer) to authenticated;
+
+
+-- ---------------------------------------------------------
+-- 048 — INDICAÇÃO DE AMIGOS
+-- Igual à migration 048.
+-- ---------------------------------------------------------
+-- Quem entrou no app pelo link de amigo (/amigo/...) de outra pessoa. Uma linha por
+-- conta nova. Apagar qualquer uma das contas apaga a linha; a medalha já ganha fica.
+create table if not exists referrals (
+  invited_id uuid primary key references profiles(id) on delete cascade,
+  inviter_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  trained_at timestamptz, -- quando completou os 3 dias de treino; nulo = ainda não
+  check (invited_id <> inviter_id)
+);
+create index if not exists idx_referrals_inviter on referrals(inviter_id);
+
+-- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
+alter table referrals enable row level security;
+revoke all on referrals from anon, authenticated;
+
+-- A medalha entra na mesma tabela das outras: uma por mês, sem pódio (place = 1).
+alter table rank_medals drop constraint if exists rank_medals_kind_check;
+alter table rank_medals add constraint rank_medals_kind_check
+  check (kind in ('geral', 'regiao', 'aerobico', 'musculacao', 'constancia', 'regiao_campea', 'indicacao'));
+
+-- Chamada logo depois de criar o perfil. Só vale para conta de aluno criada há menos
+-- de um dia, uma vez só: quem já usava o app não conta como gente nova.
+create or replace function referral_claim(p_code text)
+returns boolean as $$
+begin
+  insert into referrals (invited_id, inviter_id)
+  select p.id, c.profile_id
+  from profiles p
+  join rank_friend_codes c on c.code = p_code and c.profile_id <> p.id
+  where p.id = auth.uid() and p.role = 'aluno' and p.created_at > now() - interval '1 day'
+  on conflict do nothing;
+  return found;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Dias diferentes, no fuso de Brasília, em que a pessoa treinou desde que entrou: treino
+-- concluído no app ou dia que valeu ponto no rank (20 minutos). Data antes da entrada ou
+-- no futuro não conta, então os 3 dias precisam mesmo passar.
+create or replace function referral_days(p_profile uuid, p_since timestamptz)
+returns integer as $$
+  select count(*)::integer from (
+    select (l.completed_at at time zone 'America/Sao_Paulo')::date as day
+    from workout_logs l join students s on s.id = l.student_id
+    where s.profile_id = p_profile
+    union
+    select d.day from (
+      select (a.started_at at time zone 'America/Sao_Paulo')::date as day,
+        rank_minutes(range_agg(tstzrange(a.started_at, a.ended_at))) as minutes
+      from rank_activities a where a.profile_id = p_profile group by 1
+      union all
+      select m.day, m.minutes from rank_manual_activities m
+      where m.profile_id = p_profile and rank_manual_open()
+    ) d group by d.day having sum(d.minutes) >= 20
+  ) days
+  where day between (p_since at time zone 'America/Sao_Paulo')::date and (now() at time zone 'America/Sao_Paulo')::date;
+$$ language sql security definer stable set search_path = public;
+
+-- Confere quem completou os 3 dias e entrega a medalha do mês a quem indicou. Sem
+-- p_inviter, confere todos (rotina diária). Devolve quem acabou de ter amigo completando.
+-- Quem indicou e saiu do rank fica esperando: a medalha é do rank.
+create or replace function referral_settle(p_inviter uuid default null)
+returns table (inviter_id uuid, friends integer, new_medal boolean) as $$
+#variable_conflict use_column
+begin
+  return query
+  with done as (
+    update referrals r set trained_at = now()
+    where r.trained_at is null
+      and (p_inviter is null or r.inviter_id = p_inviter)
+      and exists (select 1 from rank_participants p where p.profile_id = r.inviter_id)
+      and referral_days(r.invited_id, r.created_at) >= 3
+    returning r.inviter_id
+  ), counted as (
+    select d.inviter_id, count(*)::integer as n from done d group by 1
+  ), medals as (
+    insert into rank_medals (profile_id, season, kind, place, region_id)
+    select p.profile_id, date_trunc('month', now() at time zone 'America/Sao_Paulo')::date, 'indicacao', 1, p.region_id
+    from counted c join rank_participants p on p.profile_id = c.inviter_id
+    on conflict do nothing
+    returning profile_id
+  )
+  select c.inviter_id, c.n, m.profile_id is not null
+  from counted c left join medals m on m.profile_id = c.inviter_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Minhas indicações, só em números: não diz quem treinou nem quando.
+create or replace function referral_mine()
+returns table (waiting integer, trained integer) as $$
+begin
+  if auth.uid() is null then return; end if;
+  perform referral_settle(auth.uid());
+  return query
+  select (count(*) filter (where r.trained_at is null))::integer, count(r.trained_at)::integer
+  from referrals r where r.inviter_id = auth.uid();
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function referral_claim(text), referral_days(uuid, timestamptz), referral_settle(uuid), referral_mine()
+from public, anon, authenticated;
+grant execute on function referral_claim(text), referral_mine() to authenticated;
+grant execute on function referral_settle(uuid) to service_role;
+
+-- =========================================================
+-- 046 — Torcida: reagir ao treino de um amigo
+-- Rode no SQL Editor do Supabase, depois da 045 e ANTES de publicar o site.
+-- Pode ser rodada de novo, e a versão anterior do site continua funcionando.
+-- =========================================================
+begin;
+
+-- Avisos de torcida no celular: a pessoa pode desligar, e chega no máximo um por hora.
+alter table rank_participants
+  add column if not exists cheer_alerts boolean not null default true,
+  add column if not exists cheer_pushed_at timestamptz;
+
+-- Uma reação por dia de treino do amigo. Some junto com a amizade.
+create table if not exists rank_cheers (
+  id uuid primary key default gen_random_uuid(),
+  friendship_id uuid not null references rank_friendships(id) on delete cascade,
+  sender_id uuid not null references rank_participants(profile_id) on delete cascade,
+  recipient_id uuid not null references rank_participants(profile_id) on delete cascade,
+  day date not null, -- dia do treino, em Brasília
+  kind text not null check (kind in ('fogo', 'forca', 'palmas', 'foguete')),
+  created_at timestamptz not null default now(),
+  seen_at timestamptz,
+  unique (sender_id, recipient_id, day)
+);
+create index if not exists idx_rank_cheers_recipient on rank_cheers(recipient_id, created_at);
+create index if not exists idx_rank_cheers_friendship on rank_cheers(friendship_id);
+
+-- Sem policy e sem grant: o app só chega aqui pelas funções abaixo.
+alter table rank_cheers enable row level security;
+revoke all on rank_cheers from anon, authenticated;
+
+-- O último dia que valeu ponto de cada amigo, na última semana, e a minha reação a ele.
+-- O id é o da amizade, não o da pessoa. Não diz o tipo nem o horário do treino.
+create or replace function rank_friends_recent()
+returns table (id uuid, display_name text, photo text, profile_code uuid, day date, minutes integer, my_kind text) as $$
+  with today as (
+    select (now() at time zone 'America/Sao_Paulo')::date as d
+  ), friends as (
+    select f.id, case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as friend_id
+    from rank_friendships f
+    where auth.uid() in (f.requester_id, f.addressee_id) and f.accepted_at is not null
+  ), latest as (
+    select distinct on (x.profile_id) x.profile_id, x.day, x.total
+    from (
+      -- Quem mudou de região no mesmo dia tem duas linhas: soma as duas.
+      select r.profile_id, r.day, sum(r.total)::integer as total
+      from today, rank_daily(today.d - 6, today.d + 1, true) r
+      where r.profile_id in (select friend_id from friends)
+      group by 1, 2
+    ) x
+    where x.total >= 20
+    order by x.profile_id, x.day desc
+  )
+  select f.id, p.display_name, rank_photo(p.show_photo, a.photo_name), p.profile_code, l.day, l.total, c.kind
+  from friends f
+  join latest l on l.profile_id = f.friend_id
+  join rank_participants p on p.profile_id = f.friend_id
+  join profiles a on a.id = f.friend_id
+  left join rank_cheers c on c.sender_id = auth.uid() and c.recipient_id = f.friend_id and c.day = l.day
+  order by l.day desc, p.display_name, f.id;
+$$ language sql security definer stable set search_path = public;
+
+-- Reagir, trocar a reação ou tirar (p_kind nulo). Devolve o id da reação, ou nulo se tirou.
+create or replace function rank_cheer(p_friendship uuid, p_day date, p_kind text)
+returns uuid as $$
+declare
+  v_friend uuid;
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_id uuid;
+begin
+  select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end into v_friend
+  from rank_friendships f
+  where f.id = p_friendship and auth.uid() in (f.requester_id, f.addressee_id) and f.accepted_at is not null;
+  if v_friend is null then
+    raise exception 'NOT_FRIENDS: só dá para torcer por amigos';
+  end if;
+
+  if p_kind is null then
+    delete from rank_cheers where sender_id = auth.uid() and recipient_id = v_friend and day = p_day;
+    return null;
+  end if;
+
+  if p_day is null or p_day > v_today or p_day < v_today - 6 or coalesce((
+    select sum(r.total) from rank_daily(p_day, p_day + 1, true) r where r.profile_id = v_friend
+  ), 0) < 20 then
+    raise exception 'NO_WORKOUT: não há treino deste amigo neste dia';
+  end if;
+
+  -- Trocar o emoji não avisa de novo: created_at e seen_at ficam como estavam.
+  insert into rank_cheers (friendship_id, sender_id, recipient_id, day, kind)
+  values (p_friendship, auth.uid(), v_friend, p_day, p_kind)
+  on conflict (sender_id, recipient_id, day) do update set kind = excluded.kind
+  returning id into v_id;
+  return v_id;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Quem torceu por mim nos últimos 7 dias, do mais novo para o mais antigo.
+create or replace function rank_cheers_mine()
+returns table (id uuid, display_name text, photo text, day date, kind text, seen boolean) as $$
+  select c.id, p.display_name, rank_photo(p.show_photo, a.photo_name), c.day, c.kind, c.seen_at is not null
+  from rank_cheers c
+  join rank_participants p on p.profile_id = c.sender_id
+  join profiles a on a.id = c.sender_id
+  where c.recipient_id = auth.uid() and c.created_at > now() - interval '7 days'
+  order by c.created_at desc, c.id
+  limit 100;
+$$ language sql security definer stable set search_path = public;
+
+-- Só as que a tela mostrou: a que chegar no meio do caminho continua nova.
+create or replace function rank_cheers_seen(p_ids uuid[])
+returns void as $$
+  update rank_cheers set seen_at = now()
+  where recipient_id = auth.uid() and seen_at is null and id = any(p_ids);
+$$ language sql security definer set search_path = public;
+
+create or replace function rank_set_cheer_alerts(p_on boolean)
+returns void as $$
+  update rank_participants set cheer_alerts = coalesce(p_on, true) where profile_id = auth.uid();
+$$ language sql security definer set search_path = public;
+
+-- Quem deve receber agora, no celular, o aviso desta reação. Reserva o envio: no
+-- máximo um por hora para cada pessoa, e só entre 8h e 21h de Brasília.
+create or replace function rank_claim_cheer_push(p_actor uuid, p_cheer uuid)
+returns table (recipient_id uuid, actor_name text, day date) as $$
+begin
+  if extract(hour from now() at time zone 'America/Sao_Paulo') not between 8 and 20 then return; end if;
+
+  return query
+  with cheer as (
+    select c.recipient_id as target, c.day as trained
+    from rank_cheers c
+    where c.id = p_cheer and c.sender_id = p_actor and c.seen_at is null
+      and c.created_at > now() - interval '5 minutes'
+  ), due as (
+    update rank_participants p set cheer_pushed_at = now()
+    from cheer
+    where p.profile_id = cheer.target and p.cheer_alerts
+      and (p.cheer_pushed_at is null or p.cheer_pushed_at < now() - interval '1 hour')
+    returning p.profile_id, cheer.trained
+  )
+  select due.profile_id, n.display_name, due.trained
+  from due join rank_participants n on n.profile_id = p_actor;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+revoke all on function
+  rank_friends_recent(), rank_cheer(uuid, date, text), rank_cheers_mine(), rank_cheers_seen(uuid[]),
+  rank_set_cheer_alerts(boolean), rank_claim_cheer_push(uuid, uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  rank_friends_recent(), rank_cheer(uuid, date, text), rank_cheers_mine(), rank_cheers_seen(uuid[]),
+  rank_set_cheer_alerts(boolean)
+to authenticated;
+
+grant execute on function rank_claim_cheer_push(uuid, uuid) to service_role;
+
+commit;
+
+
+-- 049 — Contadores da navegação.
+create table if not exists public.menu_notices (
+  recipient uuid not null references profiles(id) on delete cascade,
+  event_key text not null,
+  destination text not null,
+  created_at timestamptz not null default now(),
+  seen_at timestamptz,
+  primary key (recipient,event_key)
+);
+alter table public.menu_notices enable row level security;
+revoke all on public.menu_notices from public, anon, authenticated;
+
+-- O envio ao aparelho é opcional. O indicador independe da permissão de push.
+create or replace function public.menu_notify(p_user uuid, p_key text, p_path text)
+returns void language sql security definer set search_path = public as $$
+  insert into menu_notices(recipient,event_key,destination) values(p_user,p_key,p_path)
+  on conflict do nothing;
+  delete from menu_notices where recipient = p_user and created_at < now() - interval '60 days';
+$$;
+revoke all on function public.menu_notify(uuid,text,text) from public, anon, authenticated;
+grant execute on function public.menu_notify(uuid,text,text) to service_role;
+
+alter table public.contact_messages add column if not exists read_at timestamptz;
+alter table public.rank_friendships add column if not exists menu_seen_at timestamptz;
+alter table public.rank_group_invites add column if not exists menu_seen_at timestamptz;
+alter table public.contact_requests add column if not exists menu_seen_at timestamptz;
+
+-- Só marca as mensagens recebidas e exibidas, nunca as que chegaram depois.
+create or replace function public.contact_messages_seen(p_id uuid, p_ids uuid[])
+returns void language sql security definer set search_path = public as $$
+  update contact_messages m set read_at = now()
+  from contact_requests c where m.request_id = c.id and c.id = p_id and m.id = any(p_ids)
+    and m.read_at is null and auth.uid() = case when m.from_student then c.personal_id else c.student_id end;
+$$;
+
+-- p_path só é enviado ao entrar na área. Atualizações periódicas apenas consultam.
+create or replace function public.menu_counts(p_path text default null)
+returns table(destination text, amount integer)
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  trainer boolean;
+  coach uuid;
+begin
+  select p.role = 'personal', p.personal_id into trainer, coach from profiles p where p.id = uid;
+  if not found then return; end if;
+  if p_path is not null then
+    update menu_notices n set seen_at = now()
+      where n.recipient = uid and (n.destination = p_path or p_path like n.destination || '/%') and n.seen_at is null;
+    if p_path in ('/aluno/dashboard', '/personal/dashboard') then
+      perform link_notices_seen();
+    end if;
+    if p_path = '/aluno/rank' then
+      perform rank_alerts_seen();
+    end if;
+    if p_path = '/aluno/amigos' then
+      update rank_friendships set menu_seen_at = now()
+        where addressee_id = uid and accepted_at is null and menu_seen_at is null;
+    end if;
+    if p_path in ('/aluno/grupos','/aluno/amigos') then
+      update rank_group_invites set menu_seen_at = now() where recipient = uid and menu_seen_at is null;
+    end if;
+    if p_path = '/personal/novos-alunos' then
+      update contact_requests set menu_seen_at = now() where personal_id = uid and menu_seen_at is null;
+    end if;
+  end if;
+
+  return query
+    with items(path) as (
+      select n.destination from menu_notices n
+        where n.recipient = uid and n.seen_at is null and n.created_at >= now() - interval '60 days'
+      union all
+      select case when trainer then '/personal/chat' else '/aluno/chat' end
+        from messages m where m.receiver_id = uid and m.read_at is null and (trainer or m.sender_id = coach)
+      union all
+      select case when trainer then '/personal/dashboard' else '/aluno/dashboard' end
+        from link_notices where recipient_id = uid
+      union all
+      select '/aluno/amigos' from rank_friendships
+        where addressee_id = uid and accepted_at is null and menu_seen_at is null
+      union all
+      select '/aluno/grupos' from rank_group_invites where recipient = uid and menu_seen_at is null
+      union all
+      select '/aluno/rank' from rank_friend_alerts
+        where recipient_id = uid and seen_at is null
+          and created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
+      union all
+      select '/personal/novos-alunos' from contact_requests c
+        where c.personal_id = uid and c.status = 'novo' and c.menu_seen_at is null and c.created_at >= now() - interval '60 days'
+      union all
+      select case when trainer then '/personal/novos-alunos' else '/aluno/personais' end
+        from contact_requests c join contact_messages m on m.request_id = c.id
+        where c.status <> 'recusado' and c.created_at >= now() - interval '60 days' and m.read_at is null
+          and ((c.personal_id = uid and m.from_student) or (c.student_id = uid and not m.from_student))
+    )
+    select path, count(*)::integer from items group by path;
+end;
+$$;
+revoke all on function public.menu_counts(text), public.contact_messages_seen(uuid,uuid[]) from public, anon;
+grant execute on function public.menu_counts(text), public.contact_messages_seen(uuid,uuid[]) to authenticated;

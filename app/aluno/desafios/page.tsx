@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { Map as MapIcon, Trophy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,10 +39,7 @@ export default async function AlunoDesafiosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Desafios 🏆</h1>
-        <p className="text-sm text-muted-foreground">Treine mais e suba no ranking do seu grupo.</p>
-      </div>
+      <AreaTabs />
 
       <LinkCard
         href="/aluno/rank"

@@ -3,11 +3,12 @@ import { deleteAccount } from './delete-account';
 
 type Options = {
   files?: Record<string, string[]>; // bucket -> caminhos
-  students?: unknown[];
+  releaseError?: string;
   subs?: { id: string; metadata: Record<string, string> }[];
   cancelError?: unknown;
   removeError?: string;
   listError?: string;
+  photo?: string;
 };
 
 function setup(o: Options = {}) {
@@ -23,8 +24,9 @@ function setup(o: Options = {}) {
   const admin: any = {
     from: (table: string) =>
       table === 'profiles'
-        ? query({ data: { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, error: null })
-        : query({ data: o.students ?? [], error: null }),
+        ? query({ data: { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1', photo_name: o.photo ?? null }, error: null })
+        : query({ data: [], error: null }),
+    rpc: vi.fn(async () => ({ error: o.releaseError ? { message: o.releaseError } : null })),
     storage: {
       from: (bucket: string) => ({
         list: async (folder: string, { limit, offset }: { limit: number; offset: number }) => {
@@ -60,6 +62,12 @@ function setup(o: Options = {}) {
 }
 
 describe('deleteAccount', () => {
+  it('apaga a foto da conta, que não fica na pasta da pessoa', async () => {
+    const { admin, stripe, calls } = setup({ photo: 'sorteado.jpg' });
+    await deleteAccount(admin, stripe, 'u1');
+    expect(calls).toEqual(['cancel sub_1', 'remove profile-photos/sorteado.jpg', 'delete u1']);
+  });
+
   it('remove arquivos de subpastas antes de excluir o usuário', async () => {
     const { admin, stripe, calls } = setup({
       files: { 'assessment-photos': ['u1/a1/x.jpg', 'u2/a1/y.jpg'], 'brand-logos': ['u1/logo.png'] },
@@ -80,15 +88,11 @@ describe('deleteAccount', () => {
     expect(calls.filter((c) => c.startsWith('remove'))).toHaveLength(250);
   });
 
-  it('remove fotos só dos alunos vinculados e só da pasta de cada um', async () => {
-    const { admin, stripe, calls } = setup({
-      students: [
-        { profile_id: 's1', profile: { personal_id: 'u1' }, assessments: [{ images: ['s1/a/1.jpg', 'outro/a/2.jpg', 's1/../outro/3.jpg'] }] },
-        { profile_id: 's2', profile: { personal_id: 'outro' }, assessments: [{ images: ['s2/a/1.jpg'] }] },
-      ],
-    });
+  it('solta os alunos antes de excluir o usuário', async () => {
+    const { admin, stripe } = setup();
     await deleteAccount(admin, stripe, 'u1');
-    expect(calls.filter((c) => c.startsWith('remove'))).toEqual(['remove assessment-photos/s1/a/1.jpg']);
+    expect(admin.rpc).toHaveBeenCalledWith('release_students', { p_personal: 'u1' });
+    expect(admin.rpc.mock.invocationCallOrder[0]).toBeLessThan(admin.auth.admin.deleteUser.mock.invocationCallOrder[0]);
   });
 
   it('cancela também uma segunda assinatura do mesmo usuário, mas não a de outro', async () => {
@@ -111,6 +115,7 @@ describe('deleteAccount', () => {
   it.each([
     ['stripe', { cancelError: new Error('fora do ar') }],
     ['list_files', { listError: 'fora do ar' }],
+    ['release_students', { releaseError: 'fora do ar' }],
     ['remove_files', { removeError: 'fora do ar', files: { avatars: ['u1/a.png'] } }],
   ] as [string, Options][])('não exclui o usuário se falhar em %s', async (step, options) => {
     const { admin, stripe } = setup(options);

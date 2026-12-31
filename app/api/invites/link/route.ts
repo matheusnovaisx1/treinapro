@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: invite } = await admin
     .from('invites')
-    .select('id, personal_id, status, expires_at')
+    .select('id, personal_id, status, expires_at, reusable')
     .eq('token', token)
     .maybeSingle();
   if (!invite || invite.status !== 'pending' || new Date(invite.expires_at) < new Date()) return fail('INVITE_INVALID', 410);
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const { user, profile, viewer } = await getInviteViewer(supabase, invite.personal_id);
   if (!user) return fail('UNAUTHENTICATED', 401);
   const notifyPersonal = () =>
-    after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}`, newStudentNotice(profile?.full_name ?? user.user_metadata?.full_name)));
+    after(() => notifyOnce(admin, invite.personal_id, `aluno:${invite.id}:${user.id}`, newStudentNotice(profile?.full_name ?? user.user_metadata?.full_name)));
 
   if (viewer === 'outro-personal' && trocar === true) {
     const { error } = await supabase.rpc('switch_personal', { p_token: token });
@@ -42,19 +42,22 @@ export async function POST(request: Request) {
   if (viewer !== 'livre') return fail('NOT_ALLOWED', 403);
 
   // Reserva o convite: de duas chamadas ao mesmo tempo, só uma passa daqui.
-  const { data: claimed } = await admin
-    .from('invites')
-    .update({ status: 'accepted' })
-    .eq('id', invite.id)
-    .eq('status', 'pending')
-    .select('id')
-    .maybeSingle();
-  if (!claimed) return fail('INVITE_INVALID', 410);
+  // O link da turma serve para todos e não é reservado.
+  if (!invite.reusable) {
+    const { data: claimed } = await admin
+      .from('invites')
+      .update({ status: 'accepted' })
+      .eq('id', invite.id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+    if (!claimed) return fail('INVITE_INVALID', 410);
+  }
 
   // Cada passo feito guarda como se desfaz, para não sobrar vínculo pela metade.
-  const undo: (() => PromiseLike<unknown>)[] = [
-    () => admin.from('invites').update({ status: 'pending' }).eq('id', invite.id),
-  ];
+  const undo: (() => PromiseLike<unknown>)[] = invite.reusable
+    ? []
+    : [() => admin.from('invites').update({ status: 'pending' }).eq('id', invite.id)];
   const check = (error: { message: string } | null) => {
     if (error) throw new Error(error.message);
   };

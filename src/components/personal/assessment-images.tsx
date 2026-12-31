@@ -26,7 +26,7 @@ export function AssessmentImages({ paths }: { paths: string[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {urls.map((url, i) => (
-        <div key={i} className="relative aspect-square overflow-hidden rounded-md border bg-muted">
+        <div key={i} className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
           <Image src={url} alt={`Avaliação ${i + 1}`} fill sizes="200px" className="object-cover" />
         </div>
       ))}
