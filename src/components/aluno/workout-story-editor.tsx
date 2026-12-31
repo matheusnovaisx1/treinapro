@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowLeft, Camera, Download, ImagePlus, Loader2, Share2, ZoomIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ export function WorkoutStoryEditor({
   const [generating, setGenerating] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +80,7 @@ export function WorkoutStoryEditor({
     };
   }, [dayLabel, exerciseCount, exerciseNames, pse, durationSeconds, streak, records, photo, zoom, theme]);
 
-  function choosePhoto(event: React.ChangeEvent<HTMLInputElement>) {
+  function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
@@ -117,21 +118,27 @@ export function WorkoutStoryEditor({
     }
   }
 
-  const canShare = Boolean(
-    image &&
-      typeof navigator !== 'undefined' &&
-      typeof navigator.share === 'function' &&
-      typeof navigator.canShare === 'function'
-  );
+  useEffect(() => {
+    if (!image || typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
+      setCanShare(false);
+      return;
+    }
+    try {
+      const file = new File([image.blob], 'story-treinapro.png', { type: 'image/png' });
+      setCanShare(navigator.canShare({ files: [file] }));
+    } catch {
+      setCanShare(false);
+    }
+  }, [image]);
 
   return (
     <div className="space-y-4">
-      <DialogHeader className="pr-8">
+      <DialogHeader className="relative pl-10 pr-8">
         <button
           type="button"
           onClick={onBack}
           aria-label="Voltar para a conclusão do treino"
-          className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full hover:bg-foreground/5"
+          className="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-full hover:bg-foreground/5"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -141,7 +148,7 @@ export function WorkoutStoryEditor({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mx-auto aspect-[9/16] h-[min(40dvh,25rem)] overflow-hidden rounded-2xl bg-muted shadow-lg">
+      <div className="relative mx-auto aspect-[9/16] h-[min(40dvh,25rem)] w-auto max-w-full overflow-hidden rounded-2xl bg-muted shadow-lg">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image.url} alt="Prévia do story do TreinaPro" className="h-full w-full object-cover" />
@@ -208,11 +215,13 @@ export function WorkoutStoryEditor({
         Calorias só aparecem quando o aparelho fornece uma medição. A marca TreinaPro fica no rodapé da imagem.
       </p>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button size="lg" variant="outline" onClick={share} disabled={!image || generating || sharing}>
-          {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-          Compartilhar
-        </Button>
+      <div className={canShare ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
+        {canShare && (
+          <Button size="lg" variant="outline" onClick={share} disabled={!image || generating || sharing}>
+            {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+            Compartilhar
+          </Button>
+        )}
         {image ? (
           <Button size="lg" variant="accent" asChild>
             <a href={image.url} download="story-treinapro.png">
@@ -225,7 +234,7 @@ export function WorkoutStoryEditor({
           </Button>
         )}
       </div>
-      {!canShare && image && <p className="text-center text-xs text-muted-foreground">Este navegador pode abrir o compartilhamento depois que você salvar a imagem.</p>}
+      {!canShare && image && <p className="text-center text-xs text-muted-foreground">Salve a imagem e abra o Instagram para publicar.</p>}
     </div>
   );
 }
