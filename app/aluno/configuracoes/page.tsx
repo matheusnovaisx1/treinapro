@@ -21,11 +21,12 @@ export default async function AlunoConfiguracoesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: profile }, { data: student }, { data: rank }, { data: push }] = await Promise.all([
+  const [{ data: profile }, { data: student }, { data: rank }, { data: push }, { data: photoHidden }] = await Promise.all([
     supabase.from('profiles').select('full_name, email, personal_id, photo_name').eq('id', user!.id).single(),
     supabase.from('students').select('id').eq('profile_id', user!.id).maybeSingle(),
     supabase.from('rank_participants').select('show_photo, health_consent_at').eq('profile_id', user!.id).maybeSingle(),
     supabase.from('push_prefs').select('reminders').eq('profile_id', user!.id).maybeSingle(),
+    supabase.rpc('photo_hidden_mine'),
   ]);
   const [{ data: personal }, healthConsent] = await Promise.all([
     profile?.personal_id
@@ -42,7 +43,7 @@ export default async function AlunoConfiguracoesPage() {
         <h2 className="px-1 font-display text-lg font-bold">Rank</h2>
         <Card>
           <CardContent className="p-4">
-            <RankPhotoVisibility uploaded={!!profile?.photo_name} shown={rank?.show_photo ?? null} />
+            <RankPhotoVisibility uploaded={!!profile?.photo_name} shown={rank?.show_photo ?? null} hidden={!!photoHidden} />
           </CardContent>
         </Card>
       </section>
