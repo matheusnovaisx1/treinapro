@@ -70,7 +70,7 @@ export default async function AlunoMaisPage() {
       {((!participant && !participantError) || (referralCode && referrals)) && (
         <ReferralCard code={referralCode} referrals={referrals ?? { waiting: 0, trained: 0 }} season={current} hasMedal={hasReferralMedal} />
       )}
-      <AppSettings sound />
+      <AppSettings sound updatesHref="/aluno/atualizacoes" />
     </div>
   );
 }
