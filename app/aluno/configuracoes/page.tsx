@@ -13,7 +13,7 @@ import { LegalLinks } from '@/components/legal/legal-links';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { LinkCard } from '@/components/link-card';
 import { hasConsent } from '@/lib/consents';
-import { HeartPulse } from 'lucide-react';
+import { Camera, HeartPulse } from 'lucide-react';
 
 export default async function AlunoConfiguracoesPage() {
   const supabase = createClient();
@@ -34,6 +34,11 @@ export default async function AlunoConfiguracoesPage() {
       : Promise.resolve({ data: null }),
     hasConsent(supabase, user!.id, 'dados_saude'),
   ]);
+
+  const { count: assessments } =
+    student && !profile?.personal_id
+      ? await supabase.from('assessments').select('id', { count: 'exact', head: true }).eq('student_id', student.id)
+      : { count: 0 };
 
   return (
     <div className="mx-auto max-w-md space-y-5">
@@ -87,6 +92,15 @@ export default async function AlunoConfiguracoesPage() {
           </div>
         </CardContent>
       </Card>
+
+      {!!assessments && (
+        <LinkCard
+          href="/aluno/avaliacoes"
+          icon={<Camera className="h-5 w-5" />}
+          title="Minhas avaliações"
+          text="Medidas e fotos que você já enviou."
+        />
+      )}
 
       {profile?.personal_id && student && (
         <EndLinkCard studentId={student.id} otherName={personal?.full_name ?? 'seu personal'} as="aluno" />
