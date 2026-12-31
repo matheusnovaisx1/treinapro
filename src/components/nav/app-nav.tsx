@@ -94,7 +94,7 @@ export function AppNav({
       <nav
         ref={bar}
         aria-label="Principal"
-        className="tp-dock fixed inset-x-0 bottom-[var(--tp-lift,0px)] z-40 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-lg lg:hidden"
+        className="tp-dock fixed inset-x-0 bottom-[var(--tp-lift,0px)] z-40 bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_0_hsl(var(--border))] lg:hidden"
       >
         <div className="mx-auto flex max-w-lg px-1.5">
           {main.map((area) => (
@@ -161,8 +161,9 @@ function BarItem({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex flex-1 flex-col items-center gap-1 pb-2 pt-2 active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
+      className={cn('flex h-14 flex-1 items-center justify-center active:scale-95', active ? 'text-foreground' : 'text-muted-foreground')}
     >
+      <span className="sr-only">{label}</span>
       <span
         className={cn(
           'relative flex h-8 items-center justify-center rounded-full transition-colors',
@@ -175,7 +176,6 @@ function BarItem({
           <Count n={count} />
         </span>
       </span>
-      <span className="text-[11px] font-bold leading-none">{label}</span>
     </Link>
   );
 }
