@@ -68,7 +68,7 @@ export function MedalGrid({
                 </ul>
               )}
               {kind === 'indicacao' && !mine.length && (
-                <Link href="/aluno/amigos#indicar" className="mt-auto flex h-11 items-center gap-1.5 px-3 text-sm font-bold">
+                <Link href="/aluno/mais#indicar" className="mt-auto flex h-11 items-center gap-1.5 px-3 text-sm font-bold">
                   <UserPlus className="h-4 w-4" aria-hidden /> Convidar
                 </Link>
               )}
