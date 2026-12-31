@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowLeft, Camera, Download, ImagePlus, Loader2, Share2, ZoomIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { WorkoutGroupStoryShare } from '@/components/groups/group-workout-stories';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { buildWorkoutImageBlob, type WorkoutStoryTheme } from '@/lib/workout-image';
 
@@ -234,6 +235,7 @@ export function WorkoutStoryEditor({
           </Button>
         )}
       </div>
+      <WorkoutGroupStoryShare image={image?.blob ?? null} disabled={!image || generating} />
       {!canShare && image && <p className="text-center text-xs text-muted-foreground">Salve a imagem e abra o Instagram para publicar.</p>}
     </div>
   );
