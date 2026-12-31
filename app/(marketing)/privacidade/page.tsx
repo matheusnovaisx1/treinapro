@@ -54,6 +54,10 @@ export default function PrivacidadePage() {
             aos treinos dos amigos, pontos, medalhas e o tipo, o dia e os minutos de cada treino.
           </li>
           <li>
+            <strong>Stories dos grupos, se você publicar:</strong> a imagem que você montou, com sua foto, se escolher
+            uma, quem viu, as reações e os comentários.
+          </li>
+          <li>
             <strong>Indicações:</strong> se você criou a conta pelo link de um amigo, guardamos quem indicou, a data e
             quando você completou 3 dias de treino.
           </li>
@@ -199,6 +203,12 @@ export default function PrivacidadePage() {
             o link de um grupo vê o nome, a meta e o apelido de quem cuida dele.
           </li>
           <li>
+            <strong>Membros dos grupos em que você publicar um story</strong> veem, por 24 horas, seu apelido e a imagem,
+            com a foto e os dados do treino que aparecem nela, como nome, duração, exercícios, esforço e recordes. Também
+            veem as reações e os comentários, com o apelido de quem comentou. Se você publicar em mais de um grupo, os
+            membros de todos eles veem os mesmos comentários.
+          </li>
+          <li>
             <strong>Quem indicou você</strong> vê só quantas pessoas vieram pelo link e quantas já treinaram 3 dias, sem
             nomes.
           </li>
@@ -274,6 +284,10 @@ export default function PrivacidadePage() {
             <strong>Rank:</strong> ao sair do rank, seus pontos, medalhas, amigos e grupos são apagados.
           </li>
           <li>
+            <strong>Stories dos grupos:</strong> deixam de aparecer depois de 24 horas, ou quando você apaga. A imagem, as
+            reações e os comentários vencidos são apagados na limpeza diária.
+          </li>
+          <li>
             <strong>Pedido de contato:</strong> se o personal recusar, seu nome, o recado e a conversa são apagados. Se você
             cancelar ou começar com um personal, o pedido inteiro é apagado, com a conversa. Depois de 60 dias, ele deixa de aparecer e é
             apagado na limpeza seguinte.
@@ -332,7 +346,7 @@ export default function PrivacidadePage() {
       <LegalSection title="10. Segurança">
         <p>
           Usamos conexão criptografada, controle de acesso por usuário no banco de dados e armazenamento privado para fotos
-          de avaliação. Nenhum sistema é totalmente seguro. Se houver um incidente com risco ou dano relevante, avisaremos
+          de avaliação e stories dos grupos. Nenhum sistema é totalmente seguro. Se houver um incidente com risco ou dano relevante, avisaremos
           a ANPD e as pessoas afetadas, como a lei determina.
         </p>
       </LegalSection>
