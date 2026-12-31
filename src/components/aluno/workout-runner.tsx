@@ -63,6 +63,7 @@ export function WorkoutRunner({
   const [finalDuration, setFinalDuration] = useState<number>(0);
   const [loads, setLoads] = useState<Record<string, LoadEntry>>({});
   const [records, setRecords] = useState<{ name: string; weight: number }[]>([]);
+  const [performedExercises, setPerformedExercises] = useState<string[]>([]);
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
 
   // Retoma o treino que estava em andamento neste aparelho.
@@ -152,6 +153,7 @@ export function WorkoutRunner({
   function finish() {
     setFinalDuration(elapsed);
     setRestEndsAt(null);
+    setPerformedExercises(exercises.flatMap((ex, index) => (setsDone[keyFor(ex, index)] ?? 0) > 0 ? [ex.name] : []));
 
     // Detecta recordes pessoais: peso informado maior que o melhor anterior.
     const recs: { name: string; weight: number }[] = [];
@@ -364,6 +366,7 @@ export function WorkoutRunner({
         dayKey={dayKey}
         dayLabel={dayLabel}
         exerciseCount={exercises.length}
+        performedExercises={performedExercises}
         durationSeconds={finalDuration}
         loads={Object.fromEntries(
           Object.entries(loads).filter(([, v]) => v && (v.weight || v.reps))
