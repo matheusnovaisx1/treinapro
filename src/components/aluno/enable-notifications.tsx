@@ -22,11 +22,11 @@ type State = 'loading' | 'unsupported' | 'default' | 'granted' | 'denied';
 const COPY = {
   aluno: {
     title: 'Ativar avisos no celular',
-    text: 'Saiba na hora quando seu personal escrever ou mandar treino novo. Lembretes de treino e de amigos, no máximo um por dia.',
+    text: 'Saiba na hora quando seu personal escrever, marcar aula ou mandar treino novo, e quando um amigo torcer por você. Lembretes de treino, no máximo um por dia.',
   },
   personal: {
     title: 'Ativar avisos no celular',
-    text: 'Saiba na hora quando um aluno entrar, mandar mensagem ou concluir um treino.',
+    text: 'Saiba na hora quando um aluno entrar, mandar mensagem, responder uma aula ou concluir um treino.',
   },
 };
 
@@ -91,13 +91,15 @@ export function EnableNotifications({
     );
   }
 
-  // Não mostra o card quando não dá pra usar ou já está ativo.
+  // Não mostra o card quando não dá pra usar ou já está ativo. Quem bloqueou os avisos
+  // só vê como liberar em Minha conta, e não em toda visita ao Início.
   if (state === 'loading' || state === 'unsupported' || state === 'granted') return null;
+  if (state === 'denied' && !explainUnsupported) return null;
 
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
           {state === 'denied' ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">

@@ -34,13 +34,13 @@ export function EvolutionChart({ data }: { data: EvolutionPoint[] }) {
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(217 18% 25%)" />
-            <XAxis dataKey="date" tickFormatter={(d) => formatDate(d)} tick={{ fontSize: 12, fill: 'hsl(215 15% 65%)' }} />
-            <YAxis tick={{ fontSize: 12, fill: 'hsl(215 15% 65%)' }} />
-            <Tooltip labelFormatter={(d) => formatDate(d as string)} contentStyle={{ background: 'hsl(217 24% 14%)', border: '1px solid hsl(217 18% 25%)', borderRadius: 12, color: 'hsl(210 20% 96%)' }} labelStyle={{ color: 'hsl(210 20% 96%)' }} />
-            <Legend wrapperStyle={{ fontSize: 12, color: 'hsl(210 20% 96%)' }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+            <XAxis dataKey="date" tickFormatter={(d) => formatDate(d)} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
+            <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
+            <Tooltip labelFormatter={(d) => formatDate(d as string)} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, color: 'hsl(var(--foreground))' }} labelStyle={{ color: 'hsl(var(--foreground))' }} />
+            <Legend wrapperStyle={{ fontSize: 12, color: 'hsl(var(--foreground))' }} />
             <Line type="monotone" dataKey="weight" name="Peso (kg)" stroke="hsl(199 89% 60%)" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="bodyFat" name="% Gordura" stroke="hsl(24 95% 53%)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="bodyFat" name="% Gordura" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </CardContent>

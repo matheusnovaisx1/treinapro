@@ -40,13 +40,13 @@ export function ExerciseLibrary({ exercises, currentUserId }: { exercises: Exerc
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 flex-wrap gap-3">
-          <div className="relative min-w-[220px] flex-1">
+        <div className="flex w-full gap-2 sm:w-auto sm:flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input placeholder="Buscar exercício..." className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="h-12 w-32 shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

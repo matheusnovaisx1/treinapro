@@ -63,7 +63,7 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
   return (
     <div className="space-y-3">
       {!!podium && <Podium rows={all} />}
-      <ol className="space-y-1.5">
+      <ol className="-mx-1">
         {visible.map((r, i) => (
           <li key={r.n}>
             {r.n > (visible[i - 1]?.n ?? podium) + 1 && (
@@ -75,14 +75,14 @@ export function RankList({ rows, source, emptyText }: { rows: RankRow[]; source?
               code={r.profile_code}
               name={r.display_name}
               className={cn(
-                'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left',
-                r.is_me ? 'bg-accent/15 ring-2 ring-accent' : 'bg-muted/60'
+                'flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left',
+                r.is_me ? 'bg-accent/15' : 'hover:bg-foreground/5'
               )}
             >
               <span className="min-w-8 shrink-0 text-center font-display text-sm font-extrabold tabular-nums text-muted-foreground">
                 {formatPoints(r.place)}º
               </span>
-              <RankAvatar name={r.display_name} photo={r.photo} className="h-9 w-9 bg-card text-sm" />
+              <RankAvatar name={r.display_name} photo={r.photo} className="h-10 w-10 bg-foreground/10 text-sm" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold">
                   <span className="max-w-full truncate">{r.display_name}</span>

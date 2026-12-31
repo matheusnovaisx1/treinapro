@@ -50,8 +50,15 @@ export default function PrivacidadePage() {
             comentários.
           </li>
           <li>
-            <strong>Rank e grupos, se você entrar:</strong> apelido, região onde mora, amigos, grupos, pontos, medalhas
-            e o tipo, o dia e os minutos de cada treino.
+            <strong>Rank e grupos, se você entrar:</strong> apelido, região onde mora, amigos, grupos, convites, reações
+            aos treinos dos amigos, pontos, medalhas e o tipo, o dia e os minutos de cada treino.
+          </li>
+          <li>
+            <strong>Indicações:</strong> se você criou a conta pelo link de um amigo, guardamos quem indicou, a data e
+            quando você completou 3 dias de treino.
+          </li>
+          <li>
+            <strong>Avaliação do personal:</strong> a nota de 1 a 5 estrelas que o aluno der.
           </li>
           <li>
             <strong>Mensagens e agenda:</strong> textos do chat, data de envio e de leitura, e dia, hora, local, situação e
@@ -64,7 +71,8 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Busca de personal, se você usar:</strong> do personal, nome escolhido, CREF, regiões, se atende online
-            e apresentação. De quem pede contato, nome, WhatsApp, região e, se quiser, objetivo e recado.
+            e apresentação. De quem pede contato, nome, região filtrada na busca e, se quiser, objetivo e recado. Dos dois,
+            as mensagens da conversa. Não pedimos telefone.
           </li>
           <li>
             <strong>Denúncias de foto:</strong> qual foto, quem denunciou, quando e o que decidimos.
@@ -82,7 +90,7 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Avisos no celular, se você ativar:</strong> o endereço e as chaves de inscrição do navegador e o dia
-            do último aviso.
+            do último aviso. Guardamos também os avisos mostrados dentro do app e se já foram vistos.
           </li>
           <li>
             <strong>Uso do app:</strong> os dias em que sua conta entrou, sem hora nem telas visitadas. Das visitas sem
@@ -101,7 +109,8 @@ export default function PrivacidadePage() {
 
       <LegalSection title="3. App Saúde do iPhone">
         <p>
-          Só é usado se você entrar no rank e ligar essa opção no aplicativo do iPhone. O app lê seus passos, treinos e
+          O aplicativo do iPhone pergunta, ao abrir o Início, se você quer ligar essa opção. Nada é lido sem o seu aceite nem
+          enquanto você estiver fora do rank. Depois de ligada, a leitura acontece sempre que o app é aberto. Ele lê seus passos, treinos e
           medições de batimentos para confirmar que a atividade aconteceu. Enviamos ao nosso servidor apenas o tipo
           (aeróbico ou musculação), o início e o fim de cada atividade.{' '}
           <strong>Os números de passos e batimentos não saem do aparelho.</strong>
@@ -119,12 +128,12 @@ export default function PrivacidadePage() {
           </li>
           <li>
             <strong>Dados de saúde, medidas e fotos:</strong> consentimento específico, pedido antes da primeira anamnese
-            ou avaliação. Você pode retirá-lo em <strong>Minha conta</strong>. O que já foi enviado continua guardado até
+            ou avaliação. Você pode retirá-lo em <strong>Perfil → Minha conta</strong>. O que já foi enviado continua guardado até
             você pedir a eliminação ou excluir a conta.
           </li>
           <li>
             <strong>Rank, app Saúde e busca de personal:</strong> consentimento, dado ao entrar no rank, ao ligar o app Saúde,
-            ao aparecer na busca ou ao pedir contato.
+            ao aparecer na busca ou no rank dos personais ou ao pedir contato.
           </li>
           <li>
             <strong>Avisos no celular:</strong> consentimento, dado ao ativar os avisos. Você pode desligar os lembretes
@@ -156,12 +165,17 @@ export default function PrivacidadePage() {
             fotos antigas.
           </li>
           <li>
-            <strong>O personal a quem você pedir contato</strong> recebe seu nome, WhatsApp, região, objetivo e recado.
-            Nenhum outro personal vê o pedido.
+            <strong>O personal a quem você pedir contato</strong> recebe seu nome, região, objetivo, recado e as mensagens da
+            conversa. Nenhum outro personal vê o pedido.
           </li>
           <li>
             <strong>Quem treina sem personal</strong> vê, na busca, os personais que escolheram aparecer: nome, CREF,
-            regiões, apresentação e foto ou logotipo. Telefone e e-mail não aparecem.
+            regiões, apresentação, foto ou logotipo, quantidade de avaliações e, a partir de 3, a média. Telefone e e-mail
+            não aparecem.
+          </li>
+          <li>
+            <strong>A nota que você dá ao personal</strong> só aparece para você. Os outros, inclusive o personal, veem a
+            quantidade de avaliações e, a partir de 3, a média.
           </li>
           <li>
             <strong>Alunos do mesmo personal, em um desafio,</strong> veem seu nome, sua foto e quantos treinos você fez
@@ -176,9 +190,17 @@ export default function PrivacidadePage() {
             a nota divulgada.
           </li>
           <li>
+            <strong>Quem está no rank</strong> também pode encontrar você pelo apelido e enviar um pedido de amizade.
+          </li>
+          <li>
             <strong>Amigos e membros dos seus grupos</strong> veem esses mesmos dados e, no grupo, quanto você já cumpriu
-            da meta da semana. Um amigo pode receber um aviso com o seu apelido quando você o passa no rank. Quem recebe
+            da meta da semana. Amigos veem ainda o último dia em que você pontuou na semana, com os minutos, e podem
+            reagir. Não veem o tipo nem o horário do treino. Um amigo pode receber um aviso com o seu apelido quando você o passa no rank. Quem recebe
             o link de um grupo vê o nome, a meta e o apelido de quem cuida dele.
+          </li>
+          <li>
+            <strong>Quem indicou você</strong> vê só quantas pessoas vieram pelo link e quantas já treinaram 3 dias, sem
+            nomes.
           </li>
           <li>
             <strong>No rank dos personais</strong>, seus pontos entram na média da turma do seu personal, sem mostrar
@@ -186,12 +208,17 @@ export default function PrivacidadePage() {
             isso.
           </li>
           <li>
+            <strong>Se você é personal e está nesse rank,</strong> os usuários do app veem o nome que você escolheu, os pontos
+            da turma, o total de alunos ativos, as avaliações e as regiões cadastradas na busca.
+          </li>
+          <li>
             <strong>Qualquer pessoa na internet</strong> vê a página pública do personal, se ele a ativar. Logotipos
             e a foto da conta ficam em endereço público: quem tiver o link consegue abrir a imagem até ela ser trocada ou
             apagada. As fotos de avaliação ficam em área privada.
           </li>
           <li>
-            <strong>Quem você escolher</strong>, quando compartilha a imagem de um treino, medalha ou posição no rank.
+            <strong>Quem você escolher</strong>, quando compartilha a imagem de um treino, medalha, posição no rank ou resumo do
+            mês.
           </li>
           <li>
             <strong>Autoridades</strong>, quando a lei ou uma ordem válida exigir.
@@ -247,12 +274,19 @@ export default function PrivacidadePage() {
             <strong>Rank:</strong> ao sair do rank, seus pontos, medalhas, amigos e grupos são apagados.
           </li>
           <li>
-            <strong>Pedido de contato:</strong> se o personal recusar, seu nome, WhatsApp e recado são apagados. Se você
-            cancelar ou começar com um personal, o pedido inteiro é apagado. Depois de 60 dias, ele deixa de aparecer e é
+            <strong>Pedido de contato:</strong> se o personal recusar, seu nome, o recado e a conversa são apagados. Se você
+            cancelar ou começar com um personal, o pedido inteiro é apagado, com a conversa. Depois de 60 dias, ele deixa de aparecer e é
             apagado na limpeza seguinte.
           </li>
           <li>
             <strong>Busca de personal:</strong> ao sair da busca, os dados do anúncio são apagados.
+          </li>
+          <li>
+            <strong>Nota do personal e indicação:</strong> até uma das duas contas ser excluída, mesmo se o acompanhamento
+            terminar antes.
+          </li>
+          <li>
+            <strong>Avisos do app:</strong> os com mais de 60 dias são apagados quando chega um novo.
           </li>
           <li>
             <strong>Foto da conta:</strong> o arquivo é apagado quando você troca ou tira a foto, ou exclui a conta. Sair do
@@ -283,10 +317,10 @@ export default function PrivacidadePage() {
         <ul>
           <li>
             <strong>Quem treina</strong> corrige o nome, troca ou tira a foto, retira a autorização de dados de saúde e exclui a conta em{' '}
-            <strong>Minha conta</strong>.
+            <strong>Perfil → Minha conta</strong>.
           </li>
           <li>
-            <strong>Personal trainer</strong> corrige o nome e exclui a conta em <strong>Configurações</strong>.
+            <strong>Personal trainer</strong> corrige o nome e exclui a conta em <strong>Perfil → Minha conta</strong>.
           </li>
           <li>
             <strong>Para os outros pedidos</strong>, inclusive uma cópia dos dados, use o contato da seção 12.

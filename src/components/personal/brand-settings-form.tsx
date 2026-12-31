@@ -153,7 +153,7 @@ export function BrandSettingsForm({ userId, initial }: Props) {
           <div className="space-y-1.5">
             <Label>Bio / pitch curto</Label>
             <textarea
-              className="min-h-[80px] w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="min-h-[80px] w-full rounded-[0.875rem] border border-input bg-background/40 p-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               placeholder="Personal trainer especialista em emagrecimento e hipertrofia..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}

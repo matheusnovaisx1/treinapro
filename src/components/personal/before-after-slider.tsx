@@ -38,7 +38,7 @@ export function BeforeAfterSlider({
   return (
     <div
       ref={containerRef}
-      className="relative aspect-[4/5] w-full max-w-xs select-none overflow-hidden rounded-lg border bg-muted touch-none"
+      className="relative aspect-[4/5] w-full max-w-xs select-none overflow-hidden rounded-2xl bg-muted touch-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
     >

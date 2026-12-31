@@ -6,7 +6,7 @@ export type ConsentKind = 'termos' | 'dados_saude';
 // Versão do texto que a pessoa aceitou, registrada em user_consents.
 // Mudou o texto? Mude a versão: o app pede um novo aceite.
 export const CONSENT_VERSIONS: Record<ConsentKind, string> = {
-  termos: '2026-12-30',
+  termos: '2026-12-31',
   dados_saude: '2026-12-29',
 };
 

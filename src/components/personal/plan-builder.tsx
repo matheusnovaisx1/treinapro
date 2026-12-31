@@ -190,7 +190,7 @@ export function PlanBuilder({ studentId, studentName }: { studentId: string; stu
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-2xl bg-muted px-3 py-2 text-sm text-muted-foreground">
             <CalendarDays className="h-4 w-4" />
             {plan.totalWeeks} semanas · {plan.mesocycles.length} fases
           </div>

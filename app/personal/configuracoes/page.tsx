@@ -1,10 +1,7 @@
-import Link from 'next/link';
-import { Crown, ArrowRight, Palette } from 'lucide-react';
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { EditNameForm } from '@/components/edit-name-form';
-import { getPlanTier } from '@/lib/plans';
 import { LegalLinks } from '@/components/legal/legal-links';
 import { OwnerNumbersLink } from '@/components/owner-numbers-link';
 import { EnableNotifications } from '@/components/aluno/enable-notifications';
@@ -17,15 +14,12 @@ export default async function ConfiguracoesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = await supabase.from('profiles').select('full_name, email, plan').eq('id', user!.id).single();
+  const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', user!.id).single();
   const { data: push } = await supabase.from('push_prefs').select('reminders').eq('profile_id', user!.id).maybeSingle();
-  const tier = getPlanTier(profile?.plan ?? 'free');
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Configurações</h1>
-      </div>
+      <PageHeader title="Minha conta" back={{ href: '/personal/mais', label: 'Perfil' }} />
 
       <Card>
         <CardHeader>
@@ -36,40 +30,14 @@ export default async function ConfiguracoesPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="flex items-center justify-between p-5">
-          <div className="flex items-center gap-2">
-            <Palette className="h-4 w-4 text-accent" />
-            <span className="text-sm font-medium">Marca e página pública</span>
-          </div>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/personal/configuracoes/marca">
-              Editar <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="flex items-center justify-between p-5">
-          <div className="flex items-center gap-2">
-            <Crown className="h-4 w-4 text-accent" />
-            <span className="text-sm font-medium">Plano {tier.name}</span>
-          </div>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/personal/configuracoes/plano">
-              Ver planos <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <EnableNotifications explainUnsupported audience="personal" />
-      <ReminderSwitch
-        initial={push?.reminders ?? true}
-        title="Avisar quando um aluno treinar"
-        text="Um aviso a cada treino concluído. Mensagens e alunos novos sempre avisam."
-      />
+      <section id="avisos" aria-label="Avisos" className="scroll-mt-6 space-y-3">
+        <EnableNotifications explainUnsupported audience="personal" />
+        <ReminderSwitch
+          initial={push?.reminders ?? true}
+          title="Avisar quando um aluno treinar"
+          text="Um aviso a cada treino concluído. Mensagens e alunos novos sempre avisam."
+        />
+      </section>
 
       <OwnerNumbersLink />
 

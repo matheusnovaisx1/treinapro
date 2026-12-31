@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { PhotoReports } from '@/components/photo-reports';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/server';
@@ -38,7 +39,7 @@ const JOURNEYS = [
 
 function Tile({ label, value, note }: { label: string; value: number; note: string }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-3xl bg-card p-4">
       <p className="text-sm font-bold">{label}</p>
       <p className="mt-1 font-display text-4xl font-extrabold">{value.toLocaleString('pt-BR')}</p>
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
@@ -98,6 +99,7 @@ export default async function NumerosPage(props: { searchParams: Promise<{ perio
   if (!owner) notFound();
 
   const { data: report, error } = await supabase.rpc('usage_report', { p_days: period.days });
+  const { data: reported } = await supabase.rpc('photo_reports_pending');
   if (error) console.error('Falha ao montar os números de uso:', error.message);
 
   return (
@@ -112,6 +114,7 @@ export default async function NumerosPage(props: { searchParams: Promise<{ perio
           <h1 className="mt-2 font-display text-2xl font-bold">Números do app</h1>
           <p className="text-sm text-muted-foreground">Só você vê esta tela. Sua conta fica fora dos números.</p>
         </header>
+        {!!reported?.length && <PhotoReports photos={reported} />}
         {report ? <Report report={report} period={period} /> : <p>Não foi possível carregar os números. Tente de novo em instantes.</p>}
       </div>
     </main>

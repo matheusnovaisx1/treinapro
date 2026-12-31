@@ -18,7 +18,7 @@ export default function CancelamentoPage() {
 
       <LegalSection title="1. Como cancelar a assinatura">
         <p>
-          Entre em <strong>Configurações → Ver planos</strong> e toque em{' '}
+          Entre em <strong>Perfil → Planos</strong> e toque em{' '}
           <strong>Gerenciar assinatura / cancelar</strong>. O botão abre a página de cobrança da Stripe, onde você
           confirma o cancelamento. Se não conseguir, escreva para <Empresa campo="email" /> e nós cancelamos.
         </p>
@@ -74,12 +74,12 @@ export default function CancelamentoPage() {
       <LegalSection title="7. Como excluir a conta">
         <ul>
           <li>
-            <strong>Personal trainer:</strong> use <strong>Configurações → Excluir minha conta</strong>. A assinatura é
+            <strong>Personal trainer:</strong> use <strong>Perfil → Minha conta → Excluir minha conta</strong>. A assinatura é
             cancelada na hora, sem esperar o fim do período pago. Suas anotações, modelos, desafios e mensagens são
             apagados. Seus alunos continuam com os treinos, o histórico e as avaliações deles e recebem um aviso.
           </li>
           <li>
-            <strong>Quem treina:</strong> use <strong>Minha conta → Excluir minha conta</strong>. Seus treinos,
+            <strong>Quem treina:</strong> use <strong>Perfil → Minha conta → Excluir minha conta</strong>. Seus treinos,
             anamneses, avaliações, fotos, mensagens e sua participação no rank são apagados. Se você tem um personal,
             ele deixa de ver esses dados.
           </li>

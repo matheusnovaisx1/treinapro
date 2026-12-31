@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { CallClassButton, PersonalRankForm } from '@/components/personal/personal-rank-form';
 import { PersonalBoard } from '@/components/rank/personal-board';
 import { MonthSwitch } from '@/components/rank/rank-tabs';
@@ -16,7 +17,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
   const [{ data: profile }, { data: me, error }, { data: rows }, { data: progressRows }] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user!.id).single(),
     supabase.from('rank_personals').select('display_name').eq('profile_id', user!.id).maybeSingle(),
-    supabase.rpc('rank_personal_board', { p_season: current }),
+    supabase.rpc('rank_personal_profiles', { p_season: current }),
     // O passo a passo é sempre sobre o mês atual.
     supabase.rpc('rank_personal_progress', { p_season: season() }),
   ]);
@@ -37,10 +38,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Rank dos personais</h1>
-        <p className="text-muted-foreground">Seus alunos treinam, somam pontos e a sua turma sobe.</p>
-      </div>
+      <AreaTabs />
 
       {me ? (
         <section className="space-y-4 rounded-3xl bg-accent p-5 text-accent-foreground" aria-label="Sua turma">
@@ -67,7 +65,7 @@ export default async function PersonalRankPage(props: { searchParams: Promise<{ 
                   { label: 'no rank', value: progress.joined },
                   { label: `com ${PERSONAL_RULES.minDays}+ dias`, value: progress.counting },
                 ].map(({ label, value }) => (
-                  <div key={label} className="flex flex-col items-center rounded-md bg-black/10 px-1 py-2 text-center">
+                  <div key={label} className="flex flex-col items-center rounded-2xl bg-black/10 px-1 py-2 text-center">
                     <dt className="order-last text-xs font-bold">{label}</dt>
                     <dd className="font-display text-xl font-extrabold leading-tight tabular-nums">{value}</dd>
                   </div>

@@ -1,12 +1,16 @@
-// Dados usados nos Termos de Uso, na Política de Privacidade e na Política de Cancelamento.
-// null = ainda não informado: a página mostra um marcador no lugar e avisa que é uma versão
-// preliminar. Com todos preenchidos, o aviso some e o app passa a pedir o aceite dos termos.
-// Estes dados ficam públicos no site (Decreto 7.962/2013, art. 2º).
+// Quem responde pelo app, nos Termos, na Privacidade e no Cancelamento. Vem de variáveis de
+// ambiente porque o repositório é público: nunca escreva CPF ou endereço no código.
+// Sem NEXT_PUBLIC_ de propósito: só leia COMPANY em componentes de servidor.
+// Se faltar um dado, a página mostra um marcador e avisa que é preliminar. Com todos, o aviso
+// some e o app passa a pedir o aceite dos termos. As páginas são geradas no build: mudou a
+// variável, publique de novo. Os dados aparecem no site (Decreto 7.962/2013, art. 2º).
+const read = (value: string | undefined) => value?.trim() || null;
+
 export const COMPANY: Record<CompanyField, string | null> = {
-  nome: null,
-  documento: null,
-  endereco: null,
-  email: null,
+  nome: read(process.env.LEGAL_NOME),
+  documento: read(process.env.LEGAL_DOCUMENTO),
+  endereco: read(process.env.LEGAL_ENDERECO),
+  email: read(process.env.LEGAL_EMAIL),
 };
 
 export type CompanyField = 'nome' | 'documento' | 'endereco' | 'email';
@@ -24,4 +28,4 @@ export function legalReady(company: Record<CompanyField, string | null> = COMPAN
 }
 
 /** Mudou os textos? Mude esta data e, se a mudança for importante, CONSENT_VERSIONS.termos em consents.ts. */
-export const LEGAL_UPDATED_AT = '30 de dezembro de 2026';
+export const LEGAL_UPDATED_AT = '31 de dezembro de 2026';

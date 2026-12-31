@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { COMPANY, COMPANY_LABELS, LEGAL_UPDATED_AT, legalReady, type CompanyField } from '@/lib/legal';
 
-/** Dado da empresa; mostra um marcador destacado enquanto não for preenchido em src/lib/legal.ts. */
+/** Dado da empresa; mostra um marcador destacado enquanto a variável LEGAL_* não existir. */
 export function Empresa({ campo }: { campo: CompanyField }) {
   const value = COMPANY[campo];
   if (value) return <>{value}</>;

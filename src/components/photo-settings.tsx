@@ -17,10 +17,12 @@ export type PhotoState = {
   name: string;
   /** Se a foto aparece no rank; nulo para quem não está nele. */
   shown: boolean | null;
+  /** Escondida do rank por denúncias, até a revisão. */
+  hidden?: boolean;
 };
 
 /** Colocar, trocar ou tirar a foto da conta, e escolher se ela aparece no rank. */
-export function PhotoSettings({ url, uploaded, name, shown }: PhotoState) {
+export function PhotoSettings({ url, uploaded, name, shown, hidden }: PhotoState) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -93,13 +95,18 @@ export function PhotoSettings({ url, uploaded, name, shown }: PhotoState) {
         />
       </div>
       {uploaded && shown !== null && (
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border p-3">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-muted p-4">
           <span>
             <span className="block text-sm font-bold">Mostrar minha foto no rank</span>
             <span className="block text-xs text-muted-foreground">Todos que usam o app poderão ver.</span>
           </span>
           <Switch checked={shown} onCheckedChange={toggle} disabled={busy} aria-label="Mostrar minha foto no rank" />
         </label>
+      )}
+      {hidden && (
+        <p className="rounded-2xl bg-muted p-3 text-sm">
+          Sua foto recebeu denúncias e está fora do rank até ser conferida. Se preferir, troque por outra.
+        </p>
       )}
       <p className="text-xs text-muted-foreground">
         Se você tem personal, ele e quem está nos mesmos desafios que você veem sua foto.

@@ -2,14 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, AlertTriangle } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { EmptyState } from '@/components/ui/empty-state';
-import { initials, formatDate, daysSince, normalizeText } from '@/lib/utils';
+import { cn, daysSince, initials, normalizeText, plural } from '@/lib/utils';
 
 type StudentRow = {
   id: string;
@@ -36,25 +33,15 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
     });
   }, [students, query, statusFilter]);
 
-  if (!students.length) {
-    return (
-      <EmptyState
-        emoji="👋"
-        title="Nenhum aluno por enquanto"
-        description='Toque em "Convidar aluno" e mande o link pelo WhatsApp. Quem criar a conta aparece aqui.'
-      />
-    );
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar por nome ou e-mail..." className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input placeholder="Buscar aluno" aria-label="Buscar aluno" className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="h-12 w-28 shrink-0" aria-label="Quais alunos mostrar">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -65,43 +52,41 @@ export function StudentsList({ students }: { students: StudentRow[] }) {
         </Select>
       </div>
 
-      <Card>
-        <CardContent className="divide-y p-0">
-          {!filtered.length && <p className="p-6 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</p>}
-          {filtered.map((s) => {
-            const inactiveDays = daysSince(s.lastWorkoutAt);
-            const isInactive = inactiveDays === null || inactiveDays >= INACTIVITY_THRESHOLD_DAYS;
-            return (
-              <Link
-                key={s.id}
-                href={`/personal/alunos/${s.id}`}
-                className="flex flex-col gap-2 px-5 py-4 hover:bg-muted sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar className="shrink-0">
-                    <AvatarImage src={s.profile?.avatar_url ?? undefined} />
-                    <AvatarFallback>{initials(s.profile?.full_name)}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{s.profile?.full_name ?? 'Aluno'}</p>
-                    <p className="truncate text-xs text-muted-foreground">{s.profile?.email}</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:shrink-0 sm:justify-end sm:pl-0">
-                  {s.status === 'active' && isInactive && (
-                    <Badge variant={inactiveDays === null ? 'secondary' : 'destructive'} className="gap-1">
-                      {inactiveDays !== null && <AlertTriangle className="h-3 w-3" />}
-                      {inactiveDays === null ? 'Ainda não treinou' : `Sem treinar há ${inactiveDays}d`}
-                    </Badge>
-                  )}
-                  <span className="hidden text-xs text-muted-foreground sm:inline">Desde {formatDate(s.created_at)}</span>
-                  <Badge variant={s.status === 'active' ? 'success' : 'secondary'}>{s.status === 'active' ? 'Ativo' : s.status}</Badge>
-                </div>
+      <ul className="overflow-hidden rounded-3xl bg-card">
+        {!filtered.length && <li className="p-6 text-center text-sm text-muted-foreground">Nenhum aluno encontrado.</li>}
+        {filtered.map((s) => {
+          const days = daysSince(s.lastWorkoutAt);
+          const active = s.status === 'active';
+          const away = active && days !== null && days >= INACTIVITY_THRESHOLD_DAYS;
+          return (
+            <li key={s.id} className="group">
+              <Link href={`/personal/alunos/${s.id}`} className="flex items-center gap-3.5 pl-4 hover:bg-foreground/5 active:bg-foreground/5">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage src={s.profile?.avatar_url ?? undefined} alt="" className="object-cover" />
+                  <AvatarFallback className="text-sm">{initials(s.profile?.full_name)}</AvatarFallback>
+                </Avatar>
+                <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b py-3.5 pr-4 group-last:border-0">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{s.profile?.full_name ?? 'Aluno'}</span>
+                    <span className={cn('block text-sm', away ? 'font-bold text-destructive' : 'text-muted-foreground')}>
+                      {!active
+                        ? 'Inativo'
+                        : days === null
+                          ? 'Ainda não treinou'
+                          : away
+                            ? `Sem treinar há ${days} dias`
+                            : days === 0
+                              ? 'Treinou hoje'
+                              : `Último treino há ${plural(days, 'dia')}`}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/60" aria-hidden />
+                </span>
               </Link>
-            );
-          })}
-        </CardContent>
-      </Card>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

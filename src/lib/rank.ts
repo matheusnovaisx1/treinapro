@@ -1,7 +1,7 @@
 // Regras e textos do rank regional. A pontuação que vale é a do banco
 // (rank_scores em supabase/migrations/016_rank_regional.sql); se mudar um número
 // aqui, mude lá também.
-import type { FriendStatus, MedalKind } from '@/lib/supabase/database.types';
+import type { Database, FriendStatus, MedalKind } from '@/lib/supabase/database.types';
 
 /**
  * Sorteio, taxa e prêmio estão fora do rank por decisão de quem é dono do app
@@ -18,6 +18,9 @@ export const RANK_RULES = {
   minRegionParticipants: 5,
   consistencyDays: 12,
 } as const;
+
+/** Dias diferentes que a pessoa indicada precisa treinar, igual ao da migration 048. */
+export const REFERRAL_DAYS = 3;
 
 /** Regras do rank dos personais, iguais às da migration 024. */
 export const PERSONAL_RULES = {
@@ -71,16 +74,7 @@ export type RankProfile = {
   photo?: string | null;
 };
 
-export type PersonalRow = {
-  place: number;
-  total: number;
-  display_name: string;
-  slug: string | null; // página pública, se o personal ligou
-  score: number; // média da turma, com ajuste para turma pequena
-  students: number; // alunos que contam
-  is_mine: boolean; // a turma do personal ou do aluno que está vendo
-  manual: boolean;
-};
+export type PersonalRow = Database['public']['Functions']['rank_personal_profiles']['Returns'][number];
 
 /** O que falta para a turma aparecer no rank dos personais. Nulo quando já aparece. */
 export function personalNextStep(p: { students: number; joined: number; counting: number }): string | null {
@@ -207,6 +201,12 @@ export const MEDALS: Record<MedalKind, { emoji: string; label: string; how: stri
     podium: false,
   },
   regiao_campea: { emoji: '🗺️', label: 'Região campeã', how: 'Todos que pontuaram na região vencedora', podium: false },
+  indicacao: {
+    emoji: '🤝',
+    label: 'Trouxe um amigo',
+    how: `Quem trouxer alguém que crie a conta e treine em ${REFERRAL_DAYS} dias`,
+    podium: false,
+  },
 };
 
 /** Medalhas juntas por tipo, na ordem em que o app as mostra. */
@@ -224,4 +224,13 @@ export function timeInApp(since: string, now = new Date()): { value: string; uni
   if (total < 12) return { value: String(total), unit: total === 1 ? 'mês' : 'meses' };
   const years = Math.floor(total / 12);
   return { value: String(years), unit: years === 1 ? 'ano' : 'anos' };
+}
+
+/** Quantas pessoas vieram pelo link. Nulo quando ninguém veio ainda. */
+export function referralStatus({ waiting, trained }: { waiting: number; trained: number }): string | null {
+  const parts = [
+    trained && (trained === 1 ? '1 amigo já treina com você no app' : `${trained} amigos já treinam com você no app`),
+    waiting && (waiting === 1 ? '1 criou a conta e está começando' : `${waiting} criaram a conta e estão começando`),
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(' e ')}.` : null;
 }

@@ -1,8 +1,22 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "claude/**": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/lembrete-treino",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/lembrete-mensalidade",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/indicacoes",
+      "schedule": "0 13 * * *"
     },
     {
       "path": "/api/cron/fechar-rank",

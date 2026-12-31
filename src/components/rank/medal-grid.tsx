@@ -1,4 +1,5 @@
-import { Share2 } from 'lucide-react';
+import Link from 'next/link';
+import { Share2, UserPlus } from 'lucide-react';
 import { MedalBadge } from '@/components/rank/medal-badge';
 import { ShareCardDialog } from '@/components/rank/share-card';
 import { medal } from '@/lib/challenges';
@@ -28,7 +29,7 @@ export function MedalGrid({
           {earned.length ? `Você tem ${earned.length} medalha${earned.length === 1 ? '' : 's'}` : 'Suas medalhas'}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {earned.length ? 'Tem mais em disputa todo mês.' : 'Conquiste a primeira.'} A entrega é no dia 3 do mês seguinte.
+          {earned.length ? 'Tem mais em disputa todo mês.' : 'Conquiste a primeira.'} As do rank saem no dia 3 do mês seguinte.
         </p>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -39,7 +40,7 @@ export function MedalGrid({
           return (
             <li
               key={kind}
-              className={cn('flex flex-col items-center rounded-lg border bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
+              className={cn('flex flex-col items-center rounded-3xl bg-card p-4 text-center', mine.length && 'border-2 border-gold')}
             >
               <MedalBadge kind={kind} count={mine.length} />
               <p className="mt-3 text-sm font-bold leading-tight">{info.label}</p>
@@ -59,12 +60,17 @@ export function MedalGrid({
               )}
               {!!mine.length && (
                 <ul className="mt-3 space-y-0.5 text-xs font-semibold">
-                  {mine.slice(0, 3).map((m) => (
+                  {mine.map((m) => (
                     <li key={m.id}>
                       {info.podium && medal(m.place)} {seasonLabel(m.season)}
                     </li>
                   ))}
                 </ul>
+              )}
+              {kind === 'indicacao' && !mine.length && (
+                <Link href="/aluno/amigos#indicar" className="mt-auto flex h-11 items-center gap-1.5 px-3 text-sm font-bold">
+                  <UserPlus className="h-4 w-4" aria-hidden /> Convidar
+                </Link>
               )}
               {!!mine.length && (
                 <ShareCardDialog card={medalCard(name, { ...mine[0], kind })} code={friendCode}>

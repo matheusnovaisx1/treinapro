@@ -41,11 +41,11 @@ export function EndLinkCard({ studentId, otherName, as }: { studentId: string; o
       ? [
           'Seus treinos, histórico, sequência e medalhas continuam com você.',
           `${otherName} deixa de ver seus dados e recebe um aviso.`,
-          'O chat fecha, e você passa a escolher e editar seu treino.',
+          'O chat fecha, as aulas marcadas saem da agenda, e você passa a escolher e editar seu treino.',
         ]
       : [
           'O aluno continua com os treinos e o histórico, e recebe um aviso.',
-          'Você deixa de ver os dados dele. Suas anotações sobre ele são apagadas.',
+          'Você deixa de ver os dados dele. Suas anotações sobre ele e as aulas marcadas são apagadas.',
           'A vaga no seu plano fica livre. Para voltar, basta um novo convite.',
         ];
 

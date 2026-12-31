@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,13 +18,9 @@ export default async function AnamnesesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Anamneses</h1>
-          <p className="text-sm text-muted-foreground">Modelos prontos e personalizados para enviar aos seus alunos.</p>
-        </div>
+      <AreaTabs>
         <AnamneseTemplateDialog />
-      </div>
+      </AreaTabs>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {templates?.map((t) => (

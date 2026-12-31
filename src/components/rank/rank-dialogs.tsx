@@ -65,8 +65,8 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-11 px-3">
-          <CircleHelp /> Como pontuar
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Como pontuar">
+          <CircleHelp />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -80,7 +80,7 @@ export function RulesDialog({ manualOpen }: { manualOpen: boolean }) {
             [RANK_RULES.dayPoints + RANK_RULES.maxMinutes, 'pontos no máximo por dia'],
             [RANK_RULES.bestDaysPerWeek, 'melhores dias por semana'],
           ].map(([n, text]) => (
-            <div key={text} className="rounded-md bg-muted px-2 py-3">
+            <div key={text} className="rounded-2xl bg-muted px-2 py-3">
               <p className="font-display text-2xl font-extrabold">{n}</p>
               <p className="text-xs text-muted-foreground">{text}</p>
             </div>

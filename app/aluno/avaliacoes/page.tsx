@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/nav/page-header';
 import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { AssessmentUploadCard } from '@/components/aluno/assessment-upload-card';
@@ -25,10 +26,11 @@ export default async function AlunoAvaliacoesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Minhas avaliações</h1>
-        <p className="text-sm text-muted-foreground">Envie fotos e medidas quando seu personal solicitar.</p>
-      </div>
+      <PageHeader
+        title="Minhas avaliações"
+        back={{ href: '/aluno/personal', label: 'Meu personal' }}
+        text="Envie fotos e medidas quando seu personal solicitar."
+      />
 
       {!assessments?.length && (
         <EmptyState emoji="📸" title="Nenhuma avaliação ainda" description="Quando seu personal solicitar, envie suas fotos e medidas por aqui." />

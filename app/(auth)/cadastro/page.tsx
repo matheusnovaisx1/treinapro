@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, ClipboardList, Dumbbell, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage } from '@/lib/auth-errors';
-import { createOwnProfile, firstScreen } from '@/lib/create-profile';
+import { createOwnProfile, firstScreen, inviterCode } from '@/lib/create-profile';
 import type { UserRole } from '@/lib/supabase/database.types';
 import { signupPersonalSchema, type SignupPersonalInput } from '@/lib/validations/auth';
 import { Button } from '@/components/ui/button';
@@ -74,7 +74,7 @@ function SignupForm() {
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
-      options: { data: { full_name: values.fullName, role } },
+      options: { data: { full_name: values.fullName, role, indicacao: inviterCode(document.cookie) } },
     });
 
     if (error || !data.user) {
@@ -123,9 +123,9 @@ function SignupForm() {
                 type="button"
                 disabled={loading}
                 onClick={() => chooseRole(type)}
-                className="tp-tap flex w-full items-center gap-3 rounded-xl border-2 border-input p-4 text-left transition-colors hover:border-accent disabled:opacity-50"
+                className="tp-tap flex w-full items-center gap-3 rounded-2xl bg-foreground/[0.07] p-4 text-left transition-colors hover:bg-foreground/10 disabled:opacity-50"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">

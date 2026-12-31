@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { EndLinkCard } from '@/components/end-link-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { FileUp, Dumbbell, Plus, Copy, Pencil } from 'lucide-react';
+import { FileUp, Plus, Copy, Pencil } from 'lucide-react';
 import { StudentNotes } from '@/components/personal/student-notes';
 import { EvolutionChart, type EvolutionPoint } from '@/components/personal/evolution-chart';
 import { LoadProgressChart } from '@/components/load-progress-chart';
@@ -19,6 +20,8 @@ import { ExportReportButton } from '@/components/personal/export-report-button';
 import { WorkoutActiveButton } from '@/components/personal/workout-active-button';
 import { assessmentLabel, isPendingAssessment } from '@/lib/assessments';
 import { formatDate, cn, plural } from '@/lib/utils';
+import { exerciseNames, loadRecords } from '@/lib/workout-history';
+import { RecordList } from '@/components/record-list';
 import { formatDurationLabel } from '@/lib/workout-format';
 
 export function StudentTabs({
@@ -44,15 +47,7 @@ export function StudentTabs({
   templates: any[];
   evolutionData: EvolutionPoint[];
 }) {
-  // Mapa exercise_id -> nome (a partir dos treinos), para exibir as cargas.
-  const exerciseNameById = new Map<string, string>();
-  for (const w of workouts) {
-    for (const d of (w.days as any[]) ?? []) {
-      for (const e of (d.exercises as any[]) ?? []) {
-        if (e.exercise_id && e.name) exerciseNameById.set(e.exercise_id, e.name);
-      }
-    }
-  }
+  const exerciseNameById = exerciseNames(workouts);
 
   // Resumo de acompanhamento (frequência e esforço médio).
   const now = Date.now();
@@ -62,18 +57,7 @@ export function StudentTabs({
   const pseValues = workoutLogs.map((l) => l.pse).filter((v): v is number => typeof v === 'number');
   const avgPse = pseValues.length ? Math.round((pseValues.reduce((a, b) => a + b, 0) / pseValues.length) * 10) / 10 : null;
 
-  // Recordes: maior peso já registrado por exercício.
-  const bestByExercise = new Map<string, number>();
-  for (const log of workoutLogs) {
-    const loads = (log.loads as Record<string, { weight?: string }>) ?? {};
-    for (const [exId, v] of Object.entries(loads)) {
-      const wt = parseFloat(String(v?.weight ?? '').replace(',', '.'));
-      if (!isNaN(wt) && wt > 0) bestByExercise.set(exId, Math.max(bestByExercise.get(exId) ?? 0, wt));
-    }
-  }
-  const records = Array.from(bestByExercise.entries())
-    .map(([exId, weight]) => ({ name: exerciseNameById.get(exId) ?? 'Exercício', weight }))
-    .sort((a, b) => b.weight - a.weight);
+  const records = loadRecords(workoutLogs, exerciseNameById);
 
   return (
     <Tabs defaultValue="treinos">
@@ -89,24 +73,9 @@ export function StudentTabs({
       <TabsContent value="dados" className="space-y-6">
         <EvolutionChart data={evolutionData} />
         <LoadProgressChart logs={workoutLogs} exerciseNameById={exerciseNameById} />
-        {records.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">🏆 Recordes de carga</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-                {records.map((r) => (
-                  <li key={r.name} className="flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-                    <span className="truncate">{r.name}</span>
-                    <span className="shrink-0 font-bold text-accent">{r.weight}kg</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
+        <RecordList title="Recordes de carga" records={records} />
         <StudentNotes studentId={studentId} initialNotes={notes} />
+        <EndLinkCard studentId={studentId} otherName={studentName} as="personal" />
       </TabsContent>
 
       {/* ANAMNESE */}
@@ -154,7 +123,7 @@ export function StudentTabs({
               {!!Object.keys(a.data ?? {}).length && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {Object.entries(a.data).map(([key, value]) => (
-                    <div key={key} className="rounded-md bg-muted p-3">
+                    <div key={key} className="rounded-2xl bg-muted p-3">
                       <p className="text-xs capitalize text-muted-foreground">{key}</p>
                       <p className="font-semibold">{String(value)}</p>
                     </div>
@@ -173,13 +142,13 @@ export function StudentTabs({
 
       {/* TREINOS */}
       <TabsContent value="treinos" className="space-y-4">
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" asChild>
+        <div className="flex gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
+          <Button variant="outline" asChild>
             <Link href={`/personal/alunos/${studentId}/treino/importar`}>
               <FileUp className="h-4 w-4" /> Importar
             </Link>
           </Button>
-          <Button size="sm" variant="accent" asChild>
+          <Button variant="accent" asChild>
             <Link href={`/personal/alunos/${studentId}/treino/novo`}>
               <Plus className="h-4 w-4" /> Novo treino
             </Link>
@@ -188,31 +157,27 @@ export function StudentTabs({
         {!workouts.length && <EmptyState emoji="🏋️" title="Nenhum treino ainda" description="Monte a primeira rotina de treino para este aluno." />}
         {workouts.map((w) => (
           <Card key={w.id}>
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent">
-                  <Dumbbell className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="font-medium">{w.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {w.start_date && `Desde ${formatDate(w.start_date)}, `}
-                    {w.end_date && `até ${formatDate(w.end_date)}, `}
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display font-bold leading-tight">{w.name}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {w.is_extra && 'Extra, '}
                     {plural((w.days ?? []).length, 'dia')}
+                    {w.end_date && `, até ${formatDate(w.end_date)}`}
                   </p>
                 </div>
+                <Badge variant={w.is_active ? 'success' : 'secondary'}>{w.is_active ? 'Ativo' : 'Encerrado'}</Badge>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {w.is_extra && <Badge variant="secondary">Extra</Badge>}
-                <Badge variant={w.is_active ? 'success' : 'secondary'}>{w.is_active ? 'Ativo' : 'Encerrado'}</Badge>
-                <Button size="sm" variant="ghost" asChild>
+                <Button size="sm" variant="outline" asChild>
                   <Link href={`/personal/alunos/${studentId}/treino/${w.id}/editar`}>
-                    <Pencil className="h-4 w-4" /> Editar
+                    <Pencil /> Editar
                   </Link>
                 </Button>
-                <Button size="sm" variant="ghost" asChild>
+                <Button size="sm" variant="outline" asChild>
                   <Link href={`/personal/alunos/${studentId}/treino/novo?clone=${w.id}`}>
-                    <Copy className="h-4 w-4" /> Clonar
+                    <Copy /> Clonar
                   </Link>
                 </Button>
                 <WorkoutActiveButton workout={w} studentId={studentId} />
@@ -226,15 +191,15 @@ export function StudentTabs({
       <TabsContent value="feedbacks" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2 text-sm">
-            <span className="rounded-md bg-muted px-2.5 py-1">
+            <span className="rounded-2xl bg-muted px-2.5 py-1">
               <strong>{workoutLogs.length}</strong> treino{workoutLogs.length === 1 ? '' : 's'}
             </span>
-            <span className="rounded-md bg-muted px-2.5 py-1">
+            <span className="rounded-2xl bg-muted px-2.5 py-1">
               <strong>{last30}</strong> nos últimos 30 dias
             </span>
             {avgPse !== null && (
-              <span className="rounded-md bg-muted px-2.5 py-1">
-                PSE médio <strong>{avgPse}</strong>
+              <span className="rounded-2xl bg-muted px-2.5 py-1">
+                Esforço médio <strong>{avgPse}</strong>
               </span>
             )}
           </div>
@@ -257,7 +222,7 @@ export function StudentTabs({
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">PSE</span>
+                    <span className="text-xs text-muted-foreground">Esforço</span>
                     <Badge variant={log.pse >= 8 ? 'destructive' : log.pse >= 5 ? 'accent' : 'success'}>{log.pse}/10</Badge>
                   </div>
                 </div>

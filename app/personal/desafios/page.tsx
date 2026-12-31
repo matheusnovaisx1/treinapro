@@ -1,3 +1,4 @@
+import { AreaTabs } from '@/components/nav/area-tabs';
 import { createClient } from '@/lib/supabase/server';
 import { CreateChallengeDialog } from '@/components/personal/create-challenge-dialog';
 import { ChallengeActions } from '@/components/personal/challenge-actions';
@@ -26,15 +27,9 @@ export default async function DesafiosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Desafios</h1>
-          <p className="text-sm text-muted-foreground">
-            Crie competições entre seus alunos e acompanhe o ranking de treinos.
-          </p>
-        </div>
+      <AreaTabs>
         <CreateChallengeDialog />
-      </div>
+      </AreaTabs>
 
       {list.length ? (
         <div className="grid gap-6 lg:grid-cols-2">

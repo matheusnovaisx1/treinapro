@@ -22,8 +22,8 @@ export default function TermosPage() {
         <ul>
           <li>
             <strong>Para quem treina:</strong> treinos prontos, montados por você, importados de outro aplicativo ou
-            enviados pelo seu personal; registro de cargas e séries; sequência de dias; rank do Distrito Federal,
-            grupos e medalhas.
+            enviados pelo seu personal; registro de cargas e séries; sequência de dias; resumo do mês; rank do Distrito
+            Federal, amigos, grupos e medalhas.
           </li>
           <li>
             <strong>Para o personal trainer:</strong> montagem de treinos e modelos, anamnese, avaliação física com
@@ -74,8 +74,16 @@ export default function TermosPage() {
       <LegalSection title="5. Busca de personal">
         <ul>
           <li>
-            O personal pode aparecer na busca do app, e quem treina sem personal pode pedir contato. A ordem da lista muda
-            a cada dia e não é uma recomendação.
+            O personal pode aparecer na busca do app, e quem treina sem personal pode pedir contato e conversar com ele por
+            aqui antes de fechar.
+          </li>
+          <li>
+            Sem procurar por um nome, a lista mostra primeiro quem tem a melhor média de avaliações. A ordem dos demais
+            muda a cada dia. Ninguém paga para aparecer antes, e a posição não é uma recomendação nossa.
+          </li>
+          <li>
+            Só alunos ativos do personal podem dar nota, de 1 a 5 estrelas. A média aparece a partir de 3 avaliações. É
+            proibido combinar, comprar ou pressionar por notas.
           </li>
           <li>
             <strong>O TreinaPro só apresenta as pessoas.</strong> O CREF é informado pelo personal e o app não confere.
@@ -85,7 +93,7 @@ export default function TermosPage() {
             Preço, horários, local e forma das aulas são combinados entre personal e aluno, e o serviço é responsabilidade
             do personal.
           </li>
-          <li>O personal só pode usar o contato recebido para responder àquele pedido.</li>
+          <li>O personal só pode usar os dados do pedido e da conversa para responder àquela pessoa.</li>
         </ul>
       </LegalSection>
 
@@ -181,7 +189,14 @@ export default function TermosPage() {
             {RANK_RULES.bestDaysPerWeek} melhores dias da semana. Treino digitado, quando liberado, aparece com a marca
             “manual” e não vale medalha.
           </li>
-          <li>Nos grupos só entra quem recebe o link e aceita. Quem cuida do grupo pode remover participantes.</li>
+          <li>
+            Nos grupos só entra quem recebe um convite ou o link e aceita. Quem administra o grupo pode remover
+            participantes e escolher outros administradores.
+          </li>
+          <li>
+            A medalha de indicação vale quando alguém cria uma conta nova para treinar pelo seu link e treina em 3 dias
+            diferentes. É uma por mês e não vale dinheiro nem desconto.
+          </li>
           <li>
             O personal pode criar desafios entre seus alunos, que são incluídos automaticamente. A classificação conta
             os treinos registrados no período.

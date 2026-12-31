@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 export function ReminderSwitch({
   initial,
   title = 'Lembretes de treino',
-  text = 'Sequência para acabar, desafio quase ganho e, se você parou, um convite por semana. O aviso de amigos fica no rank.',
+  text = 'Sequência para acabar, desafio quase ganho e, se você parou, um convite por semana. O aviso de amigos fica em Rank, Amigos.',
 }: {
   initial: boolean;
   title?: string;
