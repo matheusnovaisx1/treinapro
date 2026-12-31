@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { shareWorkoutImage } from '@/lib/share';
+import { WorkoutStoryEditor } from '@/components/aluno/workout-story-editor';
 import { MANUAL_RULES } from '@/lib/rank';
 import { computeStreak } from '@/lib/streak';
 import { dayInBrasilia, plural } from '@/lib/utils';
@@ -36,6 +36,7 @@ export function PseModal({
   dayKey,
   dayLabel,
   exerciseCount,
+  performedExercises = [],
   durationSeconds,
   loads,
   records = [],
@@ -50,6 +51,7 @@ export function PseModal({
   dayKey: string;
   dayLabel: string;
   exerciseCount: number;
+  performedExercises?: string[];
   durationSeconds?: number;
   loads?: Record<string, { weight?: string; reps?: string }>;
   records?: { name: string; weight: number }[];
@@ -64,7 +66,7 @@ export function PseModal({
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
   // 'form' = escolher PSE; 'done' = concluído, mostra opção de compartilhar.
-  const [step, setStep] = useState<'form' | 'done'>('form');
+  const [step, setStep] = useState<'form' | 'done' | 'share'>('form');
 
   // Celebra ao chegar na tela de conclusão (extra se bateu recorde).
   useEffect(() => {
@@ -110,19 +112,13 @@ export function PseModal({
     setStep('done');
   }
 
-  const [sharing, setSharing] = useState(false);
-  async function handleShare() {
-    setSharing(true);
-    const result = await shareWorkoutImage({ dayLabel, exerciseCount, pse, durationSeconds, records });
-    setSharing(false);
-    if (result === 'downloaded') toast.success('Imagem baixada! Poste no seu app favorito.');
-    else if (result === 'copied') toast.success('Resumo copiado! Cole onde quiser postar.');
-    else if (result === 'unsupported') toast.error('Seu navegador não permite compartilhar por aqui.');
+  function handleShare() {
+    setStep('share');
   }
 
   // Fechar pelo X/overlay depois de concluído também leva ao início.
   function handleOpenChange(v: boolean) {
-    if (!v && step === 'done') {
+    if (!v && step !== 'form') {
       goToDashboard();
       return;
     }
@@ -179,7 +175,7 @@ export function PseModal({
               </Button>
             </DialogFooter>
           </>
-        ) : (
+        ) : step === 'done' ? (
           <>
             <DialogHeader>
               <div className="tp-celebrate mx-auto">
@@ -187,7 +183,7 @@ export function PseModal({
               </div>
               <DialogTitle className="text-center">Mandou bem!</DialogTitle>
               <DialogDescription className="text-center">
-                Treino registrado. Que tal mostrar pra galera?
+                Treino registrado. Personalize um story para compartilhar com a galera.
               </DialogDescription>
             </DialogHeader>
 
@@ -240,14 +236,25 @@ export function PseModal({
                   <Trophy className="h-4 w-4" /> Contar {minutes} min no rank
                 </Button>
               )}
-              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare} disabled={sharing}>
-                <Share2 className="h-4 w-4" /> {sharing ? 'Gerando imagem…' : 'Compartilhar treino'}
+              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare}>
+                <Share2 className="h-4 w-4" /> Personalizar story
               </Button>
               <Button variant="ghost" onClick={goToDashboard}>
                 Voltar ao início
               </Button>
             </div>
           </>
+        ) : (
+          <WorkoutStoryEditor
+            dayLabel={dayLabel}
+            exerciseCount={performedExercises.length}
+            exerciseNames={performedExercises}
+            pse={pse}
+            durationSeconds={durationSeconds}
+            streak={streak.current}
+            records={records}
+            onBack={() => setStep('done')}
+          />
         )}
       </DialogContent>
     </Dialog>
