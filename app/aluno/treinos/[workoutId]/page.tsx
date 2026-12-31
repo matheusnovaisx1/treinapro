@@ -58,7 +58,7 @@ export default async function TreinoExecucaoPage(props: {
   const [{ data: measured }, { data: manual }, { data: rankMe }, { data: manualOpen }] = await Promise.all([
     supabase.from('rank_activities').select('started_at, ended_at').eq('profile_id', user!.id).order('started_at', { ascending: false }).limit(1000),
     supabase.from('rank_manual_activities').select('day, minutes').eq('profile_id', user!.id).order('day', { ascending: false }).limit(1000),
-    supabase.from('rank_participants').select('profile_id').eq('profile_id', user!.id).maybeSingle(),
+    supabase.from('rank_participants').select('profile_id, health_consent_at').eq('profile_id', user!.id).maybeSingle(),
     supabase.rpc('rank_manual_open'),
   ]);
 
@@ -66,6 +66,8 @@ export default async function TreinoExecucaoPage(props: {
     <WorkoutRunner
       workoutId={workout.id}
       studentId={student.id}
+      userId={user!.id}
+      healthConsented={!!rankMe?.health_consent_at}
       dayKey={day.key}
       dayLabel={day.label}
       exercises={exercises}

@@ -38,6 +38,8 @@ type Exercise = {
 export function WorkoutRunner({
   workoutId,
   studentId,
+  userId,
+  healthConsented = false,
   dayKey,
   dayLabel,
   exercises,
@@ -48,6 +50,8 @@ export function WorkoutRunner({
 }: {
   workoutId: string;
   studentId: string;
+  userId: string;
+  healthConsented?: boolean;
   dayKey: string;
   dayLabel: string;
   exercises: Exercise[];
@@ -61,6 +65,7 @@ export function WorkoutRunner({
   const [now, setNow] = useState<number>(Date.now());
   const [setsDone, setSetsDone] = useState<Record<string, number>>({});
   const [finalDuration, setFinalDuration] = useState<number>(0);
+  const [finishedAt, setFinishedAt] = useState<number | null>(null);
   const [loads, setLoads] = useState<Record<string, LoadEntry>>({});
   const [records, setRecords] = useState<{ name: string; weight: number }[]>([]);
   const [performedExercises, setPerformedExercises] = useState<string[]>([]);
@@ -151,7 +156,10 @@ export function WorkoutRunner({
   }
 
   function finish() {
-    setFinalDuration(elapsed);
+    if (startAt === null) return;
+    const endedAt = Date.now();
+    setFinalDuration(Math.floor((endedAt - startAt) / 1000));
+    setFinishedAt(endedAt);
     setRestEndsAt(null);
     setPerformedExercises(exercises.flatMap((ex, index) => (setsDone[keyFor(ex, index)] ?? 0) > 0 ? [ex.name] : []));
 
@@ -358,6 +366,10 @@ export function WorkoutRunner({
       )}
 
       <PseModal
+        userId={userId}
+        healthConsented={healthConsented}
+        sessionStartedAt={startAt ?? undefined}
+        sessionEndedAt={finishedAt ?? undefined}
         open={pseOpen}
         onOpenChange={setPseOpen}
         onSaved={handleSaved}
