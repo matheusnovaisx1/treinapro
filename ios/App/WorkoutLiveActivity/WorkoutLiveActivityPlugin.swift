@@ -112,12 +112,19 @@ public class WorkoutLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private static func payload(_ state: WorkoutActivityAttributes.ContentState) -> [String: Any] {
-        [
+        let restEndsAt: Any
+        if let date = state.restEndsAt {
+            restEndsAt = date.timeIntervalSince1970 * 1000
+        } else {
+            restEndsAt = NSNull()
+        }
+
+        return [
             "active": true,
             "startedAt": state.startedAt.timeIntervalSince1970 * 1000,
             "currentIndex": state.currentExerciseIndex,
             "completedSets": state.completedSets,
-            "restEndsAt": state.restEndsAt.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull(),
+            "restEndsAt": restEndsAt,
             "updatedAt": state.updatedAt.timeIntervalSince1970 * 1000
         ]
     }
