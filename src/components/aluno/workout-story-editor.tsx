@@ -27,7 +27,7 @@ export function WorkoutStoryEditor({
   dayLabel: string;
   exerciseCount: number;
   exerciseNames: string[];
-  pse: number;
+  pse: number | null;
   durationSeconds?: number;
   streak: number;
   records: { name: string; weight: number }[];
