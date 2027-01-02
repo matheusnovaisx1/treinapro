@@ -13,6 +13,7 @@ import {
   readCompletedWorkoutMetrics,
   type CompletedWorkoutMetrics,
   type HealthSummary,
+  type RankActivity,
 } from '@/lib/health';
 import { formatPoints, RANK_RULES } from '@/lib/rank';
 import { Button } from '@/components/ui/button';
@@ -40,13 +41,17 @@ async function loadHealth() {
 
 type SyncResult = { added: number; valid: number; summary: HealthSummary };
 
-async function syncNow(requestPermissions = false): Promise<SyncResult | null> {
+async function syncNow(requestPermissions = false, extraItems: RankActivity[] = []): Promise<SyncResult | null> {
   const native = await loadHealth();
   if (!native) return null;
   if (requestPermissions) {
     await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts', 'calories', 'exerciseTime', 'distance'] });
   }
-  const { activities: items, summary } = await collectActivities(native.Health);
+  const { activities, summary } = await collectActivities(native.Health);
+  const uniqueItems = new Map(
+    [...activities, ...extraItems].map((item) => [`${item.kind}:${item.start}:${item.end}`, item])
+  );
+  const items = [...uniqueItems.values()];
   if (!items.length) return { added: 0, valid: 0, summary };
   const { data, error } = await createClient().rpc('rank_sync', { p_items: items.slice(-500) });
   if (error) throw error;
@@ -79,7 +84,7 @@ export async function syncCompletedWorkout(
 
   let added = 0;
   try {
-    added = (await syncNow())?.added ?? 0;
+    added = (await syncNow(false, metrics ? [metrics.rankActivity] : []))?.added ?? 0;
   } catch (err) {
     console.error('Falha ao atualizar o ranking com o app Saúde:', err);
   }
