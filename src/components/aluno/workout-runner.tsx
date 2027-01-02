@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Circle, Play, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,10 +14,39 @@ import { cn, plural } from '@/lib/utils';
 import { clearSession, loadSession, saveSession, sessionKey } from '@/lib/workout-session';
 import { playRestOver, prepareRestSound } from '@/lib/sound';
 import { useWakeLock } from '@/lib/use-wake-lock';
+import { endWorkoutActivity, getWorkoutActivityState, syncWorkoutActivity, type WorkoutActivityExercise, type WorkoutActivityState, type WorkoutActivitySnapshot } from '@/lib/workout-live-activity';
 import { formatScheme, groupConsecutive, restAfterSet, supersetLabel, formatClock, tapSet } from '@/lib/workout-format';
 
 const keyFor = (ex: Exercise, index: number) => ex.uid ?? `i-${index}`;
 const setCount = (ex: Exercise) => Math.max(1, Number(ex.sets) || 1);
+
+function activitySnapshot(
+  sessionID: string,
+  workoutName: string,
+  startedAt: number,
+  exercises: Exercise[],
+  setsDone: Record<string, number>,
+  restEndsAt: number | null
+): WorkoutActivitySnapshot {
+  const activityExercises: WorkoutActivityExercise[] = exercises.map((ex, index) => ({
+    name: ex.name,
+    totalSets: setCount(ex),
+    restSeconds: Math.max(0, Number(ex.rest_seconds) || 0),
+    restsAfterSet: !ex.group || ex.group !== exercises[index + 1]?.group,
+  }));
+  const completedSets = exercises.map((ex, index) => setsDone[keyFor(ex, index)] ?? 0);
+  const firstIncomplete = exercises.findIndex((ex, index) => completedSets[index] < setCount(ex));
+  return {
+    sessionID,
+    workoutName,
+    startedAt,
+    currentIndex: firstIncomplete >= 0 ? firstIncomplete : Math.max(0, exercises.length - 1),
+    completedSets,
+    restEndsAt,
+    updatedAt: Date.now(),
+    exercises: activityExercises,
+  };
+};
 
 export type LoadEntry = { weight?: string; reps?: string };
 
@@ -73,6 +102,50 @@ export function WorkoutRunner({
 
   // Retoma o treino que estava em andamento neste aparelho.
   const storageKey = sessionKey(studentId, workoutId, dayKey);
+  const [liveActivityReady, setLiveActivityReady] = useState(false);
+
+  const applyLiveActivityState = useCallback((state: WorkoutActivityState) => {
+    if (!state.active || typeof state.startedAt !== 'number') return;
+    setStartAt(state.startedAt);
+    setNow(Date.now());
+    setSetsDone(Object.fromEntries(exercises.map((ex, index) => [keyFor(ex, index), state.completedSets?.[index] ?? 0])));
+    setRestEndsAt(state.restEndsAt ?? null);
+  }, [exercises]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function restore() {
+      const state = await getWorkoutActivityState(storageKey);
+      if (!cancelled && state?.active) applyLiveActivityState(state);
+      return state;
+    }
+    void restore().finally(() => {
+      if (!cancelled) setLiveActivityReady(true);
+    });
+    const restoreOnForeground = () => {
+      if (document.visibilityState === 'visible') void restore();
+    };
+    document.addEventListener('visibilitychange', restoreOnForeground);
+    window.addEventListener('focus', restoreOnForeground);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', restoreOnForeground);
+      window.removeEventListener('focus', restoreOnForeground);
+    };
+  }, [storageKey, exercises, applyLiveActivityState]);
+
+  useEffect(() => {
+    if (startAt === null || saved || pseOpen || !liveActivityReady) return;
+    const snapshot = activitySnapshot(storageKey, dayLabel, startAt, exercises, setsDone, restEndsAt);
+    let cancelled = false;
+    void syncWorkoutActivity(snapshot).then((state) => {
+      if (!cancelled && state?.active && (state.updatedAt ?? 0) > snapshot.updatedAt) applyLiveActivityState(state);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey, dayLabel, startAt, setsDone, restEndsAt, saved, pseOpen, liveActivityReady, exercises, applyLiveActivityState]);
+
   useEffect(() => {
     const saved = loadSession(storageKey);
     if (!saved) return;
@@ -161,6 +234,7 @@ export function WorkoutRunner({
     setFinalDuration(Math.floor((endedAt - startAt) / 1000));
     setFinishedAt(endedAt);
     setRestEndsAt(null);
+    void endWorkoutActivity(storageKey);
     setPerformedExercises(exercises.flatMap((ex, index) => (setsDone[keyFor(ex, index)] ?? 0) > 0 ? [ex.name] : []));
 
     // Detecta recordes pessoais: peso informado maior que o melhor anterior.
