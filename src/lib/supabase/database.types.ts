@@ -913,6 +913,21 @@ export type Database = {
         Args: { p_group: string };
         Returns: { team_days: number; team_goal: number; best_name: string | null; best_points: number | null }[];
       };
+      rank_account_friends: {
+        Args: { p_season: string };
+        Returns: {
+          friendship_id: string;
+          profile_id: string;
+          display_name: string;
+          photo: string | null;
+          place: number;
+          points: number;
+          group_id: string | null;
+          group_name: string | null;
+          group_place: number | null;
+          group_points: number | null;
+        }[];
+      };
       // Stories efêmeros dos grupos do rank (ver migration 047)
       rank_group_story_create: {
         Args: { p_storage_path: string; p_group_ids: string[] };
