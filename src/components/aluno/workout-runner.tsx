@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Circle, Play, Timer } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -104,13 +104,13 @@ export function WorkoutRunner({
   const storageKey = sessionKey(studentId, workoutId, dayKey);
   const [liveActivityReady, setLiveActivityReady] = useState(false);
 
-  function applyLiveActivityState(state: WorkoutActivityState) {
+  const applyLiveActivityState = useCallback((state: WorkoutActivityState) => {
     if (!state.active || typeof state.startedAt !== 'number') return;
     setStartAt(state.startedAt);
     setNow(Date.now());
     setSetsDone(Object.fromEntries(exercises.map((ex, index) => [keyFor(ex, index), state.completedSets?.[index] ?? 0])));
     setRestEndsAt(state.restEndsAt ?? null);
-  }
+  }, [exercises]);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,10 +132,10 @@ export function WorkoutRunner({
       document.removeEventListener('visibilitychange', restoreOnForeground);
       window.removeEventListener('focus', restoreOnForeground);
     };
-  }, [storageKey, exercises]);
+  }, [storageKey, exercises, applyLiveActivityState]);
 
   useEffect(() => {
-    if (startAt === null || saved || !liveActivityReady) return;
+    if (startAt === null || saved || pseOpen || !liveActivityReady) return;
     const snapshot = activitySnapshot(storageKey, dayLabel, startAt, exercises, setsDone, restEndsAt);
     let cancelled = false;
     void syncWorkoutActivity(snapshot).then((state) => {
@@ -144,7 +144,7 @@ export function WorkoutRunner({
     return () => {
       cancelled = true;
     };
-  }, [storageKey, dayLabel, startAt, setsDone, restEndsAt, saved, liveActivityReady, exercises]);
+  }, [storageKey, dayLabel, startAt, setsDone, restEndsAt, saved, pseOpen, liveActivityReady, exercises, applyLiveActivityState]);
 
   useEffect(() => {
     const saved = loadSession(storageKey);
