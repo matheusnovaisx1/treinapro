@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { PhotoSettings } from '@/components/photo-settings';
 import { EditNameForm } from '@/components/edit-name-form';
-import { AccountFriendsList } from '@/components/rank/account-friends-list';
+import { AccountFriendsList, type AccountFriend } from '@/components/rank/account-friends-list';
+import { season } from '@/lib/rank';
 
 export default async function AlunoContaPage() {
   const supabase = createClient();
@@ -11,15 +12,34 @@ export default async function AlunoContaPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: profile }, { data: rank }, { data: photoHidden }, { data: relations }] = await Promise.all([
+  const [{ data: profile }, { data: rank }, { data: photoHidden }, { data: friendRows }] = await Promise.all([
     supabase.from('profiles').select('full_name, avatar_url, photo_name').eq('id', user!.id).single(),
     supabase.from('rank_participants').select('show_photo').eq('profile_id', user!.id).maybeSingle(),
     supabase.rpc('photo_hidden_mine'),
-    supabase.rpc('rank_friends'),
+    supabase.rpc('rank_account_friends', { p_season: season() }),
   ]);
-  const friends = (relations ?? [])
-    .filter((friend) => friend.status === 'amigos')
-    .map((friend) => ({ id: friend.id, display_name: friend.display_name }));
+
+  const friendsById = new Map<string, AccountFriend>();
+  for (const row of friendRows ?? []) {
+    const friend = friendsById.get(row.friendship_id) ?? {
+      id: row.friendship_id,
+      display_name: row.display_name,
+      photo: row.photo,
+      place: row.place,
+      points: row.points,
+      groups: [],
+    };
+    if (row.group_id && row.group_name && row.group_place !== null && row.group_points !== null) {
+      friend.groups.push({
+        id: row.group_id,
+        name: row.group_name,
+        place: row.group_place,
+        points: row.group_points,
+      });
+    }
+    friendsById.set(row.friendship_id, friend);
+  }
+  const friends = [...friendsById.values()];
 
   return (
     <div className="mx-auto max-w-md space-y-5">
