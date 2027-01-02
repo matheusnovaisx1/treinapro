@@ -146,7 +146,8 @@ export function PseModal({
     try {
       const result = await shareWorkoutImage({
         dayLabel,
-        exerciseCount,
+        exerciseCount: performedExercises.length || exerciseCount,
+        exerciseNames: performedExercises,
         pse,
         streak: streak.current,
         durationSeconds,
