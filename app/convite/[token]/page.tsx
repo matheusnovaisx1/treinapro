@@ -84,7 +84,7 @@ export default function ConviteTokenPage() {
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       toast.error('Não foi possível vincular sua conta', {
-        description: body.error === 'PLAN_LIMIT_REACHED' ? 'Este personal atingiu o limite do plano gratuito.' : body.error,
+        description: body.error === 'PLAN_LIMIT_REACHED' ? 'Este personal atingiu o limite do plano gratuito.' : 'Entre com a conta que você acabou de criar e abra este convite de novo.',
       });
       setLoading(false);
       return;

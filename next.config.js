@@ -4,6 +4,23 @@ process.env.APP_VERSION ||= process.env.VERCEL_DEPLOYMENT_ID || String(Date.now(
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          // Nenhum outro site pode abrir o app dentro dele para enganar quem toca.
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // O endereço de um convite não vai junto para outros sites.
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
+  },
   env: { NEXT_PUBLIC_APP_VERSION: process.env.APP_VERSION },
   images: {
     remotePatterns: [

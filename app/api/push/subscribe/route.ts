@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { isPushEndpoint } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
 
 // POST /api/push/subscribe  { endpoint, keys: { p256dh, auth } }
 // Guarda a inscrição de push do dispositivo atual para o usuário logado.
+export const runtime = 'nodejs';
+
 export async function POST(request: Request) {
   const supabase = createClient();
   const {
@@ -14,7 +17,7 @@ export async function POST(request: Request) {
   }
 
   const sub = await request.json().catch(() => null);
-  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+  if (!isPushEndpoint(sub?.endpoint) || !sub?.keys?.p256dh || !sub?.keys?.auth) {
     return NextResponse.json({ error: 'INVALID_SUBSCRIPTION' }, { status: 400 });
   }
 
@@ -30,7 +33,8 @@ export async function POST(request: Request) {
   );
 
   if (error) {
-    return NextResponse.json({ error: 'SAVE_FAILED', detail: error.message }, { status: 500 });
+    console.error('Falha ao salvar a inscrição de avisos:', error.message);
+    return NextResponse.json({ error: 'SAVE_FAILED' }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
