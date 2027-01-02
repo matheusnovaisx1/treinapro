@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 const storageKey = (userId: string) => `rank-health:${userId}`;
 
 const HEALTH_TEXT =
-  'O TreinaPro vai ler seus passos, treinos e batimentos no app Saúde para calcular seus pontos no rank. Só o tipo, o início e o fim de cada treino são enviados. Passos, calorias e batimentos ficam no celular. Você pode desligar quando quiser.';
+  'O TreinaPro lê seus passos, treinos e batimentos para calcular os pontos do rank. Calorias ativas, tempo de exercício e distância são lidos para mostrar o resumo do dia. Só o tipo, o início e o fim de cada treino são enviados ao rank; os outros dados ficam no celular. Você pode desligar quando quiser.';
 
 async function loadHealth() {
   const { Capacitor } = await import('@capacitor/core');
@@ -40,9 +40,12 @@ async function loadHealth() {
 
 type SyncResult = { added: number; valid: number; summary: HealthSummary };
 
-async function syncNow(): Promise<SyncResult | null> {
+async function syncNow(requestPermissions = false): Promise<SyncResult | null> {
   const native = await loadHealth();
   if (!native) return null;
+  if (requestPermissions) {
+    await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts', 'calories', 'exerciseTime', 'distance'] });
+  }
   const { activities: items, summary } = await collectActivities(native.Health);
   if (!items.length) return { added: 0, valid: 0, summary };
   const { data, error } = await createClient().rpc('rank_sync', { p_items: items.slice(-500) });
@@ -93,7 +96,7 @@ async function turnOn(userId: string, joined: boolean) {
   const native = await loadHealth();
   if (!native) return false;
   if (joined) await saveConsent(true);
-  await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts'] });
+  await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts', 'calories', 'exerciseTime', 'distance'] });
   localStorage.setItem(storageKey(userId), joined ? '1' : 'aceito');
   return true;
 }
@@ -243,7 +246,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
         setAskOpen(false);
         setState('on');
       }
-      const synced = await syncNow();
+      const synced = await syncNow(state === 'on');
       setResult(synced);
       if (synced?.added) toast.success(synced.added === 1 ? '1 atividade nova no rank!' : `${synced.added} atividades novas no rank!`);
       router.refresh();
@@ -294,9 +297,14 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
         </p>
         {state === 'off' && <p className="text-sm text-muted-foreground">Ligue para somar pontos automaticamente.</p>}
         {state === 'on' && (
-          <button type="button" onClick={disconnect} disabled={busy} className="py-1 text-sm text-muted-foreground underline">
-            Desligar
-          </button>
+          <>
+            <button type="button" onClick={disconnect} disabled={busy} className="py-1 text-sm text-muted-foreground underline">
+              Desligar
+            </button>
+            <p className="text-xs text-muted-foreground">
+              Atualizar lê calorias ativas, tempo de exercício e distância de hoje. Esses dados ficam no celular.
+            </p>
+          </>
         )}
       </div>
       <Button variant={state === 'on' ? 'outline' : 'accent'} onClick={state === 'on' ? connect : () => setAskOpen(true)} disabled={busy}>
@@ -327,9 +335,15 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   );
 }
 
+/** Formata a distância diária em metros ou quilômetros. */
+function formatHealthDistance(meters: number): string {
+  if (meters >= 1000) return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(meters / 1000)} km`;
+  return `${formatPoints(meters)} m`;
+}
+
 /** O que o aparelho registrou e o que faltou para valer. Estes números não são enviados. */
 function ReadingResult({ added, valid, summary }: SyncResult) {
-  const { steps, longestWalk: walk, workouts, workoutsWithHeartRate } = summary;
+  const { steps, longestWalk: walk, workouts, workoutsWithHeartRate, activeCaloriesKcal, exerciseMinutes, distanceMeters } = summary;
   return (
     <div className="w-full space-y-1 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
       <p className="font-bold">
@@ -338,6 +352,10 @@ function ReadingResult({ added, valid, summary }: SyncResult) {
           : valid
             ? 'Nada novo para enviar'
             : 'Ainda não há treino que valha pontos'}
+      </p>
+      <p>
+        Hoje: {formatPoints(activeCaloriesKcal)} kcal gastas · {formatPoints(exerciseMinutes)} min de exercício ·{' '}
+        {formatHealthDistance(distanceMeters)} percorridos.
       </p>
       {valid > 0 && (
         <p>

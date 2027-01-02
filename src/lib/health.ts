@@ -55,6 +55,9 @@ export type HealthSummary = {
   longestWalk: { minutes: number; cadence: number } | null;
   workouts: number;
   workoutsWithHeartRate: number;
+  activeCaloriesKcal: number;
+  exerciseMinutes: number;
+  distanceMeters: number;
 };
 
 /** Total de passos medidos e a caminhada mais longa, mesmo que lenta demais para valer. */
@@ -125,12 +128,19 @@ export function workoutToActivity(w: HealthWorkout): RankActivity {
 
 type HealthReader = {
   readSamples(o: {
-    dataType: 'steps' | 'heartRate';
+    dataType: 'steps' | 'heartRate' | 'calories' | 'exerciseTime' | 'distance';
     startDate: string;
     endDate: string;
     limit: number;
     ascending?: boolean;
   }): Promise<{ samples: HealthSample[] }>;
+  queryAggregated?(o: {
+    dataType: 'calories' | 'exerciseTime' | 'distance';
+    startDate: string;
+    endDate: string;
+    bucket: 'day';
+    aggregation: 'sum';
+  }): Promise<{ samples: { value: number }[] }>;
   queryWorkouts(o: { startDate: string; endDate: string; limit: number }): Promise<{ workouts: HealthWorkout[] }>;
 };
 
@@ -218,6 +228,42 @@ export async function readCompletedWorkoutMetrics(
   return null;
 }
 
+/** Soma uma métrica de hoje em buckets do app Saúde, evitando duplicar fontes quando só há amostras. */
+async function dailyMetric(
+  health: HealthReader,
+  dataType: 'calories' | 'exerciseTime' | 'distance',
+  startDate: string,
+  endDate: string
+): Promise<number> {
+  if (health.queryAggregated) {
+    const { samples } = await health.queryAggregated({ dataType, startDate, endDate, bucket: 'day', aggregation: 'sum' });
+    return samples.reduce((sum, sample) => sum + (Number.isFinite(sample.value) ? Math.max(0, sample.value) : 0), 0);
+  }
+
+  const { samples } = await health.readSamples({ dataType, startDate, endDate, limit: 10_000, ascending: true });
+  const bySource = new Map<string, number>();
+  for (const sample of samples) {
+    const source = sample.sourceId ?? 'sem-fonte';
+    const value = Number.isFinite(sample.value) ? Math.max(0, sample.value) : 0;
+    bySource.set(source, (bySource.get(source) ?? 0) + value);
+  }
+  return Math.max(0, ...bySource.values());
+}
+
+async function safeDailyMetric(
+  health: HealthReader,
+  dataType: 'calories' | 'exerciseTime' | 'distance',
+  startDate: string,
+  endDate: string
+): Promise<number> {
+  try {
+    return await dailyMetric(health, dataType, startDate, endDate);
+  } catch {
+    // A recusa ou indisponibilidade de uma métrica não pode interromper o envio dos treinos.
+    return 0;
+  }
+}
+
 /** Lê os últimos 7 dias e devolve o que vale para o rank, com um resumo do que foi lido. */
 export async function collectActivities(
   health: HealthReader,
@@ -228,6 +274,12 @@ export async function collectActivities(
 
   const { samples } = await health.readSamples({ dataType: 'steps', startDate, endDate, limit: 10_000, ascending: true });
   const { workouts } = await health.queryWorkouts({ startDate, endDate, limit: 200 });
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  const [activeCaloriesKcal, exerciseMinutes, distanceMeters] = await Promise.all([
+    safeDailyMetric(health, 'calories', todayStart, endDate),
+    safeDailyMetric(health, 'exerciseTime', todayStart, endDate),
+    safeDailyMetric(health, 'distance', todayStart, endDate),
+  ]);
 
   const activities = walksFromSteps(samples);
   const candidates = workouts.filter(isCandidateWorkout);
@@ -238,5 +290,15 @@ export async function collectActivities(
       workoutsWithHeartRate++;
     }
   }
-  return { activities, summary: { ...summarizeSteps(samples), workouts: candidates.length, workoutsWithHeartRate } };
+  return {
+    activities,
+    summary: {
+      ...summarizeSteps(samples),
+      workouts: candidates.length,
+      workoutsWithHeartRate,
+      activeCaloriesKcal: Math.round(activeCaloriesKcal),
+      exerciseMinutes: Math.round(exerciseMinutes),
+      distanceMeters: Math.round(distanceMeters),
+    },
+  };
 }
