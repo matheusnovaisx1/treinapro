@@ -67,7 +67,7 @@ export function AccountFriendsList({ friends }: { friends: AccountFriend[] }) {
                     {friend.groups.map((group) => (
                       <li key={group.id} className="flex items-start justify-between gap-2 text-xs">
                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{group.name}</span>
-                        <span className="shrink-0 font-medium">{group.place}º <span className="text-muted-foreground">· {formatPoints(group.points)}</span></span>
+                        <span className="shrink-0 font-medium">{group.place}º esta semana <span className="text-muted-foreground">· {formatPoints(group.points)}</span></span>
                       </li>
                     ))}
                   </ul>
