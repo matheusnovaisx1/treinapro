@@ -49,7 +49,7 @@ async function syncNow(requestPermissions = false, extraItems: RankActivity[] = 
   }
   const { activities, summary } = await collectActivities(native.Health);
   const uniqueItems = new Map(
-    [...activities, ...extraItems].map((item) => [`${item.kind}:${item.start}:${item.end}`, item])
+    [...activities, ...extraItems].map((item) => [`${item.kind}:${item.start}:${item.end}`, item] as const)
   );
   const items = [...uniqueItems.values()];
   if (!items.length) return { added: 0, valid: 0, summary };
