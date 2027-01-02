@@ -47,7 +47,7 @@ export function StreakCalendar({ streak, activeDays }: { streak: Streak; activeD
           setVisibleMonth(currentMonth);
           setOpen(true);
         }}
-        className="mb-5 flex w-full items-center gap-4 rounded-xl border-0 bg-transparent p-0 pb-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="mb-5 flex w-full items-center gap-4 rounded-xl border-0 border-b border-border bg-transparent p-0 pb-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-label="Abrir calendário do histórico de treinos"
         aria-haspopup="dialog"
       >
