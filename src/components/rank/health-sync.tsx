@@ -297,9 +297,14 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
         </p>
         {state === 'off' && <p className="text-sm text-muted-foreground">Ligue para somar pontos automaticamente.</p>}
         {state === 'on' && (
-          <button type="button" onClick={disconnect} disabled={busy} className="py-1 text-sm text-muted-foreground underline">
-            Desligar
-          </button>
+          <>
+            <button type="button" onClick={disconnect} disabled={busy} className="py-1 text-sm text-muted-foreground underline">
+              Desligar
+            </button>
+            <p className="text-xs text-muted-foreground">
+              Atualizar lê calorias ativas, tempo de exercício e distância de hoje. Esses dados ficam no celular.
+            </p>
+          </>
         )}
       </div>
       <Button variant={state === 'on' ? 'outline' : 'accent'} onClick={state === 'on' ? connect : () => setAskOpen(true)} disabled={busy}>
@@ -330,7 +335,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
   );
 }
 
-/** O que o aparelho registrou e o que faltou para valer. Estes números não são enviados. */
+/** Formata a distância diária em metros ou quilômetros. */
 function formatHealthDistance(meters: number): string {
   if (meters >= 1000) return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(meters / 1000)} km`;
   return `${formatPoints(meters)} m`;
