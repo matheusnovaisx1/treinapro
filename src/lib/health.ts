@@ -250,6 +250,20 @@ async function dailyMetric(
   return Math.max(0, ...bySource.values());
 }
 
+async function safeDailyMetric(
+  health: HealthReader,
+  dataType: 'calories' | 'exerciseTime' | 'distance',
+  startDate: string,
+  endDate: string
+): Promise<number> {
+  try {
+    return await dailyMetric(health, dataType, startDate, endDate);
+  } catch {
+    // A recusa ou indisponibilidade de uma métrica não pode interromper o envio dos treinos.
+    return 0;
+  }
+}
+
 /** Lê os últimos 7 dias e devolve o que vale para o rank, com um resumo do que foi lido. */
 export async function collectActivities(
   health: HealthReader,
@@ -262,9 +276,9 @@ export async function collectActivities(
   const { workouts } = await health.queryWorkouts({ startDate, endDate, limit: 200 });
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
   const [activeCaloriesKcal, exerciseMinutes, distanceMeters] = await Promise.all([
-    dailyMetric(health, 'calories', todayStart, endDate),
-    dailyMetric(health, 'exerciseTime', todayStart, endDate),
-    dailyMetric(health, 'distance', todayStart, endDate),
+    safeDailyMetric(health, 'calories', todayStart, endDate),
+    safeDailyMetric(health, 'exerciseTime', todayStart, endDate),
+    safeDailyMetric(health, 'distance', todayStart, endDate),
   ]);
 
   const activities = walksFromSteps(samples);
