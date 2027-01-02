@@ -13,6 +13,7 @@ type Seal = { pose: MascotPose; label: string; season: string };
 export type RankCard = {
   tone: 'laranja' | 'dourado';
   name: string;
+  eyebrow: string; // título curto acima do nome
   detail: string; // embaixo do nome
   pose: MascotPose;
   hero: string; // a posição ou o nome da medalha
@@ -61,6 +62,7 @@ export function positionCard({
   return {
     tone: 'laranja',
     name,
+    eyebrow: 'RANK ATUAL',
     detail: `${region} · ${seasonLabel(season)}`,
     pose: place <= 3 ? 'campeao' : byRegion ? 'bandeira' : 'corrida',
     hero: `${formatPoints(place)}º`,
@@ -90,6 +92,7 @@ export function medalCard(name: string, medal: EarnedMedal & { kind: MedalKind }
   return {
     tone: 'dourado',
     name,
+    eyebrow: 'CONQUISTA',
     detail: `ganhou medalha em ${seasonLabel(medal.season)}`,
     pose: MEDAL_POSE[medal.kind],
     hero: info.label,
@@ -123,6 +126,7 @@ export function recapCard(name: string, recap: MonthRecap): RankCard {
   return {
     tone: 'laranja',
     name: name.trim().split(/\s+/)[0] || 'Eu',
+    eyebrow: 'RESUMO DO MÊS',
     detail: `resumo de ${seasonLabel(recap.season)}`,
     pose: recap.gains.length ? 'peso' : 'corrida',
     hero: String(recap.days),
@@ -199,16 +203,10 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
     ctx.fill();
   }
 
-  // Quem é
-  ctx.font = font(900, 46);
-  const brand = ['Treina', 'Pro'];
-  const [w1, w2] = brand.map((b) => ctx.measureText(b).width);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = CREAM;
-  ctx.fillText(brand[0], MID - (w1 + w2) / 2, 290);
-  ctx.fillStyle = TONES.laranja.front;
-  ctx.fillText(brand[1], MID - (w1 + w2) / 2 + w1, 290);
-  ctx.textAlign = 'center';
+  // Identificação do card
+  ctx.fillStyle = tone.front;
+  ctx.font = font(900, 32);
+  ctx.fillText(card.eyebrow, MID, 290);
   text(card.name, 390, 900, 88, CREAM);
   text(card.detail, 448, 700, 38, MUTED);
 
@@ -278,6 +276,21 @@ export async function drawRankCard(card: RankCard, host: string): Promise<Blob> 
     lines.forEach((line, i) => text(line, y + r + 42 + i * 34, 900, 30, GOLD, 290, x));
     text(seal.season, y + r + 42 + lines.length * 34, 700, 26, MUTED, 290, x);
   });
+
+  // Marca no rodapé direito, no mesmo padrão do story de treino concluído.
+  const brandWidth = 294;
+  const brandX = W - PODIUM_X - brandWidth;
+  ctx.fillStyle = 'rgba(5,8,12,.68)';
+  box(ctx, brandX, H - 158, brandWidth, 70, 22);
+  ctx.fillStyle = tone.front;
+  ctx.beginPath();
+  ctx.arc(brandX + 34, H - 123, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'right';
+  ctx.font = font(900, 31);
+  ctx.fillText('TreinaPro', W - PODIUM_X - 24, H - 112);
+  ctx.textAlign = 'center';
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob falhou'))), 'image/png')
