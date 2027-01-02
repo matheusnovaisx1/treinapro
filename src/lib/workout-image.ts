@@ -17,6 +17,15 @@ export type WorkoutImageData = {
   theme?: WorkoutStoryTheme;
 };
 
+const STORY_PHOTO_MAX_BYTES = 20 * 1024 * 1024;
+
+/** O que impede o uso do arquivo no story, ou null se ele serve. */
+export function storyPhotoProblem(file: { type: string; size: number }): string | null {
+  if (!file.type.startsWith('image/')) return 'Escolha uma foto para o story.';
+  if (file.size > STORY_PHOTO_MAX_BYTES) return 'A foto precisa ter até 20 MB.';
+  return null;
+}
+
 const W = 1080;
 const H = 1920;
 const PAD = 82;

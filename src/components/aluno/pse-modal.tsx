@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Flame, Loader2, PartyPopper, Share2, Trophy } from 'lucide-react';
+import { Camera, Flame, ImagePlus, Loader2, PartyPopper, Share2, Trophy } from 'lucide-react';
 import { notifyServer } from '@/lib/notify-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { WorkoutStoryEditor } from '@/components/aluno/workout-story-editor';
 import { MANUAL_RULES } from '@/lib/rank';
 import { syncCompletedWorkout } from '@/components/rank/health-sync';
 import type { CompletedWorkoutMetrics } from '@/lib/health';
@@ -19,6 +20,7 @@ import { fireConfetti } from '@/lib/confetti';
 import { playSuccessChime } from '@/lib/sound';
 import { DumbbellMascot } from '@/components/ui/mascot';
 import { shareWorkoutImage } from '@/lib/share';
+import { storyPhotoProblem } from '@/lib/workout-image';
 
 const pseLabels: Record<number, string> = {
   0: 'Repouso total',
@@ -77,8 +79,12 @@ export function PseModal({
   const [saving, setSaving] = useState(false);
   const [healthMetrics, setHealthMetrics] = useState<CompletedWorkoutMetrics | null>(null);
   const [healthSyncPending, setHealthSyncPending] = useState(false);
-  // 'form' = escolher PSE; 'done' = concluído, mostra opção de compartilhar.
-  const [step, setStep] = useState<'form' | 'done'>('form');
+  // 'form' = escolher PSE; 'done' = concluído, mostra opção de foto e de compartilhar;
+  // 'photo' = prévia do story com a foto.
+  const [step, setStep] = useState<'form' | 'done' | 'photo'>('form');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
   const [sharing, setSharing] = useState(false);
   const celebrated = useRef(false);
 
@@ -138,6 +144,19 @@ export function PseModal({
         .catch((err) => console.error('Falha ao sincronizar o treino concluído:', err))
         .finally(() => setHealthSyncPending(false));
     }
+  }
+
+  function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const problem = storyPhotoProblem(file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setPhoto(file);
+    setStep('photo');
   }
 
   async function handleShare() {
@@ -229,7 +248,7 @@ export function PseModal({
               </div>
               <DialogTitle className="text-center">Mandou bem!</DialogTitle>
               <DialogDescription className="text-center">
-                Treino registrado. Compartilhe seu story com a galera.
+                Treino registrado. Tire uma foto e veja na hora como fica seu story.
               </DialogDescription>
             </DialogHeader>
 
@@ -315,16 +334,38 @@ export function PseModal({
                   <Trophy className="h-4 w-4" /> Contar {minutes} min no rank
                 </Button>
               )}
-              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare} disabled={sharing}>
+              <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={choosePhoto} className="hidden" aria-label="Tirar foto do treino" />
+              <input ref={galleryInput} type="file" accept="image/*" onChange={choosePhoto} className="hidden" aria-label="Escolher foto do treino" />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant={offerRank ? 'outline' : 'accent'} onClick={() => cameraInput.current?.click()}>
+                  <Camera className="h-4 w-4" /> Tirar foto
+                </Button>
+                <Button variant="outline" onClick={() => galleryInput.current?.click()}>
+                  <ImagePlus className="h-4 w-4" /> Escolher foto
+                </Button>
+              </div>
+              <Button variant="outline" onClick={handleShare} disabled={sharing}>
                 {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-                {sharing ? 'Preparando story…' : 'Compartilhar story'}
+                {sharing ? 'Preparando story…' : 'Compartilhar sem foto'}
               </Button>
               <Button variant="ghost" onClick={goToDashboard}>
                 Voltar ao início
               </Button>
             </div>
           </>
-        ) : null}
+        ) : (
+          <WorkoutStoryEditor
+            dayLabel={dayLabel}
+            exerciseCount={performedExercises.length || exerciseCount}
+            exerciseNames={performedExercises}
+            pse={pse}
+            durationSeconds={durationSeconds}
+            streak={streak.current}
+            records={records}
+            initialPhoto={photo}
+            onBack={() => setStep('done')}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

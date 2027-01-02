@@ -29,7 +29,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>O TreinaPro não grava dados no app Saúde.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tirar a foto do seu perfil e as fotos das suas avaliações.</string>
+	<string>Para tirar a foto do seu perfil, dos seus treinos e das suas avaliações.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>O TreinaPro salva nas suas fotos o card que você escolher guardar.</string>
 	<key>LSRequiresIPhoneOS</key>
