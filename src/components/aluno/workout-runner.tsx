@@ -99,6 +99,7 @@ export function WorkoutRunner({
   const [records, setRecords] = useState<{ name: string; weight: number }[]>([]);
   const [performedExercises, setPerformedExercises] = useState<string[]>([]);
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  const [saved, setSaved] = useState(false);
 
   // Retoma o treino que estava em andamento neste aparelho.
   const storageKey = sessionKey(studentId, workoutId, dayKey);
@@ -157,7 +158,6 @@ export function WorkoutRunner({
   }, [storageKey]);
 
   // Enquanto não for registrado, cada mudança fica guardada.
-  const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (startAt === null || saved) return;
     saveSession(storageKey, { startAt, sets: setsDone, loads, restEndsAt });
