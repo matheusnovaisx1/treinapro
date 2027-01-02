@@ -9,7 +9,6 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { WorkoutStoryEditor } from '@/components/aluno/workout-story-editor';
 import { MANUAL_RULES } from '@/lib/rank';
 import { syncCompletedWorkout } from '@/components/rank/health-sync';
 import type { CompletedWorkoutMetrics } from '@/lib/health';
@@ -19,6 +18,7 @@ import { formatDurationLabel } from '@/lib/workout-format';
 import { fireConfetti } from '@/lib/confetti';
 import { playSuccessChime } from '@/lib/sound';
 import { DumbbellMascot } from '@/components/ui/mascot';
+import { shareWorkoutImage } from '@/lib/share';
 
 const pseLabels: Record<number, string> = {
   0: 'Repouso total',
@@ -78,7 +78,8 @@ export function PseModal({
   const [healthMetrics, setHealthMetrics] = useState<CompletedWorkoutMetrics | null>(null);
   const [healthSyncPending, setHealthSyncPending] = useState(false);
   // 'form' = escolher PSE; 'done' = concluído, mostra opção de compartilhar.
-  const [step, setStep] = useState<'form' | 'done' | 'share'>('form');
+  const [step, setStep] = useState<'form' | 'done'>('form');
+  const [sharing, setSharing] = useState(false);
   const celebrated = useRef(false);
 
   // Celebra ao chegar na tela de conclusão (extra se bateu recorde).
@@ -139,8 +140,26 @@ export function PseModal({
     }
   }
 
-  function handleShare() {
-    setStep('share');
+  async function handleShare() {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const result = await shareWorkoutImage({
+        dayLabel,
+        exerciseCount: performedExercises.length || exerciseCount,
+        exerciseNames: performedExercises,
+        pse,
+        streak: streak.current,
+        durationSeconds,
+        records,
+      });
+      if (result === 'shared') toast.success('Story compartilhado.');
+      else if (result === 'downloaded') toast.success('Imagem salva. Abra o Instagram para publicar.');
+      else if (result === 'copied') toast.success('Texto do treino copiado para compartilhar.');
+      else if (result === 'unsupported') toast.error('Não foi possível preparar o story neste aparelho.');
+    } finally {
+      setSharing(false);
+    }
   }
 
   // Fechar pelo X/overlay depois de concluído também leva ao início.
@@ -210,7 +229,7 @@ export function PseModal({
               </div>
               <DialogTitle className="text-center">Mandou bem!</DialogTitle>
               <DialogDescription className="text-center">
-                Treino registrado. Personalize um story para compartilhar com a galera.
+                Treino registrado. Compartilhe seu story com a galera.
               </DialogDescription>
             </DialogHeader>
 
@@ -296,26 +315,16 @@ export function PseModal({
                   <Trophy className="h-4 w-4" /> Contar {minutes} min no rank
                 </Button>
               )}
-              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare}>
-                <Share2 className="h-4 w-4" /> Personalizar story
+              <Button variant={offerRank ? 'outline' : 'accent'} onClick={handleShare} disabled={sharing}>
+                {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+                {sharing ? 'Preparando story…' : 'Compartilhar story'}
               </Button>
               <Button variant="ghost" onClick={goToDashboard}>
                 Voltar ao início
               </Button>
             </div>
           </>
-        ) : (
-          <WorkoutStoryEditor
-            dayLabel={dayLabel}
-            exerciseCount={performedExercises.length}
-            exerciseNames={performedExercises}
-            pse={pse}
-            durationSeconds={durationSeconds}
-            streak={streak.current}
-            records={records}
-            onBack={() => setStep('done')}
-          />
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   );

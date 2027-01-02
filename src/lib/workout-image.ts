@@ -7,7 +7,7 @@ export type WorkoutImageData = {
   dayLabel: string;
   exerciseCount: number;
   exerciseNames?: string[];
-  pse: number;
+  pse: number | null;
   streak?: number;
   brandName?: string | null;
   durationSeconds?: number;
@@ -93,7 +93,7 @@ export async function buildWorkoutImageBlob(d: WorkoutImageData): Promise<Blob> 
   const stats = [
     { label: 'TEMPO DE TREINO', value: d.durationSeconds ? formatDurationLabel(d.durationSeconds) : '—' },
     { label: 'EXERCÍCIOS FEITOS', value: String(d.exerciseCount) },
-    { label: 'ESFORÇO PERCEBIDO', value: `${d.pse}/10` },
+    { label: 'ESFORÇO PERCEBIDO', value: d.pse === null ? '–' : `${d.pse}/10` },
   ];
   if (d.streak && d.streak > 1) stats.push({ label: 'DIAS EM SEQUÊNCIA', value: `${d.streak}` });
 

@@ -10,6 +10,7 @@ export type ShareResult = 'shared' | 'cancelled' | 'copied' | 'downloaded' | 'un
 export type WorkoutShare = {
   dayLabel: string;
   exerciseCount: number;
+  exerciseNames?: string[];
   pse: number;
   streak?: number;
   brandName?: string | null;
@@ -72,6 +73,7 @@ export async function shareWorkoutImage(data: WorkoutShare): Promise<ShareResult
     const blob = await buildWorkoutImageBlob({
       dayLabel: data.dayLabel,
       exerciseCount: data.exerciseCount,
+      exerciseNames: data.exerciseNames,
       pse: data.pse,
       streak: data.streak,
       brandName: data.brandName,
