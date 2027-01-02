@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { WorkoutGroupStoryShare } from '@/components/groups/group-workout-stories';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { buildWorkoutImageBlob, type WorkoutStoryTheme } from '@/lib/workout-image';
+import { buildWorkoutImageBlob, storyPhotoProblem, type WorkoutStoryTheme } from '@/lib/workout-image';
 
 const themes: { id: WorkoutStoryTheme; label: string; color: string }[] = [
   { id: 'treinapro', label: 'TreinaPro', color: '#fb8b3c' },
@@ -22,6 +22,7 @@ export function WorkoutStoryEditor({
   durationSeconds,
   streak,
   records,
+  initialPhoto = null,
   onBack,
 }: {
   dayLabel: string;
@@ -31,11 +32,13 @@ export function WorkoutStoryEditor({
   durationSeconds?: number;
   streak: number;
   records: { name: string; weight: number }[];
+  /** Foto já tirada antes de abrir o editor. */
+  initialPhoto?: File | null;
   onBack: () => void;
 }) {
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<File | null>(initialPhoto);
   const [theme, setTheme] = useState<WorkoutStoryTheme>('treinapro');
   const [zoom, setZoom] = useState(1);
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
@@ -85,12 +88,9 @@ export function WorkoutStoryEditor({
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Escolha uma foto para o story.');
-      return;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      toast.error('A foto precisa ter até 20 MB.');
+    const problem = storyPhotoProblem(file);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     setPhoto(file);
@@ -143,8 +143,8 @@ export function WorkoutStoryEditor({
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <DialogTitle className="pl-10">Personalizar story</DialogTitle>
-        <DialogDescription className="pl-10">
+        <DialogTitle>Personalizar story</DialogTitle>
+        <DialogDescription>
           Tire ou escolha uma foto; o tempo e os exercícios são preenchidos automaticamente.
         </DialogDescription>
       </DialogHeader>
@@ -187,7 +187,7 @@ export function WorkoutStoryEditor({
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={choosePhoto} className="sr-only" aria-label="Tirar foto para o story" />
         <input ref={galleryInput} type="file" accept="image/*" onChange={choosePhoto} className="sr-only" aria-label="Escolher foto para o story" />
         <Button type="button" variant="outline" onClick={() => cameraInput.current?.click()}>
-          <Camera className="h-4 w-4" /> Tirar foto
+          <Camera className="h-4 w-4" /> {photo ? 'Tirar outra' : 'Tirar foto'}
         </Button>
         <Button type="button" variant="outline" onClick={() => galleryInput.current?.click()}>
           <ImagePlus className="h-4 w-4" /> Escolher foto
