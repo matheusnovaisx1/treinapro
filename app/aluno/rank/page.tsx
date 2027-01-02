@@ -210,7 +210,7 @@ export default async function RankPage(props: { searchParams: Promise<{ mes?: st
         </section>
       )}
 
-      {me && !isPast && <HealthConnect userId={user!.id} consented={!!me.health_consent_at} />}
+      {me && !isPast && <HealthConnect userId={user!.id} consented={!!me.health_consent_at} showStatus={false} />}
 
       {requests.length > 0 && (
         <LinkCard
