@@ -17,6 +17,7 @@ export type CompletedWorkoutMetrics = {
   calories: number | null;
   steps: number | null;
   exerciseSeconds: number;
+  rankActivity: RankActivity;
 };
 export type RankActivity = { kind: 'musculacao' | 'aerobico'; start: string; end: string };
 
@@ -222,6 +223,7 @@ export async function readCompletedWorkoutMetrics(
       calories: Number.isFinite(calories) && (calories ?? 0) > 0 ? Math.round(calories!) : null,
       steps: measuredSteps.length ? Math.round(Math.max(...measuredSteps)) : null,
       exerciseSeconds: Math.max(0, Math.round((match.end - match.start) / 1000)),
+      rankActivity: workoutToActivity(match.workout),
     };
   }
 
