@@ -1,5 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/server';
-import { getWebPush, type PushPayload } from '@/lib/push';
+import { sendPush, type PushPayload } from '@/lib/push';
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -91,13 +91,12 @@ export async function notifyOnce(admin: Admin, userId: string, key: string, payl
     if (error) throw new Error(error.message);
     if (!claimed) return 0;
 
-    const webpush = getWebPush();
     const stale: string[] = [];
     let sent = 0;
     await Promise.all(
       subs.map(async (s) => {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload));
+          await sendPush(s, payload);
           sent++;
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;

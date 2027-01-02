@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { sendLessonReminders } from '@/lib/lesson-reminders';
-import { getWebPush, type PushPayload } from '@/lib/push';
+import { sendPush, type PushPayload } from '@/lib/push';
 import { pickReminder } from '@/lib/reminders';
 import { computeStreak } from '@/lib/streak';
 import { dayInBrasilia } from '@/lib/utils';
@@ -132,7 +132,6 @@ export async function GET(request: Request) {
     }
   }
 
-  const webpush = getWebPush();
   let sent = 0;
   const stale: string[] = [];
   const failures: { status?: number; message?: string }[] = [];
@@ -143,10 +142,7 @@ export async function GET(request: Request) {
       if (!payload) return;
 
       try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify(payload)
-        );
+        await sendPush(s, payload);
         sent++;
       } catch (err: any) {
         if (err?.statusCode === 404 || err?.statusCode === 410) stale.push(s.endpoint);

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getWebPush, type PushPayload } from '@/lib/push';
+import { sendPush, type PushPayload } from '@/lib/push';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -37,13 +37,12 @@ export async function POST() {
     body: 'Bora treinar e dar o troco?',
     url: '/aluno/amigos',
   };
-  const webpush = getWebPush();
   const stale: string[] = [];
   let sent = 0;
   await Promise.all(
     (subs ?? []).map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload));
+        await sendPush(s, payload);
         sent++;
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
