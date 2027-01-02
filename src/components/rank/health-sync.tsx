@@ -48,9 +48,13 @@ async function syncNow(requestPermissions = false, extraItems: RankActivity[] = 
     await native.Health.requestAuthorization({ read: ['steps', 'heartRate', 'workouts', 'calories', 'exerciseTime', 'distance'] });
   }
   const { activities, summary } = await collectActivities(native.Health);
-  const uniqueItems = new Map(
-    [...activities, ...extraItems].map((item) => [`${item.kind}:${item.start}:${item.end}`, item] as const)
-  );
+  const keyOf = (item: RankActivity) => `${item.kind}:${item.start}:${item.end}`;
+  const uniqueItems = new Map(activities.map((item) => [keyOf(item), item] as const));
+  for (const item of extraItems) {
+    const key = keyOf(item);
+    uniqueItems.delete(key);
+    uniqueItems.set(key, item);
+  }
   const items = [...uniqueItems.values()];
   if (!items.length) return { added: 0, valid: 0, summary };
   const { data, error } = await createClient().rpc('rank_sync', { p_items: items.slice(-500) });
