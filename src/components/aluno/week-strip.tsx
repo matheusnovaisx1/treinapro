@@ -1,5 +1,6 @@
-import { Check, Flame, Moon } from 'lucide-react';
-import { streakMessage, type Streak } from '@/lib/streak';
+import { Check, Moon } from 'lucide-react';
+import type { Streak } from '@/lib/streak';
+import { StreakCalendar } from '@/components/aluno/streak-calendar';
 import type { currentWeek } from '@/lib/utils';
 import { cn, plural } from '@/lib/utils';
 
@@ -27,29 +28,7 @@ export function WeekStrip({
   const rested = (d: (typeof days)[number]) => !d.done && !d.isToday && !d.isFuture && !!streak?.start && d.date > streak.start;
   return (
     <section aria-label={showStreak ? 'Sua sequência e sua semana' : 'Sua semana'} className={cn(showStreak && 'rounded-3xl bg-card p-5')}>
-      {showStreak && streak && (
-        <div className="mb-5 flex items-center gap-4 border-b pb-5">
-          <span
-            className={cn(
-              'flex h-16 w-16 shrink-0 items-center justify-center rounded-full',
-              streak.current ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'
-            )}
-          >
-            <Flame className={cn('h-9 w-9', streak.current && 'tp-flame fill-accent')} aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-display text-xl font-extrabold leading-tight">
-              {streak.current ? `${plural(streak.current, 'dia')} em sequência` : 'Sua sequência'}
-            </h2>
-            <p className={cn('text-sm', streak.lastChance ? 'font-bold' : 'text-muted-foreground')}>{streakMessage(streak)}</p>
-            {streak.current > 1 && (
-              <p className="mt-1 text-sm font-bold text-gold">
-                {streak.current >= streak.best ? 'É o seu recorde!' : `Seu recorde: ${plural(streak.best, 'dia')}`}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {showStreak && streak && <StreakCalendar streak={streak} activeDays={activeDays} />}
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-lg font-bold">Sua semana</h2>
         <p className={cn('text-sm font-bold', goalMet ? 'text-gold' : 'text-muted-foreground')}>
