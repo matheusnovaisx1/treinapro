@@ -234,7 +234,7 @@ export function HealthWelcome({ userId, joined, consented }: HealthProps) {
 }
 
 /** Botão para ligar o app Saúde e mandar os treinos na hora. */
-export function HealthConnect({ userId, consented }: { userId: string; consented: boolean }) {
+export function HealthConnect({ userId, consented, showStatus = true }: { userId: string; consented: boolean; showStatus?: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<'loading' | 'unsupported' | 'off' | 'on'>('loading');
   const [busy, setBusy] = useState(false);
@@ -287,7 +287,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
       <details className="group rounded-3xl bg-card px-4">
         <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
           <HeartPulse className="h-4 w-4 shrink-0 text-accent" />
-          <span className="min-w-0 flex-1">{consented ? 'App Saúde ligado no seu iPhone' : 'Como contar sem digitar'}</span>
+          <span className="min-w-0 flex-1">{showStatus ? (consented ? 'App Saúde ligado no seu iPhone' : 'Como contar sem digitar') : 'Sincronizar treinos do app Saúde'}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
         <p className="pb-4 text-sm text-muted-foreground">
@@ -302,7 +302,7 @@ export function HealthConnect({ userId, consented }: { userId: string; consented
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-4">
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-bold">
-          <HeartPulse className="h-4 w-4 text-accent" /> App Saúde {state === 'on' && 'ligado'}
+          <HeartPulse className="h-4 w-4 text-accent" /> {showStatus ? <>App Saúde {state === 'on' && 'ligado'}</> : 'Sincronizar treinos'}
         </p>
         {state === 'off' && <p className="text-sm text-muted-foreground">Ligue para somar pontos automaticamente.</p>}
         {state === 'on' && (
