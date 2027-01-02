@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @available(iOS 17.0, *)
@@ -97,12 +98,12 @@ struct WorkoutLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             lockScreen(context)
-                .activityBackgroundTint(Color(.systemBackground))
+                .activityBackgroundTint(Color(uiColor: .systemBackground))
                 .activitySystemActionForegroundColor(Color.accentColor)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "dumbbell.fill").foregroundStyle(.accent)
+                    Image(systemName: "dumbbell.fill").foregroundStyle(Color.accentColor)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(context.state.startedAt, style: .timer).monospacedDigit()
